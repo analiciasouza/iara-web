@@ -1,0 +1,61 @@
+"""Orquestra prompt -> client -> validação -> reparo (`architecture-web.md` §8.1).
+
+Erro de transporte (`LLMTemporaryError`) sobe direto, sem tentativa de reparo — não é
+problema de schema. Resposta com schema inválido ganha uma única tentativa de reparo;
+se ainda assim falhar, `LLMPermanentError`.
+"""
+
+import json
+from typing import Any
+
+from pydantic import ValidationError
+
+from . import client
+from .exceptions import LLMPermanentError
+from .pricing import estimate_cost
+from .prompts import LessonPlanContext, build_messages, build_repair_messages
+from .schemas import GeneratedPlan, PlanContent
+
+
+def generate_lesson_plan(context: LessonPlanContext) -> GeneratedPlan:
+    """Ponto de entrada público do pacote: contexto de entrada -> plano validado."""
+    raw = client.complete_chat(build_messages(context))
+    content, error = _parse_content(raw)
+    if content is not None:
+        return _build_generated_plan(content=content, raw=raw)
+
+    raw = client.complete_chat(build_repair_messages(_extract_text(raw), error))
+    content, error = _parse_content(raw)
+    if content is None:
+        raise LLMPermanentError(
+            f"Resposta do provedor não segue o schema esperado após reparo: {error}"
+        )
+    return _build_generated_plan(content=content, raw=raw)
+
+
+def _parse_content(raw: dict[str, Any]) -> tuple[PlanContent | None, str | None]:
+    try:
+        data = json.loads(_extract_text(raw))
+        return PlanContent.model_validate(data), None
+    except (json.JSONDecodeError, ValidationError) as exc:
+        return None, str(exc)
+
+
+def _extract_text(raw: dict[str, Any]) -> str:
+    return raw["choices"][0]["message"]["content"]
+
+
+def _build_generated_plan(*, content: PlanContent, raw: dict[str, Any]) -> GeneratedPlan:
+    usage = raw.get("usage") or {}
+    input_tokens = usage.get("prompt_tokens", 0)
+    output_tokens = usage.get("completion_tokens", 0)
+    model = raw.get("model", "")
+    cost = estimate_cost(model=model, input_tokens=input_tokens, output_tokens=output_tokens)
+    return GeneratedPlan(
+        content=content,
+        raw=raw,
+        model=model,
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        cost=cost,
+    )
