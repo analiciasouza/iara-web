@@ -1,1 +1,15 @@
 .DS_Store
+
+# Python / Django
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+apps/backend/.env
+apps/backend/media/
+apps/backend/staticfiles/
+apps/backend/celerybeat-schedule*
