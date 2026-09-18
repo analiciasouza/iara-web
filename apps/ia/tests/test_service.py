@@ -108,6 +108,40 @@ def test_generate_lesson_plan_propagates_temporary_error_without_repair(
     assert len(calls) == 1, "erro de transporte não deve disparar tentativa de reparo"
 
 
+def test_generate_lesson_plan_with_null_content_triggers_repair(
+    sample_context, raw_response_factory, patch_complete_chat
+):
+    # recusa do provedor vem como `content: null` — não pode vazar TypeError
+    responses = [
+        raw_response_factory(content=None),
+        raw_response_factory(content=json.dumps(VALID_CONTENT)),
+    ]
+
+    def fake_complete_chat(messages):
+        return responses.pop(0)
+
+    patch_complete_chat(fake_complete_chat)
+
+    result = generate_lesson_plan(sample_context)
+
+    assert result.content.assessment == VALID_CONTENT["assessment"]
+
+
+def test_generate_lesson_plan_with_empty_choices_raises_permanent_error(
+    sample_context, raw_response_factory, patch_complete_chat
+):
+    raw = raw_response_factory(content=json.dumps(VALID_CONTENT))
+    raw["choices"] = []
+
+    def fake_complete_chat(messages):
+        return raw
+
+    patch_complete_chat(fake_complete_chat)
+
+    with pytest.raises(LLMPermanentError, match="sem conteúdo de texto"):
+        generate_lesson_plan(sample_context)
+
+
 def test_generate_lesson_plan_with_malformed_json_triggers_repair(
     sample_context, raw_response_factory, patch_complete_chat
 ):

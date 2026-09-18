@@ -34,15 +34,24 @@ def generate_lesson_plan(context: LessonPlanContext) -> GeneratedPlan:
 
 
 def _parse_content(raw: dict[str, Any]) -> tuple[PlanContent | None, str | None]:
+    text = _extract_text(raw)
+    if not text:
+        return None, "resposta do provedor sem conteúdo de texto"
     try:
-        data = json.loads(_extract_text(raw))
+        data = json.loads(text)
         return PlanContent.model_validate(data), None
     except (json.JSONDecodeError, ValidationError) as exc:
         return None, str(exc)
 
 
 def _extract_text(raw: dict[str, Any]) -> str:
-    return raw["choices"][0]["message"]["content"]
+    # `choices` vazio ou `content` nulo (recusa do provedor) não podem vazar como
+    # KeyError/TypeError — o backend só conhece as exceções deste pacote
+    try:
+        content = raw["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        return ""
+    return content if isinstance(content, str) else ""
 
 
 def _build_generated_plan(*, content: PlanContent, raw: dict[str, Any]) -> GeneratedPlan:

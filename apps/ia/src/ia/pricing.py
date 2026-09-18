@@ -20,9 +20,20 @@ PRICING_PER_MILLION_TOKENS: dict[str, dict[str, Decimal]] = {
 _UNKNOWN_MODEL_PRICING = {"input": Decimal("0"), "output": Decimal("0")}
 
 
+def _pricing_for(model: str) -> dict[str, Decimal]:
+    # provedores devolvem o nome do snapshot com data (ex.: "gpt-4o-mini-2024-07-18");
+    # casar por prefixo mais longo para não zerar o custo de toda geração real
+    if model in PRICING_PER_MILLION_TOKENS:
+        return PRICING_PER_MILLION_TOKENS[model]
+    prefixes = [name for name in PRICING_PER_MILLION_TOKENS if model.startswith(name)]
+    if prefixes:
+        return PRICING_PER_MILLION_TOKENS[max(prefixes, key=len)]
+    return _UNKNOWN_MODEL_PRICING
+
+
 def estimate_cost(*, model: str, input_tokens: int, output_tokens: int) -> Decimal:
     """Calcula o custo estimado (USD) de uma geração a partir da tabela de preços."""
-    pricing = PRICING_PER_MILLION_TOKENS.get(model, _UNKNOWN_MODEL_PRICING)
+    pricing = _pricing_for(model)
     input_cost = pricing["input"] * input_tokens / _TOKENS_PER_MILLION
     output_cost = pricing["output"] * output_tokens / _TOKENS_PER_MILLION
     return (input_cost + output_cost).quantize(Decimal("0.000001"))
