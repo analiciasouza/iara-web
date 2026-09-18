@@ -6,7 +6,7 @@ Guia operacional para trabalhar neste repositório. Para profundidade, ver:
 - [`docs/architecture/architecture-core.md`](docs/architecture/architecture-core.md) — peças do sistema, fluxos, contratos transversais, decisões e pendências
 - [`docs/architecture/architecture-web.md`](docs/architecture/architecture-web.md) — interior deste monorepo: models, endpoints, camadas, convenções de código
 - [`docs/git-workflow.md`](docs/git-workflow.md) — fluxo de branches, commits e PR; regras do subagente `git` e dos comandos `/git` e `/pr`
-- [`docs/ci-cd.md`](docs/ci-cd.md) — pipeline de CI (gate de PR com cobertura ≥ 90%) e releases (beta na `develop`, estável na `main`)
+- [`docs/ci-cd.md`](docs/ci-cd.md) — pipeline de CI (gate de PR com cobertura ≥ 90%) e releases (beta na `homolog`, estável na `main`)
 - [`docs/documentation-guidelines.md`](docs/documentation-guidelines.md) — convenção de documentação; regras do subagente `docs`
 - [`docs/backend-engineering-guidelines.md`](docs/backend-engineering-guidelines.md) — boas práticas de engenharia Python/Django; regras do subagente `backend`
 - [`docs/claude-code-agents-guide.md`](docs/claude-code-agents-guide.md) — como criar subagente e skill novos no Claude Code para este projeto

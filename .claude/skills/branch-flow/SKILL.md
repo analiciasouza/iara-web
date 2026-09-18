@@ -18,4 +18,4 @@ Regra completa está em [`docs/git-workflow.md`](../../../docs/git-workflow.md) 
 
 ## Limite
 
-`main` e `develop` são as duas únicas branches fixas do projeto — nunca renomear, deletar ou sobrescrever nenhuma das duas.
+`main`, `homolog` e `develop` são as três únicas branches fixas do projeto — nunca renomear, deletar ou sobrescrever nenhuma delas. Branch de trabalho continua ramificando sempre de `develop`.

@@ -6,8 +6,9 @@ Regras e convenções que o subagente `git` (ver `.claude/agents/git.md`) segue 
 
 | Branch | Papel |
 |---|---|
-| `main` | Produção |
-| `develop` | Homologação |
+| `main` | Produção — release estável `vX.Y.Z` a cada push (ver `ci-cd.md`) |
+| `homolog` | Homologação — pre-release beta `vX.Y.Z-beta.N` a cada push |
+| `develop` | Integração — onde toda branch de trabalho entra via PR |
 
 Nenhuma outra branch é fixa — todas as demais (feature, fix, chore, etc.) são temporárias e descartadas após o merge.
 
@@ -57,7 +58,7 @@ Se `git push` for rejeitado por non-fast-forward (alguém mais commitou na mesma
 
 Todo PR aberto por este fluxo **compara sempre com `develop`** (`base = develop`), independentemente da branch de origem. Isso cobre o caminho normal: `feature/*`, `fix/*`, etc. → `develop`.
 
-A promoção `develop` → `main` (release) é um processo manual de decisão do time, fora do escopo dos comandos `/git` e `/pr` — este fluxo nunca abre PR contra `main` automaticamente.
+As promoções `develop` → `homolog` (gera beta) e `homolog` → `main` (gera release estável) também acontecem via PR, mas são decisão do time e só são abertas com pedido explícito do usuário — os comandos `/git` e `/pr` nunca abrem PR de promoção sozinhos.
 
 Título do PR segue o mesmo padrão de Conventional Commits do commit principal da branch. Corpo do PR resume as mudanças (bullets) e referencia issue/contexto quando existir.
 
@@ -75,12 +76,12 @@ Branch de feature/fix é apagada (local e remota) depois do merge em `develop` �
 
 ## O que este fluxo nunca faz, sem exceção
 
-- Commitar ou dar push direto em `main` ou `develop`.
-- Abrir PR contra `main`.
+- Commitar ou dar push direto em `main`, `homolog` ou `develop`.
+- Abrir PR de promoção (`develop` → `homolog` ou `homolog` → `main`) sem pedido explícito do usuário.
 - Fazer merge/squash do PR — isso fica a critério do time na revisão.
 - Resolver conflito de rebase/merge escolhendo um lado sozinho.
 - Excluir ou ignorar um arquivo sensível do commit sem avisar o usuário.
 
 ## Única exceção que existe, e só com pedido explícito nesta conversa
 
-- Force-push (`--force`/`--force-with-lease`). Mesmo assim, nunca em `main` ou `develop`.
+- Force-push (`--force`/`--force-with-lease`). Mesmo assim, nunca em `main`, `homolog` ou `develop`.

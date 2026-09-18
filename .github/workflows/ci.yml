@@ -1,11 +1,11 @@
-# Gate de qualidade em PR para develop e main: lint, testes e cobertura mínima
-# de 90% (regra 12 do CLAUDE.md).
+# Gate de qualidade em PR para develop, homolog e main: lint, testes e
+# cobertura mínima de 90% (regra 12 do CLAUDE.md).
 
 name: ci
 
 on:
   pull_request:
-    branches: [develop, main]
+    branches: [develop, homolog, main]
 
 concurrency:
   group: ci-${{ github.ref }}
