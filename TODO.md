@@ -2,7 +2,7 @@
 
 Checklist de progresso da implementação, em ordem cronológica. Vai sendo atualizado a cada fase — ver `docs/prd.md` e `docs/architecture/architecture-web.md` para o detalhamento de cada item.
 
-## Fase 1 — Setup do projeto Django + `accounts` (concluída, PR #2)
+## Fase 1 — Setup do projeto Django + `accounts` (concluída, PR #2 mesclada)
 
 **Ambiente local**
 - [x] Confirmar Postgres nativo rodando (18.6 nesta máquina — diverge da versão 16 da arquitetura, registrado como pendência, não bloqueia o MVP)
@@ -30,7 +30,7 @@ Checklist de progresso da implementação, em ordem cronológica. Vai sendo atua
 - [x] Regra nova no `CLAUDE.md` — toda dependência Python instalada dentro do `.venv`, nunca no Python do sistema
 - [x] Branch `feature/backend-project-setup-accounts` criada a partir de `develop` atualizada
 - [x] Commits `45f6899` (scaffold) e `12be573` (este TODO, na ocasião)
-- [x] Push para `origin` e PR aberto: base `develop` ← head `feature/backend-project-setup-accounts` — [PR #2](https://github.com/analiciasouza/professores-ia-web/pull/2) (ainda não mesclada)
+- [x] Push para `origin` e PR: base `develop` ← head `feature/backend-project-setup-accounts` — [PR #2](https://github.com/analiciasouza/professores-ia-web/pull/2) (mesclada em `develop`)
 
 ## Fase 2 — Pacote `apps/ia` (concluída, branch `feature/ia-package`)
 
@@ -49,7 +49,10 @@ Checklist de progresso da implementação, em ordem cronológica. Vai sendo atua
 - [x] Simplificado `ia/__init__.py`: removido o `del client, exceptions, ...` que tentava esconder submódulos internos — não funciona de verdade (`from ia.client import x` continua acessível) e é complexidade sem benefício real; a fronteira contra submódulo interno é convenção de code review (§8.5), não restrição de runtime
 - [x] Ajustado `test_public_api.py` para não afirmar uma garantia que o `del` não cumpria
 - [x] Detectado e corrigido: venv duplicado — a Fase 1 tinha sido verificada com um `.venv` criado por engano dentro de `apps/backend/` (deveria ser o `.venv` único na raiz, como documentado no `CLAUDE.md`); `apps/ia` foi reinstalado em modo editável no `.venv` da raiz e revalidado lá (18/18 testes, 100% cobertura)
-- [x] `.gitignore` restaurado nesta branch (a versão mais completa só existia na branch/PR da Fase 1, ainda não mesclada em `develop`)
+- [x] `.gitignore` restaurado nesta branch (a versão mais completa só existia na branch/PR da Fase 1, na ocasião ainda não mesclada em `develop`)
+- [x] `pricing.py` — lookup por prefixo mais longo para nome de snapshot com data (ex.: `gpt-4o-mini-2024-07-18`), evitando custo zerado em toda geração real (commit `f58cd57`)
+- [x] `service.py` — `_extract_text` blindado: `choices` vazio ou `content` nulo não vazam mais `KeyError`/`TypeError`; entram no fluxo de reparo e viram `LLMPermanentError` (commit `f58cd57`)
+- [x] Suíte revalidada após os fixes: 23 testes, 100% de cobertura, `ruff` limpo
 
 **Pendência sinalizada, não decidida sozinho:** o texto exato do prompt enviado ao LLM em `prompts.py` não está especificado em nenhum documento de arquitetura — é conteúdo versionável (`prompt_version`), não contrato. A versão atual (`v1`) é razoável para destravar a fase, mas deve ser revisada/ajustada ao testar com o provedor real.
 
