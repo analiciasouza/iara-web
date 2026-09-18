@@ -93,6 +93,8 @@ cd apps/frontend && bun run dev                    # :3000
 
 **O `worker` do Celery não recarrega código.** Depois de alterar `tasks.py`, `services.py` ou qualquer coisa em `apps/ia`, reinicie o worker manualmente — é o erro nº 1 de quem vem de Docker Compose.
 
+**Toda dependência Python é instalada dentro do `.venv`, nunca no Python do sistema.** Antes de qualquer `pip install`, confirmar que o `.venv` do projeto está ativo (`source .venv/bin/activate`) — nunca `sudo pip install`, nunca instalar pacote Python fora do venv "só para testar rápido". Isso vale também para o Claude Code: qualquer comando `pip install` rodado por ele deve ativar o `.venv` primeiro.
+
 ## Comandos
 
 | Onde | Lint | Testes | Outros |

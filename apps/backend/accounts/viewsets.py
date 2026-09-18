@@ -1,0 +1,80 @@
+from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+from . import services
+from .models import Institution, Role, User
+from .permissions import IsAdmin
+from .serializers import (
+    InstitutionCreateSerializer,
+    InstitutionSerializer,
+    MembershipCreateSerializer,
+    MembershipSerializer,
+    TeacherCreateSerializer,
+    TeacherUpdateSerializer,
+    UserSerializer,
+)
+
+
+class TeacherViewSet(
+    mixins.ListModelMixin,
+    mixins.CreateModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    viewsets.GenericViewSet,
+):
+    """`GET/POST /teachers/`, `GET/PATCH /teachers/{id}/` — só admin (§6.1)."""
+
+    permission_classes = [IsAdmin]
+    http_method_names = ["get", "post", "patch", "head", "options"]
+
+    def get_queryset(self):
+        return User.objects.filter(role=Role.TEACHER)
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return TeacherCreateSerializer
+        if self.action == "partial_update":
+            return TeacherUpdateSerializer
+        return UserSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        teacher = services.create_teacher(**serializer.validated_data)
+        return Response(UserSerializer(teacher).data, status=status.HTTP_201_CREATED)
+
+    def partial_update(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        teacher = services.update_teacher(teacher=self.get_object(), **serializer.validated_data)
+        return Response(UserSerializer(teacher).data)
+
+
+class InstitutionViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
+    """`GET/POST /institutions/`, `POST /institutions/{id}/memberships/` — só admin."""
+
+    permission_classes = [IsAdmin]
+    http_method_names = ["get", "post", "head", "options"]
+    queryset = Institution.objects.all()
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return InstitutionCreateSerializer
+        return InstitutionSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        institution = services.create_institution(**serializer.validated_data)
+        return Response(InstitutionSerializer(institution).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"], url_path="memberships")
+    def memberships(self, request, pk=None):
+        institution = self.get_object()
+        serializer = MembershipCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        membership = services.create_membership(
+            institution=institution, **serializer.validated_data
+        )
+        return Response(MembershipSerializer(membership).data, status=status.HTTP_201_CREATED)
