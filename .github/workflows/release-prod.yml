@@ -1,4 +1,4 @@
-# Push na main (promoção manual develop → main) roda a bateria completa e
+# Push na main (merge da PR de promoção homolog → main) roda a bateria completa e
 # publica release estável vX.Y.Z a partir do arquivo VERSION. Se a tag já
 # existe, auto-bumpa (dígitos rolam 0..9: 0.4.9 → 0.5.0) e commita o VERSION
 # de volta. Sem deploy — infraestrutura ainda é pendência aberta (docs/prd.md §9).

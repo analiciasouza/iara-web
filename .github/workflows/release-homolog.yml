@@ -1,12 +1,12 @@
-# Push na develop (homologação) publica pre-release beta vX.Y.Z-beta.N,
-# com X.Y.Z vindo do arquivo VERSION. Sem deploy — infraestrutura ainda é
-# pendência aberta (docs/prd.md §9).
+# Push na homolog (merge da PR de promoção develop → homolog) publica
+# pre-release beta vX.Y.Z-beta.N, com X.Y.Z vindo do arquivo VERSION.
+# Sem deploy — infraestrutura ainda é pendência aberta (docs/prd.md §9).
 
 name: release-homolog
 
 on:
   push:
-    branches: [develop]
+    branches: [homolog]
   workflow_dispatch:
 
 concurrency:
@@ -54,5 +54,5 @@ jobs:
           prerelease: true
           generate_release_notes: true
           body: |
-            **Ambiente:** Homologação (`develop`)
+            **Ambiente:** Homologação (`homolog`)
             **SHA:** `${{ needs.version.outputs.sha }}`
