@@ -79,11 +79,32 @@ Checklist de progresso da implementação, em ordem cronológica. Vai sendo atua
 - [x] Import de `generate_lesson_plan_task` feito localmente dentro do helper privado `_enqueue()` em `services.py`, não no topo do módulo — evita ciclo real de import com `tasks.py` (que importa `from . import services` no topo para delegar a `run_generation`)
 - [x] Teste de throttle usa `monkeypatch.setitem` no dict de classe `THROTTLE_RATES` do `LessonPlanGenerationThrottle`, em vez de `override_settings` — verificado que `SimpleRateThrottle.THROTTLE_RATES` é lido uma única vez na importação do módulo, então `override_settings(REST_FRAMEWORK=...)` não invalida o cache e o teste sempre usaria o rate real de produção (20/dia)
 
-**Pendente antes de fechar a fase:** commit, push da branch `feature/lesson-plans` e abertura do PR (base `develop`) — não foram feitos ainda, por não terem sido pedidos nesta rodada.
+Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia-web/pull/6) (base `develop`) — mesclado.
+
+## Fase 4 — App `schedule` (implementada, branch `feature/schedule`, aguardando commit/PR)
+
+**`apps/backend/schedule/`**
+- [x] `models.py` — `Lesson(BaseModel)` (`teacher`, `lesson_plan` opcional `SET_NULL`, `title`, `subject`, `starts_at`/`ends_at`, `location`, `is_canceled`; index `(teacher, starts_at)`; `CheckConstraint(ends_at__gt=starts_at)`) e `Activity(BaseModel)` (`lesson` opcional CASCADE, `teacher` denormalizado, `title`, `description`, `starts_at`, `is_done`, `notified_at`/`external_event_id` reservados pra Fase 5/futuro, não expostos em serializer); dois índices em `Activity`: `(starts_at, notified_at)` e `(teacher, starts_at)`
+- [x] `migrations/0001_initial.py` gerada via `makemigrations` (dependência automática em `lesson_plans` pela FK); `migrate` aplicado com sucesso nesta máquina
+- [x] `services.py` — `create_lesson`/`update_lesson`/`list_lessons`, `create_activity`/`update_activity`; `_resolve_lesson_plan`/`_resolve_lesson` fazem o `.get(id=..., teacher=teacher)` que garante que `lesson_plan_id`/`lesson_id` de outro professor nunca resolve (mesma mensagem genérica pra "não existe" e "existe mas é de outro professor" — não vaza posse); cancelar aula e concluir atividade são só `update_*(is_canceled=True)`/`update_*(is_done=True)`, sem `@action` dedicada; nenhum import de `rest_framework`
+- [x] `viewsets.py` — `LessonViewSet`/`ActivityViewSet`; `get_queryset()` filtrado por `teacher=request.user` nos dois (404, nunca 403, em recurso alheio); `LessonViewSet.list()` exige `starts_after`/`starts_before` via `LessonListQuerySerializer` (ausência ou formato inválido → `VALIDATION`/400); `ActivityViewSet.list()` sem filtro obrigatório (só lessons exige, conforme §6.1); exceções de referência cruzada viram `ValidationError({"lesson_plan_id": [...]})`/`{"lesson_id": [...]}`, nunca 403/404
+- [x] `serializers.py` — leitura/criação/update separados; `validate()` compara `ends_at`/`starts_at` (usando o valor atual da instância como fallback num PATCH parcial) pra nunca deixar o `IntegrityError` da `CheckConstraint` estourar como 500
+- [x] `admin.py`, `urls.py` (`lessons`/`activities` sob `/schedule/`)
+- [x] `config/settings/base.py` — `"schedule"` em `INSTALLED_APPS` depois de `"lesson_plans"`; `config/urls.py` — `schedule.urls` incluído em `/api/v1/schedule/`; `pytest.ini` — `--cov=schedule`
+- [x] Testes (`tests/factories.py`, `test_models.py`, `test_services.py`, `test_views.py`): isolamento 404 em lesson/activity de outro professor (retrieve/update/delete), rejeição de `lesson_plan_id`/`lesson_id` de outro professor na criação e no update (403/404 nunca — é `VALIDATION`), filtro obrigatório ausente (`starts_after`/`starts_before` separadamente) devolve 400, listagem respeita o período, listagem de activities não exige filtro, cancelar aula e concluir atividade via `PATCH`, `ends_at <= starts_at` na criação e no update parcial devolve `VALIDATION` (não 500)
+- [x] `ruff check` limpo em `apps/backend`; `pytest --cov` (suíte inteira do repo, incluindo Fases 1-3) — **147 testes, 100% de cobertura** (mínimo exigido era 90% — regra 12 do CLAUDE.md), incluindo 100% em todos os módulos novos de `schedule`
+- [x] Corrigido depois da implementação (revisão desta sessão, não pelo agente): `ActivityViewSet.get_queryset()` não tinha `order_by`, gerando `UnorderedObjectListWarning` do DRF — paginação de `Activity` podia repetir/pular itens entre páginas. Adicionado `.order_by("starts_at")`; suíte revalidada em 147/147 com o warning eliminado
+
+**Decisões de implementação assumidas, sinalizadas (sem estar cobertas literalmente pela arquitetura)**
+- [x] **Validação cross-teacher de `lesson_plan_id`/`lesson_id`** (a mais importante): não estava escrita na arquitetura, é a regra 8 do CLAUDE.md ("recurso de outro professor é 404, nunca 403") aplicada à FK opcional, não só ao recurso principal do endpoint — resolvida inteiramente em `services.py` via `.get(id=..., teacher=teacher)`, convertida em `VALIDATION`/400 na view (não 403/404, porque é erro de input da requisição, não de recurso identificado pela URL)
+- [x] **`ActivityViewSet` mantém `GET` de detalhe** (`RetrieveModelMixin`), apesar de a tabela do §6.1 listar só `PATCH`/`DELETE` na linha de detalhe de activities (ao contrário da linha de lessons, que lista `GET PATCH DELETE` explicitamente) — confirmado com o usuário: tratado como omissão de digitação na tabela, não como contrato deliberado; `GET` mantido por consistência com `lessons`
+- [x] `external_event_id` mantido com `null=True` (com `# noqa: DJ001`, regra do projeto contra `null=True` em `CharField`) por ser exatamente o que a arquitetura especifica e ter semântica real de "nunca sincronizado" — decisão registrada, não silenciada
+- [x] `CheckConstraint(check=Q(...))` emite `RemovedInDjango60Warning` (Django 5.2 recomenda `condition=`) — mantido `check=` por ser a sintaxe literal do snippet da arquitetura; sem impacto funcional (a migration gerada já usa `condition=` internamente), só warning cosmético no stdout dos testes
+
+**Pendente antes de fechar a fase:** commit, push da branch `feature/schedule` e abertura do PR (base `develop`) — não foram feitos ainda, por não terem sido pedidos nesta rodada.
 
 ## Próximas fases (planejado, ainda não iniciado)
 
-- [ ] **Fase 4 — `schedule`**: `Lesson`/`Activity`, listagem paginada com filtro obrigatório de período
 - [ ] **Fase 5 — `wellbeing` + `notifications`**: categorias/módulos/mídia, `PushDevice`, varredura periódica idempotente de lembrete
 - [ ] **Fase 6 — `reports`**: endpoint de leitura com os três números do dashboard
 - [ ] **Frontend**: adaptar scaffold do `apps/frontend` às três telas travadas (Login, Dashboard, Professores, Bem-estar), `bun run gen:api` contra o schema real
