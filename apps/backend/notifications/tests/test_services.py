@@ -1,0 +1,239 @@
+from datetime import timedelta
+
+import pytest
+from django.utils import timezone
+from freezegun import freeze_time
+
+from accounts.tests.factories import UserFactory
+from notifications import services
+from notifications.models import Platform, PushDevice
+from notifications.tasks import scan_upcoming_activities_task
+from schedule.tests.factories import ActivityFactory
+
+from .factories import PushDeviceFactory
+
+pytestmark = pytest.mark.django_db
+
+
+def _spy_on_send_reminder(monkeypatch) -> list:
+    """Substitui `services.send_reminder` por um espião que sempre aceita — usado para
+    provar que a varredura nem chega a chamá-lo para atividades fora do escopo."""
+    calls: list = []
+    monkeypatch.setattr(
+        services, "send_reminder", lambda activity: calls.append(activity) or True
+    )
+    return calls
+
+
+class TestRegisterDevice:
+    def test_creates_new_device(self) -> None:
+        user = UserFactory()
+
+        device = services.register_device(user=user, expo_token="tok-1", platform=Platform.IOS)
+
+        assert device.user == user
+        assert device.expo_token == "tok-1"
+        assert device.is_active is True
+
+    def test_migrating_token_between_users_does_not_duplicate(self) -> None:
+        """Mesmo aparelho, dono novo: o token migra, não duplica linha (§4.6)."""
+        first_owner = UserFactory()
+        second_owner = UserFactory()
+        services.register_device(
+            user=first_owner, expo_token="shared-token", platform=Platform.ANDROID
+        )
+
+        device = services.register_device(
+            user=second_owner, expo_token="shared-token", platform=Platform.IOS
+        )
+
+        assert PushDevice.objects.filter(expo_token="shared-token").count() == 1
+        assert device.user == second_owner
+        assert device.platform == Platform.IOS
+
+    def test_reactivates_device_previously_deactivated(self) -> None:
+        device = PushDeviceFactory(is_active=False)
+
+        result = services.register_device(
+            user=device.user, expo_token=device.expo_token, platform=device.platform
+        )
+
+        assert result.is_active is True
+
+
+class TestDeactivateDevice:
+    def test_deactivates_own_device(self) -> None:
+        device = PushDeviceFactory(is_active=True)
+
+        services.deactivate_device(user=device.user, device_id=device.id)
+
+        device.refresh_from_db()
+        assert device.is_active is False
+
+    def test_raises_not_found_for_device_of_another_user(self) -> None:
+        device = PushDeviceFactory()
+        intruder = UserFactory()
+
+        with pytest.raises(services.DeviceNotFoundError):
+            services.deactivate_device(user=intruder, device_id=device.id)
+
+
+class TestSendReminder:
+    def test_returns_true_and_keeps_device_active_on_success(self, monkeypatch) -> None:
+        activity = ActivityFactory()
+        device = PushDeviceFactory(user=activity.teacher)
+        monkeypatch.setattr(
+            services.push,
+            "send_push_messages",
+            lambda messages: [services.push.PushResult(token=device.expo_token, accepted=True)],
+        )
+
+        result = services.send_reminder(activity)
+
+        device.refresh_from_db()
+        assert result is True
+        assert device.is_active is True
+
+    def test_device_not_registered_marks_device_inactive(self, monkeypatch) -> None:
+        activity = ActivityFactory()
+        device = PushDeviceFactory(user=activity.teacher)
+        monkeypatch.setattr(
+            services.push,
+            "send_push_messages",
+            lambda messages: [
+                services.push.PushResult(
+                    token=device.expo_token,
+                    accepted=False,
+                    error=services.push.DEVICE_NOT_REGISTERED,
+                )
+            ],
+        )
+
+        result = services.send_reminder(activity)
+
+        device.refresh_from_db()
+        assert result is False
+        assert device.is_active is False
+
+    def test_mixed_results_returns_true_when_at_least_one_device_accepts(self, monkeypatch) -> None:
+        activity = ActivityFactory()
+        accepted_device = PushDeviceFactory(user=activity.teacher)
+        unregistered_device = PushDeviceFactory(user=activity.teacher)
+        monkeypatch.setattr(
+            services.push,
+            "send_push_messages",
+            lambda messages: [
+                services.push.PushResult(token=accepted_device.expo_token, accepted=True),
+                services.push.PushResult(
+                    token=unregistered_device.expo_token,
+                    accepted=False,
+                    error=services.push.DEVICE_NOT_REGISTERED,
+                ),
+            ],
+        )
+
+        result = services.send_reminder(activity)
+
+        unregistered_device.refresh_from_db()
+        accepted_device.refresh_from_db()
+        assert result is True
+        assert unregistered_device.is_active is False
+        assert accepted_device.is_active is True
+
+    def test_teacher_without_active_device_does_not_call_push_and_returns_false(
+        self, monkeypatch
+    ) -> None:
+        activity = ActivityFactory()
+        calls = []
+        monkeypatch.setattr(
+            services.push, "send_push_messages", lambda messages: calls.append(messages) or []
+        )
+
+        result = services.send_reminder(activity)
+
+        assert result is False
+        assert calls == []
+
+
+class TestScanUpcomingActivities:
+    def test_sends_reminder_for_activity_inside_window(self, monkeypatch) -> None:
+        now = timezone.now()
+        with freeze_time(now):
+            activity = ActivityFactory(starts_at=now + timedelta(minutes=27))
+            PushDeviceFactory(user=activity.teacher, is_active=True)
+            monkeypatch.setattr(services, "send_reminder", lambda activity: True)
+
+            sent = services.scan_upcoming_activities()
+
+        activity.refresh_from_db()
+        assert sent == 1
+        assert activity.notified_at is not None
+
+    def test_skips_activity_before_window(self, monkeypatch) -> None:
+        now = timezone.now()
+        calls = _spy_on_send_reminder(monkeypatch)
+        with freeze_time(now):
+            activity = ActivityFactory(starts_at=now + timedelta(minutes=20))
+
+            sent = services.scan_upcoming_activities()
+
+        activity.refresh_from_db()
+        assert sent == 0
+        assert activity.notified_at is None
+        assert calls == []
+
+    def test_skips_activity_after_window(self, monkeypatch) -> None:
+        now = timezone.now()
+        calls = _spy_on_send_reminder(monkeypatch)
+        with freeze_time(now):
+            activity = ActivityFactory(starts_at=now + timedelta(minutes=31))
+
+            sent = services.scan_upcoming_activities()
+
+        activity.refresh_from_db()
+        assert sent == 0
+        assert activity.notified_at is None
+        assert calls == []
+
+    def test_skips_activity_already_notified(self, monkeypatch) -> None:
+        now = timezone.now()
+        calls = _spy_on_send_reminder(monkeypatch)
+        with freeze_time(now):
+            ActivityFactory(starts_at=now + timedelta(minutes=27), notified_at=now)
+
+            sent = services.scan_upcoming_activities()
+
+        assert sent == 0
+        assert calls == []
+
+    def test_skips_activity_marked_done(self, monkeypatch) -> None:
+        now = timezone.now()
+        calls = _spy_on_send_reminder(monkeypatch)
+        with freeze_time(now):
+            ActivityFactory(starts_at=now + timedelta(minutes=27), is_done=True)
+
+            sent = services.scan_upcoming_activities()
+
+        assert sent == 0
+        assert calls == []
+
+    def test_does_not_mark_notified_at_when_send_reminder_returns_false(self, monkeypatch) -> None:
+        now = timezone.now()
+        monkeypatch.setattr(services, "send_reminder", lambda activity: False)
+        with freeze_time(now):
+            activity = ActivityFactory(starts_at=now + timedelta(minutes=27))
+
+            sent = services.scan_upcoming_activities()
+
+        activity.refresh_from_db()
+        assert sent == 0
+        assert activity.notified_at is None
+
+
+class TestScanUpcomingActivitiesTask:
+    def test_delegates_to_service(self, monkeypatch) -> None:
+        monkeypatch.setattr(services, "scan_upcoming_activities", lambda: 3)
+
+        result = scan_upcoming_activities_task.run()
+
+        assert result == 3

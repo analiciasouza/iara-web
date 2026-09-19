@@ -1,0 +1,54 @@
+from django.db import models
+
+from core.models import BaseModel
+
+
+class WellbeingCategory(BaseModel):
+    name = models.CharField(max_length=100, unique=True)
+    position = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["position", "name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class WellbeingModule(BaseModel):
+    # PROTECT: apagar categoria com módulo vinculado deve falhar, não cascatear
+    # (mesmo raciocínio de Institution/Membership em architecture-web.md §4.2).
+    category = models.ForeignKey(
+        WellbeingCategory, on_delete=models.PROTECT, related_name="modules"
+    )
+    title = models.CharField(max_length=200)
+    summary = models.CharField(max_length=500, blank=True)
+    body = models.TextField(blank=True)  # markdown
+    is_published = models.BooleanField(default=False)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "-created_at"]
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class MediaKind(models.TextChoices):
+    IMAGE = "IMAGE", "Imagem"
+    PDF = "PDF", "PDF"
+    VIDEO = "VIDEO", "Vídeo"
+
+
+class WellbeingMedia(BaseModel):
+    module = models.ForeignKey(WellbeingModule, on_delete=models.CASCADE, related_name="media")
+    kind = models.CharField(max_length=20, choices=MediaKind.choices)
+    file = models.FileField(upload_to="wellbeing/%Y/%m/")
+    caption = models.CharField(max_length=300, blank=True)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.module.title} — {self.get_kind_display()}"

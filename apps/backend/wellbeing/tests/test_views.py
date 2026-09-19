@@ -1,0 +1,183 @@
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from rest_framework.test import APIClient
+
+from accounts.tests.factories import AdminUserFactory, UserFactory
+from wellbeing.models import MediaKind
+
+from .factories import WellbeingCategoryFactory, WellbeingMediaFactory, WellbeingModuleFactory
+
+pytestmark = pytest.mark.django_db
+
+
+def authenticated_client(user) -> APIClient:
+    client = APIClient()
+    client.force_authenticate(user=user)
+    return client
+
+
+class TestWellbeingAuthentication:
+    def test_anonymous_gets_401_on_categories(self) -> None:
+        response = APIClient().get("/api/v1/wellbeing/categories/")
+
+        assert response.status_code == 401
+        assert response.data["error"]["code"] == "UNAUTHENTICATED"
+
+    def test_anonymous_gets_401_on_modules(self) -> None:
+        response = APIClient().get("/api/v1/wellbeing/modules/")
+
+        assert response.status_code == 401
+        assert response.data["error"]["code"] == "UNAUTHENTICATED"
+
+
+class TestWellbeingCategoryViewSet:
+    def test_authenticated_teacher_lists_categories(self) -> None:
+        category = WellbeingCategoryFactory()
+        client = authenticated_client(UserFactory())
+
+        response = client.get("/api/v1/wellbeing/categories/")
+
+        assert response.status_code == 200
+        names = [item["name"] for item in response.data["results"]]
+        assert category.name in names
+
+
+class TestWellbeingModuleViewSetPublicationFilter:
+    def test_teacher_only_sees_published_modules(self) -> None:
+        published = WellbeingModuleFactory(is_published=True)
+        WellbeingModuleFactory(is_published=False)
+        client = authenticated_client(UserFactory())
+
+        response = client.get("/api/v1/wellbeing/modules/")
+
+        ids = [item["id"] for item in response.data["results"]]
+        assert str(published.id) in ids
+        assert len(ids) == 1
+
+    def test_admin_sees_every_module(self) -> None:
+        WellbeingModuleFactory(is_published=True)
+        WellbeingModuleFactory(is_published=False)
+        client = authenticated_client(AdminUserFactory())
+
+        response = client.get("/api/v1/wellbeing/modules/")
+
+        assert response.data["count"] == 2
+
+    def test_teacher_retrieving_unpublished_module_gets_404(self) -> None:
+        module = WellbeingModuleFactory(is_published=False)
+        client = authenticated_client(UserFactory())
+
+        response = client.get(f"/api/v1/wellbeing/modules/{module.id}/")
+
+        assert response.status_code == 404
+        assert response.data["error"]["code"] == "NOT_FOUND"
+
+
+class TestWellbeingModuleViewSetWritePermissions:
+    def test_teacher_cannot_create_module(self) -> None:
+        category = WellbeingCategoryFactory()
+        client = authenticated_client(UserFactory())
+
+        response = client.post(
+            "/api/v1/wellbeing/modules/", {"category": str(category.id), "title": "Novo"}
+        )
+
+        assert response.status_code == 403
+        assert response.data["error"]["code"] == "FORBIDDEN"
+
+    def test_teacher_cannot_update_module(self) -> None:
+        module = WellbeingModuleFactory()
+        client = authenticated_client(UserFactory())
+
+        response = client.patch(f"/api/v1/wellbeing/modules/{module.id}/", {"title": "Hack"})
+
+        assert response.status_code == 403
+
+    def test_teacher_cannot_delete_module(self) -> None:
+        module = WellbeingModuleFactory()
+        client = authenticated_client(UserFactory())
+
+        response = client.delete(f"/api/v1/wellbeing/modules/{module.id}/")
+
+        assert response.status_code == 403
+
+    def test_admin_creates_module(self) -> None:
+        category = WellbeingCategoryFactory()
+        client = authenticated_client(AdminUserFactory())
+
+        response = client.post(
+            "/api/v1/wellbeing/modules/",
+            {"category": str(category.id), "title": "Meditação"},
+        )
+
+        assert response.status_code == 201
+        assert response.data["title"] == "Meditação"
+
+    def test_admin_updates_module(self) -> None:
+        module = WellbeingModuleFactory(title="Antigo")
+        client = authenticated_client(AdminUserFactory())
+
+        response = client.patch(
+            f"/api/v1/wellbeing/modules/{module.id}/", {"title": "Atualizado"}
+        )
+
+        assert response.status_code == 200
+        assert response.data["title"] == "Atualizado"
+
+    def test_admin_deletes_module(self) -> None:
+        module = WellbeingModuleFactory()
+        client = authenticated_client(AdminUserFactory())
+
+        response = client.delete(f"/api/v1/wellbeing/modules/{module.id}/")
+
+        assert response.status_code == 204
+
+
+class TestWellbeingModuleMediaSubRoute:
+    def test_teacher_cannot_upload_media(self) -> None:
+        module = WellbeingModuleFactory()
+        client = authenticated_client(UserFactory())
+        file = SimpleUploadedFile("a.jpg", b"conteudo", content_type="image/jpeg")
+
+        response = client.post(
+            f"/api/v1/wellbeing/modules/{module.id}/media/",
+            {"kind": MediaKind.IMAGE, "file": file},
+            format="multipart",
+        )
+
+        assert response.status_code == 403
+
+    def test_admin_uploads_media(self) -> None:
+        module = WellbeingModuleFactory()
+        client = authenticated_client(AdminUserFactory())
+        file = SimpleUploadedFile("a.jpg", b"conteudo", content_type="image/jpeg")
+
+        response = client.post(
+            f"/api/v1/wellbeing/modules/{module.id}/media/",
+            {"kind": MediaKind.IMAGE, "file": file, "caption": "Foto"},
+            format="multipart",
+        )
+
+        assert response.status_code == 201
+        assert response.data["caption"] == "Foto"
+        assert module.media.count() == 1
+
+    def test_admin_removes_media(self) -> None:
+        module = WellbeingModuleFactory()
+        media = WellbeingMediaFactory(module=module)
+        client = authenticated_client(AdminUserFactory())
+
+        response = client.delete(f"/api/v1/wellbeing/modules/{module.id}/media/{media.id}/")
+
+        assert response.status_code == 204
+        assert not module.media.filter(id=media.id).exists()
+
+    def test_removing_media_from_another_module_returns_404(self) -> None:
+        module = WellbeingModuleFactory()
+        other_module = WellbeingModuleFactory()
+        media = WellbeingMediaFactory(module=other_module)
+        client = authenticated_client(AdminUserFactory())
+
+        response = client.delete(f"/api/v1/wellbeing/modules/{module.id}/media/{media.id}/")
+
+        assert response.status_code == 404

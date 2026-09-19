@@ -1,0 +1,98 @@
+from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from accounts.models import Role
+from accounts.permissions import IsAdmin
+
+from . import services
+from .serializers import (
+    WellbeingCategorySerializer,
+    WellbeingMediaCreateSerializer,
+    WellbeingMediaSerializer,
+    WellbeingModuleCreateSerializer,
+    WellbeingModuleSerializer,
+    WellbeingModuleUpdateSerializer,
+)
+from .services import MediaNotFoundError
+
+
+class WellbeingCategoryViewSet(
+    mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet
+):
+    """`GET /wellbeing/categories/` — qualquer usuário autenticado (§6.1)."""
+
+    serializer_class = WellbeingCategorySerializer
+    http_method_names = ["get", "head", "options"]
+
+    def get_queryset(self):
+        return services.list_categories()
+
+
+class WellbeingModuleViewSet(
+    mixins.ListModelMixin,
+    mixins.CreateModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet,
+):
+    """`GET` para qualquer autenticado; `POST`/`PATCH`/`DELETE` só `IsAdmin` (§6.1).
+
+    Decisão sinalizada — upload de mídia: a arquitetura não especifica se entra como
+    serializer aninhado no `PATCH` do módulo ou como sub-rota dedicada. Optamos pela
+    sub-rota (`POST /wellbeing/modules/{id}/media/`,
+    `DELETE /wellbeing/modules/{id}/media/{media_id}/`) por ser o padrão já usado no
+    domínio `accounts` para sub-recurso (`/institutions/{id}/memberships/`) e por não
+    exigir um serializer aninhado com múltiplos arquivos no `PATCH` do módulo.
+    """
+
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def get_permissions(self):
+        if self.action in {"list", "retrieve"}:
+            return [IsAuthenticated()]
+        return [IsAdmin()]
+
+    def get_queryset(self):
+        is_admin = self.request.user.role == Role.ADMIN
+        return services.list_modules(is_admin=is_admin)
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return WellbeingModuleCreateSerializer
+        if self.action == "partial_update":
+            return WellbeingModuleUpdateSerializer
+        return WellbeingModuleSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        module = services.create_module(**serializer.validated_data)
+        return Response(WellbeingModuleSerializer(module).data, status=status.HTTP_201_CREATED)
+
+    def partial_update(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        module = services.update_module(module=instance, **serializer.validated_data)
+        return Response(WellbeingModuleSerializer(module).data)
+
+    @action(detail=True, methods=["post"], url_path="media")
+    def add_media(self, request, pk=None):
+        module = self.get_object()
+        serializer = WellbeingMediaCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        media = services.add_media(module=module, **serializer.validated_data)
+        return Response(WellbeingMediaSerializer(media).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["delete"], url_path=r"media/(?P<media_id>[^/.]+)")
+    def remove_media(self, request, pk=None, media_id=None):
+        module = self.get_object()
+        try:
+            services.remove_media(module=module, media_id=media_id)
+        except MediaNotFoundError as exc:
+            raise NotFound(str(exc)) from exc
+        return Response(status=status.HTTP_204_NO_CONTENT)
