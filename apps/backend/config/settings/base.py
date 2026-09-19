@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "schedule",
     "wellbeing",
     "notifications",
+    "reports",
 ]
 
 MIDDLEWARE = [
