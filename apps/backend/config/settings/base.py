@@ -8,6 +8,7 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from celery.schedules import crontab
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -37,6 +38,8 @@ INSTALLED_APPS = [
     "accounts",
     "lesson_plans",
     "schedule",
+    "wellbeing",
+    "notifications",
 ]
 
 MIDDLEWARE = [
@@ -139,5 +142,9 @@ CELERY_TASK_ROUTES = {
     "notifications.tasks.*": {"queue": "default"},
 }
 
-# Sem entrada de notificação ainda — `notifications` não existe nesta fase (ver escopo da tarefa).
-CELERY_BEAT_SCHEDULE = {}
+CELERY_BEAT_SCHEDULE = {
+    "scan-upcoming-activities": {
+        "task": "notifications.tasks.scan_upcoming_activities_task",
+        "schedule": crontab(minute="*/5"),
+    },
+}
