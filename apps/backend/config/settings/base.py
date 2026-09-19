@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "core",
     "accounts",
+    "lesson_plans",
 ]
 
 MIDDLEWARE = [
