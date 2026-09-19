@@ -44,6 +44,7 @@ def test_generate_lesson_plan_valid_on_first_try(
     assert result.input_tokens == 120
     assert result.output_tokens == 340
     assert result.cost > 0
+    assert result.prompt_version == "v1"
     assert len(calls) == 1, "não deveria tentar reparo quando a primeira resposta já é válida"
 
 

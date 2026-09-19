@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from . import client
 from .exceptions import LLMPermanentError
 from .pricing import estimate_cost
-from .prompts import LessonPlanContext, build_messages, build_repair_messages
+from .prompts import LessonPlanContext, build_messages, build_repair_messages, prompt_version
 from .schemas import GeneratedPlan, PlanContent
 
 
@@ -67,4 +67,5 @@ def _build_generated_plan(*, content: PlanContent, raw: dict[str, Any]) -> Gener
         input_tokens=input_tokens,
         output_tokens=output_tokens,
         cost=cost,
+        prompt_version=prompt_version,
     )

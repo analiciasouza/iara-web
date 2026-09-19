@@ -58,9 +58,31 @@ Checklist de progresso da implementação, em ordem cronológica. Vai sendo atua
 
 **Observação de ambiente:** existe um diretório `apps/backend/` órfão nesta branch (só `.venv` duplicado + cache, sem código-fonte — o código real está na branch/PR da Fase 1). Por pedido explícito, não foi apagado; o `.gitignore` atualizado já evita que ele apareça no `git status`.
 
+## Fase 3 — App `lesson_plans` (implementada, branch `feature/lesson-plans`, aguardando commit/PR)
+
+**`apps/backend/lesson_plans/`**
+- [x] `models.py` — `PlanStatus` (PENDING/PROCESSING/COMPLETED/FAILED) e `LessonPlan(BaseModel)` com campos de entrada (`title`, `subject`, `grade`, `topic`, `duration_minutes`, `notes`), de saída (`status`, `content` JSONField, `error_message`) e de metadados (`raw_response`, `model_used`, `prompt_version`, `input_tokens`, `output_tokens`, `estimated_cost`, `generated_at`); `Meta.indexes` em `(teacher, -created_at)`, `ordering = ["-created_at"]`
+- [x] `migrations/0001_initial.py` gerada via `makemigrations` (dependência automática de `accounts` pela FK `teacher`); `migrate` aplicado com sucesso nesta máquina
+- [x] `services.py` — `request_generation` (cria `PENDING` + `transaction.on_commit`), `run_generation` (`PENDING`→`PROCESSING`→`COMPLETED`/`FAILED`, distinguindo `ia.LLMTemporaryError` de `ia.LLMPermanentError`), `retry_generation` (só reenfileira status `FAILED`, levanta `InvalidRetryError` nos demais casos); nenhum import de `rest_framework`
+- [x] `tasks.py` — `generate_lesson_plan_task` só entrypoint, `autoretry_for=(ia.LLMTemporaryError,)`, `retry_backoff=True`, `max_retries=3`, roteada para a fila `llm` (rota já existia em `base.py` desde a Fase 1/2)
+- [x] `viewsets.py` — `LessonPlanViewSet` (`GET`/`POST /lesson-plans/`, `GET`/`DELETE /lesson-plans/{id}/`, `POST /lesson-plans/{id}/retry/`); `get_queryset()` filtrado por `teacher=request.user` (404, nunca 403, em recurso alheio); `POST` de criação devolve 202; `LessonPlanGenerationThrottle` (`UserRateThrottle`, scope `lesson_plan_generation`, 20/dia — rate já configurado em `base.py`) aplicado só em `create` via `get_throttles()`
+- [x] `serializers.py` (`LessonPlanSerializer`, `LessonPlanCreateSerializer`), `urls.py` (`lesson-plans`, kebab-case), `admin.py`
+- [x] `config/settings/base.py` — `"lesson_plans"` em `INSTALLED_APPS`; `config/urls.py` — `lesson_plans.urls` incluído em `/api/v1/`; `pytest.ini` — `--cov=lesson_plans` adicionado
+- [x] Testes (`tests/factories.py`, `test_models.py`, `test_services.py`, `test_views.py`): mock só na fronteira `ia.generate_lesson_plan`; cobrem sucesso/`FAILED`/propagação de `LLMTemporaryError` para o retry da task, `retry_generation` restrito a `FAILED`, isolamento entre professores em retrieve/delete/retry (404), criação com 202, contrato de erro de validação, throttle de geração, listagem não afetada pelo throttle de geração
+- [x] `ruff check` limpo em `apps/backend`; `pytest --cov` — **100 testes, 100% de cobertura** (mínimo exigido era 90% — regra 12 do CLAUDE.md), incluindo 100% em todos os módulos novos de `lesson_plans`
+
+**Mudança pontual em `apps/ia` (decisão tomada e sinalizada, não coberta pela arquitetura original)**
+- [x] `GeneratedPlan` (schema público de `apps/ia`) ganhou o campo `prompt_version: str`, populado em `_build_generated_plan` a partir de `ia.prompts.prompt_version`. Motivo: `LessonPlan.prompt_version` (§4.3) precisa vir de algum lugar, e importar `ia.prompts` diretamente do backend violaria a regra 2 do CLAUDE.md ("o backend importa só a superfície pública") — `prompts` não está em `ia.__all__`. Expor o dado por dentro do já-público `GeneratedPlan` (que já carrega `model_used`, tokens, custo) resolve sem abrir uma brecha na fronteira. `tests/test_service.py` ajustado; suíte de `apps/ia` revalidada em 100% de cobertura (23 testes) após a mudança.
+
+**Outras decisões de implementação assumidas (sem impacto de arquitetura/domínio)**
+- [x] `run_generation` monta o contexto para `ia.generate_lesson_plan` como `dict` literal (mesmo formato do `TypedDict LessonPlanContext`), em vez de importar esse tipo do submódulo interno `ia.prompts` — mesma razão da fronteira acima
+- [x] Import de `generate_lesson_plan_task` feito localmente dentro do helper privado `_enqueue()` em `services.py`, não no topo do módulo — evita ciclo real de import com `tasks.py` (que importa `from . import services` no topo para delegar a `run_generation`)
+- [x] Teste de throttle usa `monkeypatch.setitem` no dict de classe `THROTTLE_RATES` do `LessonPlanGenerationThrottle`, em vez de `override_settings` — verificado que `SimpleRateThrottle.THROTTLE_RATES` é lido uma única vez na importação do módulo, então `override_settings(REST_FRAMEWORK=...)` não invalida o cache e o teste sempre usaria o rate real de produção (20/dia)
+
+**Pendente antes de fechar a fase:** commit, push da branch `feature/lesson-plans` e abertura do PR (base `develop`) — não foram feitos ainda, por não terem sido pedidos nesta rodada.
+
 ## Próximas fases (planejado, ainda não iniciado)
 
-- [ ] **Fase 3 — `lesson_plans`**: model `LessonPlan`, fila de geração assíncrona (`transaction.on_commit` + Celery), retry, throttle de 20/dia, integração com `ia.generate_lesson_plan`
 - [ ] **Fase 4 — `schedule`**: `Lesson`/`Activity`, listagem paginada com filtro obrigatório de período
 - [ ] **Fase 5 — `wellbeing` + `notifications`**: categorias/módulos/mídia, `PushDevice`, varredura periódica idempotente de lembrete
 - [ ] **Fase 6 — `reports`**: endpoint de leitura com os três números do dashboard

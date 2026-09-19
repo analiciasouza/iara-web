@@ -29,3 +29,4 @@ class GeneratedPlan(BaseModel):
     input_tokens: int
     output_tokens: int
     cost: Decimal
+    prompt_version: str

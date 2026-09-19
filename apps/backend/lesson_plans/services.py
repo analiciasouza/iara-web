@@ -1,0 +1,89 @@
+import ia
+from django.db import transaction
+from django.utils import timezone
+
+from .models import LessonPlan, PlanStatus
+
+
+class InvalidRetryError(Exception):
+    """`retry_generation` chamado num plano que não está em `FAILED`."""
+
+
+def request_generation(
+    *,
+    teacher,
+    title: str,
+    subject: str,
+    grade: str,
+    topic: str,
+    duration_minutes: int = 50,
+    notes: str = "",
+) -> LessonPlan:
+    """Cria o plano como `PENDING` e enfileira a geração assíncrona."""
+    lesson_plan = LessonPlan.objects.create(
+        teacher=teacher,
+        title=title,
+        subject=subject,
+        grade=grade,
+        topic=topic,
+        duration_minutes=duration_minutes,
+        notes=notes,
+    )
+    _enqueue(lesson_plan)
+    return lesson_plan
+
+
+def run_generation(lesson_plan_id: str) -> None:
+    """Entrypoint chamado pela task Celery — busca pelo ID, nunca recebe o objeto ORM."""
+    lesson_plan = LessonPlan.objects.get(id=lesson_plan_id)
+    lesson_plan.status = PlanStatus.PROCESSING
+    lesson_plan.save(update_fields=["status", "updated_at"])
+
+    # dict simples com o mesmo formato de `ia.prompts.LessonPlanContext` — não importamos
+    # esse submódulo interno aqui, só a superfície pública (`architecture-web.md` §8.2).
+    context = {
+        "subject": lesson_plan.subject,
+        "grade": lesson_plan.grade,
+        "topic": lesson_plan.topic,
+        "duration_minutes": lesson_plan.duration_minutes,
+        "notes": lesson_plan.notes,
+    }
+
+    try:
+        result = ia.generate_lesson_plan(context)
+    except ia.LLMPermanentError as exc:
+        lesson_plan.status = PlanStatus.FAILED
+        lesson_plan.error_message = str(exc)
+        lesson_plan.save()
+        return
+
+    lesson_plan.status = PlanStatus.COMPLETED
+    lesson_plan.content = result.content.model_dump()
+    lesson_plan.raw_response = result.raw
+    lesson_plan.model_used = result.model
+    lesson_plan.prompt_version = result.prompt_version
+    lesson_plan.input_tokens = result.input_tokens
+    lesson_plan.output_tokens = result.output_tokens
+    lesson_plan.estimated_cost = result.cost
+    lesson_plan.generated_at = timezone.now()
+    lesson_plan.save()
+
+
+def retry_generation(*, lesson_plan: LessonPlan) -> LessonPlan:
+    """Só reenfileira planos em `FAILED` — outro status significa retry indevido."""
+    if lesson_plan.status != PlanStatus.FAILED:
+        raise InvalidRetryError("Só é possível reenfileirar planos com status FAILED.")
+
+    lesson_plan.status = PlanStatus.PENDING
+    lesson_plan.error_message = ""
+    lesson_plan.save(update_fields=["status", "error_message", "updated_at"])
+    _enqueue(lesson_plan)
+    return lesson_plan
+
+
+def _enqueue(lesson_plan: LessonPlan) -> None:
+    # import local: evita ciclo com `tasks.py`, que importa este módulo para delegar
+    # `run_generation` (tasks.py é o entrypoint fino, services.py concentra a regra).
+    from .tasks import generate_lesson_plan_task
+
+    transaction.on_commit(lambda: generate_lesson_plan_task.delay(str(lesson_plan.id)))
