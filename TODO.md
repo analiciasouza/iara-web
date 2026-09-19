@@ -103,10 +103,51 @@ Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia
 
 **Pendente antes de fechar a fase:** commit, push da branch `feature/schedule` e abertura do PR (base `develop`) — não foram feitos ainda, por não terem sido pedidos nesta rodada.
 
+## Fase 5 — apps `wellbeing` + `notifications` (implementada, branch `feature/wellbeing-notifications`, [PR #8](https://github.com/analiciasouza/professores-ia-web/pull/8) — mesclada em `develop`)
+
+**`apps/backend/wellbeing/`**
+- [x] `models.py` — `WellbeingCategory(BaseModel)` (`name` único, `position`, `is_active`); `WellbeingModule(BaseModel)` (FK `category` com `on_delete=PROTECT` — apagar categoria com módulo vinculado deve falhar, não cascatear; `title`, `summary`, `body` markdown, `is_published`, `position`); `WellbeingMedia(BaseModel)` (FK `module` CASCADE, `kind` — IMAGE/PDF/VIDEO —, `file` `FileField` em `wellbeing/%Y/%m/`, sem caminho montado à mão — regra 11)
+- [x] `migrations/0001_initial.py` gerada e aplicada
+- [x] `services.py` — `list_categories`, `list_modules(is_admin=)` (professor não-admin só vê `is_published=True`), `create_module`, `update_module`, `add_media`, `remove_media` (`MediaNotFoundError` se `media_id` não pertence ao módulo); nenhum import de `rest_framework`
+- [x] `viewsets.py` — `WellbeingCategoryViewSet` (só `GET`, autenticado); `WellbeingModuleViewSet` (`GET` autenticado, `POST`/`PATCH`/`DELETE` só `IsAdmin` via `get_permissions()`); sub-rotas `POST /wellbeing/modules/{id}/media/` e `DELETE /wellbeing/modules/{id}/media/{media_id}/` para upload/remoção de mídia
+- [x] `serializers.py`, `admin.py`, `urls.py`
+
+**`apps/backend/notifications/`**
+- [x] `models.py` — `PushDevice(BaseModel)` (`user` FK CASCADE, `expo_token` único **globalmente** — não por usuário —, `platform` IOS/ANDROID, `is_active`); index `(user, is_active)`
+- [x] `migrations/0001_initial.py` gerada e aplicada
+- [x] `services.py` — `register_device` (`update_or_create` por `expo_token`, não por `user`+token — migra o token de dono quando o aparelho troca de professor, em vez de duplicar); `deactivate_device` (404 nunca 403, mesma lógica de `queryset-isolation` via `.get(user=...)`); `send_reminder` (envia a todos os dispositivos ativos do professor da atividade, desativa os que a Expo reporta `DeviceNotRegistered`); `scan_upcoming_activities` — varredura idempotente via `Activity.notified_at`, janela `WINDOW_START=25min`/`WINDOW_END=30min` (§4.6 — precisa ser ≥ intervalo do beat pra não abrir buraco se o beat atrasar)
+- [x] `tasks.py` — task Celery ligada ao `CELERY_BEAT_SCHEDULE`
+- [x] `viewsets.py`/`urls.py` — `POST`/`DELETE /notifications/devices/`
+
+**`apps/backend/integrations/push/`**
+- [x] `client.py` — fronteira única de rede com a Expo Push API (regra 2 do CLAUDE.md — nenhum outro domínio importa `httpx`/SDK de push diretamente); `send_push_messages` devolve `PushResult` por token, falha de transporte marca o lote inteiro como não aceito em vez de levantar exceção; `httpx` adicionado a `requirements/base.txt`
+
+**Decisões de implementação assumidas, sinalizadas**
+- [x] `send_reminder` devolve `True` se **pelo menos um** dispositivo aceitou o envio (semântica não especificada pela arquitetura) — suficiente para `scan_upcoming_activities` gravar `notified_at`; não faz sentido reenviar a um professor já notificado em outro aparelho
+- [x] Upload de mídia como sub-rota dedicada (`/wellbeing/modules/{id}/media/...`), não serializer aninhado no `PATCH` do módulo — mesmo padrão já usado em `accounts` (`/institutions/{id}/memberships/`), evita serializer aninhado com múltiplos arquivos
+
+- [x] `ruff check` limpo; `pytest --cov` — **58 testes** cobrindo `wellbeing`/`notifications`/`integrations/push`, **100% de cobertura** nos módulos novos
+- [x] Commit `3de30bb`, push e [PR #8](https://github.com/analiciasouza/professores-ia-web/pull/8) (base `develop`) — mesclado
+
+## Fase 6 — app `reports` (implementada, branch `feature/reports-summary`, [PR #9](https://github.com/analiciasouza/professores-ia-web/pull/9) — aberto, aguardando review/merge)
+
+**`apps/backend/reports/`** (sem models — só leitura, agrega `lesson_plans` e `accounts`)
+- [x] `services.py` — `summary()`: `active_teachers` (professores com `role=TEACHER`, `is_active=True`), `lesson_plans_generated` (total de `LessonPlan`), `success_rate` (% `status=COMPLETED`, 1 casa decimal, `0.0` se total for zero); nenhum import de `rest_framework`
+- [x] `views.py` — `SummaryView(APIView)` em `GET /reports/summary/`, restrito a `IsAdmin` (mesmo mecanismo de `/teachers/`/`/institutions/`); view só chama `summary()` e serializa
+- [x] `serializers.py`, `admin.py` (vazio — sem model), `urls.py`
+- [x] `config/settings/base.py` — `"reports"` em `INSTALLED_APPS`; `config/urls.py` — `/api/v1/reports/`; `pytest.ini` — `--cov=reports`
+
+**Decisões de implementação assumidas, sinalizadas**
+- [x] `APIView` em vez de `viewset`/router — endpoint único de leitura, sem CRUD de coleção, mesmo padrão de `accounts.views.MeView`/`core.views.HealthCheckView`
+- [x] Acesso negado a não-admin devolve **403** (`FORBIDDEN`), não 404 — é rota admin-only, não recurso de propriedade de um professor (regra 8 do CLAUDE.md não se aplica aqui), confirmado com o padrão já usado em `/teachers/`
+
+**Pendência de produto sinalizada, não decidida sozinho:** `docs/prd.md` §9 item 5 registra que os "três números exatos" do relatório deveriam ser confirmados pelo orientador/banca antes desta implementação. A implementação seguiu `architecture-web.md` §4.7 (fonte da verdade técnica quando os dois documentos divergem, por regra do próprio `prd.md`), mas a confirmação de produto continua em aberto — os três números podem mudar depois da entrega.
+
+- [x] `ruff check` limpo; `pytest --cov` — **8 testes** novos, **100% de cobertura** em todos os módulos de `reports`; suíte inteira do repo em **213 testes passando**, sem regressão nas fases anteriores
+- [x] Commit `caf83b4`, push e [PR #9](https://github.com/analiciasouza/professores-ia-web/pull/9) (base `develop`) — aberto
+
 ## Próximas fases (planejado, ainda não iniciado)
 
-- [ ] **Fase 5 — `wellbeing` + `notifications`**: categorias/módulos/mídia, `PushDevice`, varredura periódica idempotente de lembrete
-- [ ] **Fase 6 — `reports`**: endpoint de leitura com os três números do dashboard
 - [ ] **Frontend**: adaptar scaffold do `apps/frontend` às três telas travadas (Login, Dashboard, Professores, Bem-estar), `bun run gen:api` contra o schema real
 
 ## Pendências de projeto (não bloqueiam código — ver `docs/prd.md` §9)
