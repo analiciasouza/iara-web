@@ -697,7 +697,10 @@ class BaseModel(models.Model):
 | `PATCH` `DELETE` | `/schedule/activities/{id}/` | professor | Concluir, editar, apagar |
 | `GET` | `/wellbeing/categories/` | autenticado | — |
 | `GET` | `/wellbeing/modules/` | autenticado | Professor vê só `is_published=True` |
-| `POST` `PATCH` `DELETE` | `/wellbeing/modules/{id}/` | admin | CRUD + upload de mídia |
+| `POST` | `/wellbeing/modules/` | admin | Criar |
+| `GET` `PATCH` `DELETE` | `/wellbeing/modules/{id}/` | autenticado (leitura) · admin (escrita) | Detalhar, editar, apagar |
+| `POST` | `/wellbeing/modules/{id}/media/` | admin | Upload de mídia (`multipart/form-data`) |
+| `DELETE` | `/wellbeing/modules/{id}/media/{media_id}/` | admin | Remover mídia |
 | `POST` | `/notifications/devices/` | autenticado | Registra token Expo |
 | `DELETE` | `/notifications/devices/{id}/` | autenticado | Desativa |
 | `GET` | `/reports/summary/` | admin | Os três números |

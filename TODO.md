@@ -129,7 +129,7 @@ Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia
 - [x] `ruff check` limpo; `pytest --cov` — **58 testes** cobrindo `wellbeing`/`notifications`/`integrations/push`, **100% de cobertura** nos módulos novos
 - [x] Commit `3de30bb`, push e [PR #8](https://github.com/analiciasouza/professores-ia-web/pull/8) (base `develop`) — mesclado
 
-## Fase 6 — app `reports` (implementada, branch `feature/reports-summary`, [PR #9](https://github.com/analiciasouza/professores-ia-web/pull/9) — aberto, aguardando review/merge)
+## Fase 6 — app `reports` (implementada, branch `feature/reports-summary`, [PR #9](https://github.com/analiciasouza/professores-ia-web/pull/9) — mesclada em `develop`)
 
 **`apps/backend/reports/`** (sem models — só leitura, agrega `lesson_plans` e `accounts`)
 - [x] `services.py` — `summary()`: `active_teachers` (professores com `role=TEACHER`, `is_active=True`), `lesson_plans_generated` (total de `LessonPlan`), `success_rate` (% `status=COMPLETED`, 1 casa decimal, `0.0` se total for zero); nenhum import de `rest_framework`
@@ -144,11 +144,52 @@ Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia
 **Pendência de produto sinalizada, não decidida sozinho:** `docs/prd.md` §9 item 5 registra que os "três números exatos" do relatório deveriam ser confirmados pelo orientador/banca antes desta implementação. A implementação seguiu `architecture-web.md` §4.7 (fonte da verdade técnica quando os dois documentos divergem, por regra do próprio `prd.md`), mas a confirmação de produto continua em aberto — os três números podem mudar depois da entrega.
 
 - [x] `ruff check` limpo; `pytest --cov` — **8 testes** novos, **100% de cobertura** em todos os módulos de `reports`; suíte inteira do repo em **213 testes passando**, sem regressão nas fases anteriores
-- [x] Commit `caf83b4`, push e [PR #9](https://github.com/analiciasouza/professores-ia-web/pull/9) (base `develop`) — aberto
+- [x] Commit `caf83b4`, push e [PR #9](https://github.com/analiciasouza/professores-ia-web/pull/9) (base `develop`) — mesclada
 
-## Próximas fases (planejado, ainda não iniciado)
+## Frontend — painel administrativo (planejado, ainda não iniciado)
 
-- [ ] **Frontend**: adaptar scaffold do `apps/frontend` às três telas travadas (Login, Dashboard, Professores, Bem-estar), `bun run gen:api` contra o schema real
+Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do backend acima. Uma fase = uma branch `feature/*` a partir de `develop` = um PR. Cada fase só começa com a anterior mesclada. Toda fase termina com `biome ci`, `tsc --noEmit`, `bun run build` e `vitest run --coverage` (≥ 90% no código novo) verdes. Referência: `architecture-web.md` Parte III e §6.1, `docs/frontend-engineering-guidelines.md`.
+
+**Pré-requisitos (antes da Fase 0)**
+- [ ] PR da branch `feature/frontend-agents` (agente e skills de frontend) mesclado em `develop`
+- [x] `architecture-web.md` §6.1 com as rotas de mídia de bem-estar (`/wellbeing/modules/{id}/media/`), que o backend já expõe
+- [ ] Backend rodando em `:8000` com um usuário admin (`python manage.py createsuperuser` já cria com `role=ADMIN`), para `gen:api` e teste manual
+
+### Frontend Fase 0 — Setup inicial (branch `feature/frontend-setup`)
+- [ ] `bun install`; adicionar `@tanstack/react-query`, `@tanstack/react-table`, `react-hook-form`, `zod`, `@hookform/resolvers`, `openapi-typescript`, `vitest`, `@testing-library/react`, `@testing-library/user-event`, `jsdom`, `@vitest/coverage-v8`
+- [ ] Script `test` no `package.json`; `vitest.config` com `jsdom` e limite de cobertura de 90%
+- [ ] Passo `vitest run --coverage` no job `frontend` do `.github/workflows/ci.yml` (hoje marcado como "a adicionar" em `docs/ci-cd.md`)
+- [ ] TanStack Start em modo SPA (sem SSR): o token vive em `localStorage`, que não existe no servidor; e o build vira artefato estático, como pede §12.1. Registrar a decisão em §12.1
+- [ ] `.env.example` com `VITE_API_BASE_URL`
+- [ ] Remover o conteúdo de exemplo do template (`about.tsx`, textos de `Header`/`Footer`)
+- [ ] `bun run gen:api` gerando e commitando `src/api/types.gen.ts`
+
+### Frontend Fase 1 — Camada de API, autenticação e Login (branch `feature/frontend-auth`)
+- [ ] `src/api/client.ts` — base por `VITE_API_BASE_URL`, Bearer, tradução do envelope de erro, suporte a `FormData`
+- [ ] `src/auth/storage.ts`, `src/auth/refresh.ts` (fila: um único refresh para vários `401`), `src/auth/auth-context.tsx`
+- [ ] `src/api/query-keys.ts` e `QueryClientProvider` no `__root.tsx`
+- [ ] Primitivos base no padrão shadcn (botão, input, label, campo de formulário)
+- [ ] Rota `/login` (e-mail + senha, erro de `details` no campo); guarda de rota que manda para `/login` sem sessão e recusa usuário com `role` diferente de `ADMIN`
+- [ ] Layout autenticado com navegação entre as 4 telas e botão de sair (`POST /auth/logout/`)
+
+### Frontend Fase 2 — Dashboard (branch `feature/frontend-dashboard`)
+- [ ] `src/api/reports.ts` — `useReportSummary` (`GET /reports/summary/`)
+- [ ] Rota `/` com os três números (`active_teachers`, `lesson_plans_generated`, `success_rate`), estados de carregando e erro
+
+### Frontend Fase 3 — Professores (branch `feature/frontend-teachers`)
+- [ ] `src/api/teachers.ts` e `src/api/institutions.ts` — listar, criar, editar/desativar, vincular por e-mail
+- [ ] Primitivos de dialog, select e tabela
+- [ ] Rota `/teachers` — tabela paginada no servidor, formulário de criar/editar, ação de desativar, vínculo a instituição
+- [ ] Decisão a sinalizar, não decidir sozinho: onde fica o cadastro de instituição (`POST /institutions/`) — o painel não tem tela própria para isso
+
+### Frontend Fase 4 — Bem-estar (branch `feature/frontend-wellbeing`)
+- [ ] `src/api/wellbeing.ts` — categorias, módulos (CRUD) e mídia (upload `multipart` e remoção)
+- [ ] Rota `/wellbeing` — tabela paginada, formulário de módulo (categoria, título, resumo, corpo em markdown como texto puro, publicado, posição), upload e remoção de mídia
+
+### Frontend Fase 5 — Fechamento (branch `chore/frontend-wrap-up`)
+- [ ] Teste manual ponta a ponta contra o backend local (login, refresh expirado, as 4 telas)
+- [ ] Revisão de acessibilidade (foco, teclado, rótulos) e de textos em pt-BR
+- [ ] `apps/frontend/README.md` em pt-BR com o fluxo de dev; atualizar este TODO
 
 ## Pendências de projeto (não bloqueiam código — ver `docs/prd.md` §9)
 
