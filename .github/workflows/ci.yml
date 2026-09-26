@@ -121,5 +121,8 @@ jobs:
       - name: Typecheck (tsc)
         run: bunx tsc --noEmit
 
+      - name: Testes com gate de cobertura (mín. 90%)
+        run: bunx vitest run --coverage
+
       - name: Build
         run: bun run build
