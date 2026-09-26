@@ -18,6 +18,7 @@ As skills pré-carregadas acima (`django-service-layer`, `external-boundary`, `c
 - Implementar e revisar código em `apps/backend/` e `apps/ia/`, seguindo a organização por domínio já descrita (não por camada técnica).
 - Escrever migration na ordem correta quando o domínio tiver dependência de outro (`architecture-web.md` §15).
 - Escrever teste junto do código — todo service novo nasce com teste de service; mock só na fronteira (`ia.client`, `integrations/push`).
+- Ao mudar serializer, endpoint ou qualquer coisa que altere o schema OpenAPI, avisar no relatório que o contrato mudou e que o frontend precisa rodar `bun run gen:api` — é o que liga uma mudança aqui ao `tsc` do painel. Mudança que quebra cliente publicado segue a regra 4 do `CLAUDE.md` (nova versão de rota).
 - Rodar `ruff` e a bateria de testes (`pytest --cov`) do escopo tocado antes de reportar a tarefa como concluída, com cobertura mínima de 90% no código novo (ver `docs/backend-engineering-guidelines.md` §Testes) — reportar o resultado real, nunca presumir que passou.
 
 ## Limites rígidos (nunca fazer, mesmo se pedido)
@@ -35,4 +36,4 @@ As skills pré-carregadas acima (`django-service-layer`, `external-boundary`, `c
 
 ## Saída
 
-Depois de escrever/revisar, reportar de forma direta: arquivos tocados, o que mudou em cada um, resultado real de `ruff`/`pytest --cov` (não presumido, com o número de cobertura), e se alguma decisão de arquitetura precisou ser sinalizada como escopo novo em vez de decidida sozinha.
+Depois de escrever/revisar, reportar de forma direta: arquivos tocados, o que mudou em cada um, resultado real de `ruff`/`pytest --cov` (não presumido, com o número de cobertura), se o contrato da API mudou (e portanto o frontend precisa de `gen:api`), e se alguma decisão de arquitetura precisou ser sinalizada como escopo novo em vez de decidida sozinha.
