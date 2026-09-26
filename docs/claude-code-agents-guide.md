@@ -110,4 +110,4 @@ Os dois não se confundem: o primeiro é "o agente já nasce sabendo isso"; o se
 
 ## 9. Exemplo real neste repositório
 
-O agente `git` (`.claude/agents/git.md`) segue a receita inteira: regras em `docs/git-workflow.md`, três skills de referência pré-carregadas (`branch-flow`, `conventional-commits`, `pull-request`, todas `user-invocable: false`), e duas skills de ação (`git`, `pr`) com `context: fork` + `agent: git` + `disable-model-invocation: true`. Os agentes `docs` e `backend` seguem o mesmo molde, sem a parte de ação. Use qualquer um dos três como modelo ao criar um agente novo.
+O agente `git` (`.claude/agents/git.md`) segue a receita inteira: regras em `docs/git-workflow.md`, três skills de referência pré-carregadas (`branch-flow`, `conventional-commits`, `pull-request`, todas `user-invocable: false`), e duas skills de ação (`git`, `pr`) com `context: fork` + `agent: git` + `disable-model-invocation: true`. Os agentes `docs`, `backend` e `frontend` seguem o mesmo molde, sem a parte de ação. Use qualquer um dos três como modelo ao criar um agente novo.
