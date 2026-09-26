@@ -20,7 +20,7 @@ Três jobs paralelos e independentes; o PR só pode ser mesclado com os três ve
 |---|---|
 | `backend` | `ruff check` · `makemigrations --check` (migration não pode estar faltando) · `pytest --cov-fail-under=90` contra Postgres 16 e Redis 7 reais |
 | `ia` | `ruff check` · `pytest --cov --cov-fail-under=90` — sem banco e sem rede, como manda a regra 2 |
-| `frontend` | `biome ci` · `tsc --noEmit` · `bun run build` |
+| `frontend` | `biome ci` · `tsc --noEmit` · `bun run build` · `vitest run --coverage` com mínimo de 90% — **a adicionar** quando a stack de teste for instalada em `apps/frontend` |
 
 As versões dos serviços do CI (Postgres 16, Redis 7) espelham as nativas do ambiente de dev — é o que sustenta a decisão "sem Docker, paridade garantida por CI" do `CLAUDE.md`.
 

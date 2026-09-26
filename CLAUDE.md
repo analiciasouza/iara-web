@@ -9,6 +9,7 @@ Guia operacional para trabalhar neste repositório. Para profundidade, ver:
 - [`docs/ci-cd.md`](docs/ci-cd.md) — pipeline de CI (gate de PR com cobertura ≥ 90%) e releases (beta na `homolog`, estável na `main`)
 - [`docs/documentation-guidelines.md`](docs/documentation-guidelines.md) — convenção de documentação; regras do subagente `docs`
 - [`docs/backend-engineering-guidelines.md`](docs/backend-engineering-guidelines.md) — boas práticas de engenharia Python/Django; regras do subagente `backend`
+- [`docs/frontend-engineering-guidelines.md`](docs/frontend-engineering-guidelines.md) — boas práticas de engenharia React/TanStack do painel; regras do subagente `frontend`
 - [`docs/claude-code-agents-guide.md`](docs/claude-code-agents-guide.md) — como criar subagente e skill novos no Claude Code para este projeto
 
 Este arquivo não repete o conteúdo dos documentos acima — ele resume o que muda o dia a dia de quem edita código aqui. Em caso de dúvida ou divergência, os documentos acima são a fonte da verdade; atualize-os junto com o código quando uma decisão mudar.
@@ -48,7 +49,7 @@ Estas quebram o sistema, o cronograma ou o contrato entre clientes se violadas �
 9. **TanStack Start não é backend.** Nunca usar *server functions*/Nitro para regra de negócio ou acesso a dado — tudo vive no Django. (`architecture-web.md` §12.1)
 10. **Sem Docker.** Dependências de sistema (Postgres 16, Redis 7) são nativas; paridade dev/prod é garantida por CI e por este documento, não por imagem.
 11. **Nenhum caminho de arquivo montado à mão** — sempre via API de storage do Django (`FileField`, `.url`), nunca string de caminho local. É o que permite trocar disco local por S3 sem tocar em código.
-12. **Todo arquivo novo roda a bateria de testes completa antes de a tarefa ser considerada concluída, com cobertura mínima de 90% no código novo.** Cobertura abaixo disso não é decidida "aceitável" sozinha — sinalizar ao usuário e propor o teste que falta. (`backend-engineering-guidelines.md` §Testes)
+12. **Todo arquivo novo roda a bateria de testes completa antes de a tarefa ser considerada concluída, com cobertura mínima de 90% no código novo.** Cobertura abaixo disso não é decidida "aceitável" sozinha — sinalizar ao usuário e propor o teste que falta. (`backend-engineering-guidelines.md` §Testes, `frontend-engineering-guidelines.md` §Testes)
 
 ## Convenção de idioma e estilo de código (vale para todo código e documentação)
 
@@ -102,7 +103,7 @@ cd apps/frontend && bun run dev                    # :3000
 |---|---|---|---|
 | `apps/backend` | `ruff` | `pytest --cov` (mín. 90% no código novo — regra 12) | `python manage.py migrate` |
 | `apps/ia` | `ruff` | `pytest --cov` (sem Django, sem banco, sem rede; mín. 90% no código novo) | — |
-| `apps/frontend` | `biome ci` | — | `tsc --noEmit` · `bun run build` · `bun run gen:api` (regenera `src/api/types.gen.ts`) |
+| `apps/frontend` | `biome ci` | `vitest run --coverage` (mín. 90% no código novo — stack a adicionar) | `tsc --noEmit` · `bun run build` · `bun run gen:api` (regenera `src/api/types.gen.ts`) |
 
 `routeTree.gen.ts` e `types.gen.ts` são **gerados e commitados** — nunca editar à mão.
 

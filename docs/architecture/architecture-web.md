@@ -946,6 +946,7 @@ O projeto já está scaffoldado. Esta é a stack em uso:
 | `@tanstack/react-table` | Tabelas das telas de professores e bem-estar |
 | `react-hook-form` + `zod` | Formulários e validação |
 | `openapi-typescript` | Gerar tipos do schema do backend |
+| `vitest` + `@testing-library/react` + `@vitest/coverage-v8` | Testes e cobertura (mín. 90% no código novo, regra 12 do `CLAUDE.md`) |
 
 ### 9.1 Sobre componentes com Tailwind
 
@@ -1181,7 +1182,7 @@ Sem Docker, o CI é o que substitui a paridade de ambiente entre as máquinas do
 |---|---|
 | `backend` | `ruff` · `migrate` em banco limpo · `pytest` |
 | `ia` | `ruff` · `pytest` — **sem Django, sem banco, sem rede** |
-| `frontend` | `biome ci` · `tsc --noEmit` · `bun run build` |
+| `frontend` | `biome ci` · `tsc --noEmit` · `bun run build` · `vitest run --coverage` (quando a stack de teste for instalada) |
 
 `migrate` em banco vazio a cada push é o teste que pega migration quebrada antes de virar problema na máquina do outro dev.
 
@@ -1242,6 +1243,7 @@ Migration nunca é editada depois de aplicada em outra máquina; correção é m
 - [ ] `client.ts` com Bearer, tradução de erro e fila de refresh
 - [ ] Rota `/login` autenticando contra o backend local
 - [ ] `biome ci` limpo
+- [ ] Vitest + Testing Library instalados e `vitest run --coverage` verde
 
 **Monorepo**
 - [ ] `.env.example` versionado em `apps/backend` e `apps/frontend`
