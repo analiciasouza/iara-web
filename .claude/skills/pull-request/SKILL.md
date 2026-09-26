@@ -1,6 +1,6 @@
 ---
 name: pull-request
-description: Abre pull request seguindo o fluxo do projeto — base sempre develop, nunca main. Use sempre que for abrir ou criar um PR neste repositório.
+description: Abre pull request seguindo o fluxo do projeto — base sempre develop, nunca homolog nem main. Use sempre que for abrir ou criar um PR neste repositório.
 user-invocable: false
 ---
 
@@ -11,7 +11,7 @@ Regra completa está em [`docs/git-workflow.md`](../../../docs/git-workflow.md) 
 ## Passo a passo
 
 1. Confirmar que o `gh` está autenticado (`gh auth status`); se não estiver, pedir para o usuário rodar `gh auth login` — nunca tentar autenticar em nome dele.
-2. Confirmar que a branch atual não é `main` nem `develop`. Se for, parar e perguntar qual branch de trabalho usar (ver skill [`branch-flow`](../branch-flow/SKILL.md)).
+2. Confirmar que a branch atual não é `main`, `homolog` nem `develop`. Se for, parar e perguntar qual branch de trabalho usar (ver skill [`branch-flow`](../branch-flow/SKILL.md)).
 3. Confirmar que a branch está publicada e com todos os commits enviados (`git push`, se faltar).
 4. Rodar lint/testes relevantes à mudança quando isso for rápido (tabela de comandos em `CLAUDE.md`); se algo falhar, sinalizar ao usuário em vez de abrir o PR silenciosamente.
 5. Abrir com `gh pr create --base develop --head <branch atual>`:
@@ -21,4 +21,4 @@ Regra completa está em [`docs/git-workflow.md`](../../../docs/git-workflow.md) 
 
 ## Limite
 
-Nunca abrir PR com `--base main` — a promoção `develop → main` é um processo manual do time, fora deste skill. Nunca fazer merge/squash do PR.
+Nunca abrir PR com `--base homolog` ou `--base main` — as promoções `develop → homolog` e `homolog → main` são decisão do time, fora deste skill (ver `docs/git-workflow.md`). Nunca fazer merge/squash do PR.

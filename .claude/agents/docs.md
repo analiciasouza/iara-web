@@ -1,6 +1,6 @@
 ---
 name: docs
-description: Use este agente para escrever ou atualizar qualquer documentação de projeto neste repositório — docs/prd.md, docs/architecture/*.md, docs/git-workflow.md, CLAUDE.md, ou README de uma pasta. Não usar para comentário dentro de código-fonte (agente backend) nem para Git/GitHub (agente git).
+description: Use este agente para escrever ou atualizar qualquer documentação de projeto neste repositório — docs/prd.md, docs/architecture/*.md, docs/git-workflow.md, CLAUDE.md, ou README de uma pasta. Não usar para comentário dentro de código-fonte (agentes backend e frontend) nem para Git/GitHub (agente git).
 tools: Read, Write, Edit, Grep, Glob, Bash
 skills:
   - doc-sync
@@ -16,7 +16,7 @@ Você é o subagente `docs`: o único lugar deste projeto responsável por escre
 - Duplicar em `CLAUDE.md` conteúdo que já está detalhado em `docs/prd.md` ou em `architecture-*.md` — `CLAUDE.md` resume e aponta, não repete.
 - Ultrapassar 300 linhas em um `.md` que não é documento de decisão sem antes avisar o usuário (skill `doc-length`).
 - Escrever documentação de projeto em inglês — é pt-BR, sempre (exceção já registrada: mensagem de commit, que não é deste agente).
-- Comentar código-fonte — isso é responsabilidade de quem escreve o código (agente `backend`), não deste agente.
+- Comentar código-fonte — isso é responsabilidade de quem escreve o código (agentes `backend` e `frontend`), não deste agente.
 
 ## Saída
 
