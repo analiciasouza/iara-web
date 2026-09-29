@@ -151,7 +151,7 @@ Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia
 Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do backend acima. Uma fase = uma branch `feature/*` a partir de `develop` = um PR. Cada fase só começa com a anterior mesclada. Toda fase termina com `biome ci`, `tsc --noEmit`, `bun run build` e `vitest run --coverage` (≥ 90% no código novo) verdes. Referência: `architecture-web.md` Parte III e §6.1, `docs/frontend-engineering-guidelines.md`.
 
 **Pré-requisitos (antes da Fase 0)**
-- [ ] PR da branch `feature/frontend-agents` (agente e skills de frontend, commit `3483ce0` com push) mesclado em `develop` — **ainda não cumprido**: por decisão da usuária, `feature/frontend-setup` partiu de `feature/frontend-agents`, não de `develop`
+- [ ] PR da branch `feature/frontend-agents` (agente e skills de frontend, com push) mesclado em `develop` — **ainda não cumprido**: por decisão da usuária, `feature/frontend-setup` partiu de `feature/frontend-agents`, não de `develop`
 - [x] `architecture-web.md` §6.1 com as rotas de mídia de bem-estar (`/wellbeing/modules/{id}/media/`), que o backend já expõe
 - [x] Backend rodando em `:8000` com um usuário admin (`python manage.py createsuperuser` já cria com `role=ADMIN`), para `gen:api` e teste manual
 
@@ -165,14 +165,17 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [x] `bun run gen:api` gerando `src/api/types.gen.ts`
 - [x] `biome ci`, `tsc --noEmit` e `bun run build` verdes; `vitest` — 7 testes em 2 arquivos, 100% de cobertura
 - [x] Docs atualizados: `architecture-web.md` §9, §12.1 e §14; `docs/ci-cd.md`; `docs/frontend-engineering-guidelines.md` (seção Testes e comandos)
-- [x] Commit `e185204` e push de `feature/frontend-setup`
+- [x] Commit e push de `feature/frontend-setup`
+- [x] `coverage` no `apps/frontend/.gitignore` (saída do `vitest --coverage` não entra em commit)
 - [ ] PR `feature/frontend-setup` → `develop` — enquanto `feature/frontend-agents` não for mesclada, este PR leva junto os commits dela
+
+**Histórico da branch:** as mensagens de dois commits de `feature/frontend-agents` foram reescritas para o padrão Conventional Commits, mas um merge posterior com a branch remota trouxe de volta os commits originais — `feature/frontend-setup` tem os dois históricos, com o mesmo conteúdo. Decisão: não reescrever de novo; os PRs de `feature/frontend-agents` e `feature/frontend-setup` devem ser mesclados com **squash and merge**, para o histórico duplicado não chegar à `develop`.
 
 **Decisões:** SPA sem Nitro (token em `localStorage` não existe no servidor; build vira `dist/client/` estático — redirecionamento para `/_shell.html` adiado até a infraestrutura de produção); `dangerouslySetInnerHTML` do `__root.tsx` trocado por `public/theme-init.js`.
 
 **Pendências sinalizadas na Fase 0 (não decididas sozinho):**
-- [ ] Fins de linha: com `core.autocrlf=true` no Windows, o Biome acusa CRLF localmente; avaliar um `.gitattributes` com `* text=auto eol=lf`
-- [ ] `CLAUDE.md` desatualizado: a tabela de comandos ainda diz "stack a adicionar" para o `vitest`, e "Estado atual" ainda descreve o scaffold do template
+- [x] Fins de linha: `.gitattributes` na raiz com `* text=auto eol=lf` — o checkout sai em LF mesmo com `core.autocrlf=true` no Windows, e o Biome para de acusar CRLF (o índice já estava em LF; nenhum arquivo foi renormalizado)
+- [x] `CLAUDE.md` atualizado: tabela de comandos sem "stack a adicionar" para o `vitest`; árvore do monorepo e "Estado atual" refletindo backend e `apps/ia` implementados e o frontend na Fase 0
 - [ ] `router.test.tsx` usa `vi.mock("@tanstack/react-devtools")` (o pacote quebra fora do browser); alternativa é um alias global no `vitest.config.ts`
 
 ### Frontend Fase 1 — Camada de API, autenticação e Login (branch `feature/frontend-auth`)
