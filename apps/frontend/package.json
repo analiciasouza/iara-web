@@ -8,6 +8,7 @@
 	"scripts": {
 		"dev": "vite dev --port 3000",
 		"generate-routes": "tsr generate",
+		"gen:api": "openapi-typescript http://localhost:8000/api/v1/schema/ -o src/api/types.gen.ts",
 		"build": "vite build",
 		"preview": "vite preview"
 	},
@@ -33,11 +34,5 @@
 		"@vitejs/plugin-react": "^6.0.1",
 		"typescript": "^6.0.2",
 		"vite": "^8.0.0"
-	},
-	"pnpm": {
-		"onlyBuiltDependencies": [
-			"esbuild",
-			"lightningcss"
-		]
 	}
 }
