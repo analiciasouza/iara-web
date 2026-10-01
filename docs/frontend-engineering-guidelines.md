@@ -1,10 +1,10 @@
 # Boas práticas de engenharia — `apps/frontend`
 
-Regras que o subagente `frontend` (ver `.claude/agents/frontend.md`) segue ao escrever código do painel administrativo. Este documento complementa `docs/architecture/architecture-web.md` Parte III (§9–§12) — lá está **o quê** (stack, estrutura, telas, e o porquê de cada regra); aqui está **o como**: as regras reunidas em forma operacional, mais o padrão de código que vale para qualquer tela ou componente.
+Regras que o subagente `frontend` (ver `.claude/agents/frontend.md`) segue ao escrever código do painel administrativo. Este documento complementa `docs/architecture/architecture-web-frontend.md` (§9–§12) — lá está **o quê** (stack, estrutura, telas, e o porquê de cada regra); aqui está **o como**: as regras reunidas em forma operacional, mais o padrão de código que vale para qualquer tela ou componente.
 
 ## Leitura obrigatória antes de qualquer tarefa
 
-`docs/architecture/architecture-web.md` Parte III e §6 (superfície da API que o painel consome), e `docs/prd.md` §5 (escopo do painel). Se a tarefa exigir algo que não está descrito neles (tela nova, endpoint que não existe, dependência nova), parar e sinalizar ao usuário antes de decidir sozinho.
+`docs/architecture/architecture-web-frontend.md` (§9–§12), `docs/architecture/architecture-web-backend-api.md` §6 (superfície da API que o painel consome), e `docs/prd.md` §5 (escopo do painel). Se a tarefa exigir algo que não está descrito neles (tela nova, endpoint que não existe, dependência nova), parar e sinalizar ao usuário antes de decidir sozinho.
 
 ## Regras não negociáveis
 

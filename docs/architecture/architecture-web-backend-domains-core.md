@@ -1,0 +1,236 @@
+# Arquitetura web — backend: modelo de dados, `accounts` e `lesson_plans` (§4.1–§4.3)
+
+Parte de [`architecture-web.md`](architecture-web.md), que traz o índice, o escopo e a convenção de idioma. A numeração das seções (§) é a do documento único original, para que as referências `architecture-web.md §N` continuem valendo.
+
+## 4. Domínios
+
+### 4.1 Modelo de dados
+
+```mermaid
+erDiagram
+    INSTITUTION ||--o{ MEMBERSHIP : ""
+    USER ||--o{ MEMBERSHIP : ""
+    USER ||--o{ LESSON_PLAN : ""
+    USER ||--o{ LESSON : ""
+    USER ||--o{ ACTIVITY : ""
+    USER ||--o{ PUSH_DEVICE : ""
+    LESSON_PLAN |o--o{ LESSON : ""
+    LESSON ||--o{ ACTIVITY : ""
+    WELLBEING_CATEGORY ||--o{ WELLBEING_MODULE : ""
+    WELLBEING_MODULE ||--o{ WELLBEING_MEDIA : ""
+
+    USER {
+        uuid id PK
+        string email UK
+        string name
+        string role
+        bool is_active
+    }
+    INSTITUTION {
+        uuid id PK
+        string name
+        bool is_active
+    }
+    MEMBERSHIP {
+        uuid id PK
+        uuid user_id FK
+        uuid institution_id FK
+        bool is_active
+    }
+    LESSON_PLAN {
+        uuid id PK
+        uuid teacher_id FK
+        string title
+        string subject
+        string status
+        json content
+        json raw_response
+        string model_used
+        int input_tokens
+        int output_tokens
+        decimal estimated_cost
+    }
+    LESSON {
+        uuid id PK
+        uuid teacher_id FK
+        uuid lesson_plan_id FK
+        datetime starts_at
+        datetime ends_at
+        bool is_canceled
+    }
+    ACTIVITY {
+        uuid id PK
+        uuid lesson_id FK
+        uuid teacher_id FK
+        datetime starts_at
+        bool is_done
+        datetime notified_at
+    }
+    PUSH_DEVICE {
+        uuid id PK
+        uuid user_id FK
+        string expo_token UK
+        string platform
+        bool is_active
+    }
+    WELLBEING_CATEGORY {
+        uuid id PK
+        string name
+        int position
+    }
+    WELLBEING_MODULE {
+        uuid id PK
+        uuid category_id FK
+        string title
+        bool is_published
+    }
+    WELLBEING_MEDIA {
+        uuid id PK
+        uuid module_id FK
+        string kind
+        string file
+    }
+```
+
+### 4.2 `accounts`
+
+```python
+class Role(models.TextChoices):
+    TEACHER = "TEACHER", "Professor"       # valor em inglês, label em português
+    ADMIN = "ADMIN", "Administrador"
+
+class User(AbstractBaseUser, PermissionsMixin):
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    email = models.EmailField(unique=True)
+    name = models.CharField(max_length=150)
+    role = models.CharField(max_length=20, choices=Role.choices, default=Role.TEACHER)
+    is_active = models.BooleanField(default=True)
+    is_staff = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    USERNAME_FIELD = "email"
+    REQUIRED_FIELDS = ["name"]
+    objects = UserManager()
+
+class Institution(BaseModel):
+    name = models.CharField(max_length=200)
+    is_active = models.BooleanField(default=True)
+
+class Membership(BaseModel):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="memberships")
+    institution = models.ForeignKey(
+        Institution, on_delete=models.PROTECT, related_name="memberships"
+    )
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "institution"], name="uniq_membership"
+            ),
+        ]
+```
+
+**Login por e-mail, sem `username`.** Professor não tem username natural, e pedir um cria fricção de cadastro. `USERNAME_FIELD = "email"` exige `AbstractBaseUser` + `UserManager` próprio — cerca de 30 linhas, escritas uma vez. Mudar depois de existirem dados exige migração de dados em produção.
+
+**`on_delete=PROTECT` em `Institution`.** Apagar instituição com professores vinculados deve falhar, não cascatear.
+
+**O que impede professor duplicado:**
+
+```python
+# accounts/services.py
+def create_membership(*, email: str, name: str, institution: Institution) -> Membership:
+    user, _ = User.objects.get_or_create(
+        email=email.lower().strip(),
+        defaults={"name": name, "role": Role.TEACHER},
+    )
+    membership, _ = Membership.objects.get_or_create(user=user, institution=institution)
+    return membership
+```
+
+`get_or_create` pelo e-mail **normalizado**. Sem `.lower().strip()`, `Joao@x.com` e `joao@x.com` viram duas contas e o `unique=True` não impede.
+
+### 4.3 `lesson_plans`
+
+```python
+class PlanStatus(models.TextChoices):
+    PENDING = "PENDING", "Pendente"
+    PROCESSING = "PROCESSING", "Processando"
+    COMPLETED = "COMPLETED", "Concluído"
+    FAILED = "FAILED", "Erro"
+
+class LessonPlan(BaseModel):
+    teacher = models.ForeignKey(User, on_delete=models.CASCADE, related_name="lesson_plans")
+
+    # entrada do professor
+    title = models.CharField(max_length=200)
+    subject = models.CharField(max_length=100)
+    grade = models.CharField(max_length=50)
+    topic = models.TextField()
+    duration_minutes = models.PositiveIntegerField(default=50)
+    notes = models.TextField(blank=True)
+
+    # saída
+    status = models.CharField(
+        max_length=20, choices=PlanStatus.choices, default=PlanStatus.PENDING
+    )
+    content = models.JSONField(null=True, blank=True)
+    error_message = models.TextField(blank=True)
+
+    # metadados de geração
+    raw_response = models.JSONField(null=True, blank=True)
+    model_used = models.CharField(max_length=100, blank=True)
+    prompt_version = models.CharField(max_length=50, blank=True)
+    input_tokens = models.PositiveIntegerField(null=True, blank=True)
+    output_tokens = models.PositiveIntegerField(null=True, blank=True)
+    estimated_cost = models.DecimalField(
+        max_digits=10, decimal_places=6, null=True, blank=True
+    )
+    generated_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["teacher", "-created_at"])]
+        ordering = ["-created_at"]
+```
+
+**`content` como `JSONField`, não tabelas normalizadas.** A estrutura do plano é definida pelo prompt e vai mudar durante o projeto. Normalizar agora significa migration a cada ajuste de prompt. `JSONB` com validação Pydantic na fronteira (§8) dá garantia de forma sem schema rígido.
+
+**`raw_response` separado de `content`.** `content` é o JSON validado; `raw_response` é o que o modelo devolveu. Quando a saída vier malformada, é `raw_response` que responde por quê.
+
+```python
+# lesson_plans/services.py
+def run_generation(lesson_plan_id: str) -> None:
+    lesson_plan = LessonPlan.objects.get(id=lesson_plan_id)
+    lesson_plan.status = PlanStatus.PROCESSING
+    lesson_plan.save(update_fields=["status", "updated_at"])
+    try:
+        result = ia.generate_lesson_plan(build_context(lesson_plan))
+    except ia.LLMPermanentError as exc:
+        lesson_plan.status = PlanStatus.FAILED
+        lesson_plan.error_message = str(exc)
+        lesson_plan.save()
+        return
+    lesson_plan.status = PlanStatus.COMPLETED
+    lesson_plan.content = result.content.model_dump()
+    lesson_plan.raw_response = result.raw
+    lesson_plan.model_used = result.model
+    lesson_plan.input_tokens = result.input_tokens
+    lesson_plan.output_tokens = result.output_tokens
+    lesson_plan.estimated_cost = result.cost
+    lesson_plan.generated_at = timezone.now()
+    lesson_plan.save()
+```
+
+```python
+# lesson_plans/tasks.py — sem regra, só entrypoint
+@shared_task(
+    bind=True,
+    autoretry_for=(ia.LLMTemporaryError,),
+    retry_backoff=True,
+    retry_kwargs={"max_retries": 3},
+)
+def generate_lesson_plan_task(self, lesson_plan_id: str) -> None:
+    services.run_generation(lesson_plan_id)
+```
+
+`LLMTemporaryError` (429, 503, timeout) sobe e o Celery repete com backoff. `LLMPermanentError` (chave inválida, schema irreparável) é capturada e vira `FAILED`. **A distinção entre as duas é o que faz o retry funcionar** — sem ela, ou tudo repete três vezes à toa, ou nada repete.

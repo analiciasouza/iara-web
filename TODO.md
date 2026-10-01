@@ -148,7 +148,7 @@ Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia
 
 ## Frontend — painel administrativo (Fase 0 mesclada; Fase 1 implementada na branch `feature/frontend-auth`, aguardando PR; Fases 2–5 planejadas)
 
-Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do backend acima. Uma fase = uma branch `feature/*` a partir de `develop` = um PR. Cada fase só começa com a anterior mesclada. Toda fase termina com `biome ci`, `tsc --noEmit`, `bun run build` e `vitest run --coverage` (≥ 90% no código novo) verdes. Referência: `architecture-web.md` Parte III e §6.1, `docs/frontend-engineering-guidelines.md`.
+Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do backend acima. Uma fase = uma branch `feature/*` a partir de `develop` = um PR. Cada fase só começa com a anterior mesclada. Toda fase termina com `biome ci`, `tsc --noEmit`, `bun run build` e `vitest run --coverage` (≥ 90% no código novo) verdes. Referência: `architecture-web-frontend.md` (§9–§12) e `architecture-web-backend-api.md` §6.1, `docs/frontend-engineering-guidelines.md`.
 
 **Pré-requisitos (antes da Fase 0)**
 - [x] PR da branch `feature/frontend-agents` (agente e skills de frontend) mesclado em `develop` — PR #10
@@ -194,8 +194,7 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 
 **Decisões de comportamento:** query não repete em 4xx e tenta até 2 vezes em rede/5xx; mutation nunca repete; refresh que falha por rede/5xx não encerra a sessão, só recusa 4xx encerra (`architecture-web.md` §12.3–§12.4).
 
-**Pendência sinalizada na Fase 1 (não resolvida):**
-- [ ] O OpenAPI do backend não declara `starts_after`/`starts_before` em `GET /schedule/lessons/`, embora `architecture-web.md` §6.2 os trate como obrigatórios — afeta o tipo gerado para o mobile, não o painel
+**Pendência sinalizada na Fase 1:** lacuna no OpenAPI de `GET /schedule/lessons/` — é do backend, registrada em [Pendências do backend](#pendências-do-backend).
 
 ### Frontend Fase 2 — Dashboard (branch `feature/frontend-dashboard`)
 - [ ] `src/api/reports.ts` — `useReportSummary` (`GET /reports/summary/`)
@@ -216,9 +215,18 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [ ] Revisão de acessibilidade (foco, teclado, rótulos) e de textos em pt-BR
 - [ ] `apps/frontend/README.md` em pt-BR com o fluxo de dev; atualizar este TODO
 
+## Pendências do backend
+
+Itens de `apps/backend` e `apps/ia` que ficaram abertos nas fases 1–6 ou foram encontrados depois. Nenhum bloqueia o painel.
+
+- [ ] OpenAPI de `GET /schedule/lessons/` não declara os parâmetros `starts_after`/`starts_before`, embora `architecture-web.md` §6.2 os trate como obrigatórios — o `types.gen.ts` sai sem eles e o app mobile perde a tipagem desses filtros (encontrado na Frontend Fase 1)
+- [ ] Revisar o texto do prompt `v1` em `apps/ia/src/ia/prompts.py` ao testar com o provedor real — não está especificado em nenhum documento de arquitetura (Fase 2)
+- [ ] Confirmar com orientador/banca os três números de `/reports/summary/` — implementados conforme `architecture-web.md` §4.7, mas `docs/prd.md` §9 ainda os trata como pendentes (Fase 6)
+- [ ] Checklist do primeiro dia (`architecture-web.md` §17): os itens de `apps/backend`, `apps/ia` e Monorepo seguem desmarcados, embora implementados nas fases 1–6 — conferir item a item e marcar
+
 ## Pendências de projeto (não bloqueiam código — ver `docs/prd.md` §9)
 
 - [ ] Confirmar se Postgres 16 será replicado nesta máquina ou se a divergência de versão maior (18.6 em uso) é aceita
 - [ ] Provedor de LLM final — Qwen ou OpenAI (bake-off na semana 10) — impacta o prompt/pricing definitivos de `apps/ia`
-- [ ] Quais três números exatos do relatório (antes de implementar `reports`)
+- [ ] Quais três números exatos do relatório (`reports` já implementado — ver [Pendências do backend](#pendências-do-backend))
 - [ ] Infraestrutura de produção

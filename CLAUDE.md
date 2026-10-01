@@ -4,7 +4,7 @@ Guia operacional para trabalhar neste repositório. Para profundidade, ver:
 
 - [`docs/prd.md`](docs/prd.md) — o quê o produto entrega, critérios de aceite, escopo do MVP
 - [`docs/architecture/architecture-core.md`](docs/architecture/architecture-core.md) — peças do sistema, fluxos, contratos transversais, decisões e pendências
-- [`docs/architecture/architecture-web.md`](docs/architecture/architecture-web.md) — interior deste monorepo: models, endpoints, camadas, convenções de código
+- [`docs/architecture/architecture-web.md`](docs/architecture/architecture-web.md) — interior deste monorepo: models, endpoints, camadas, convenções de código. É o índice: o conteúdo está dividido em `architecture-web-*.md`, com a numeração de seções (§) preservada
 - [`docs/git-workflow.md`](docs/git-workflow.md) — fluxo de branches, commits e PR; regras do subagente `git` e dos comandos `/git` e `/pr`
 - [`docs/ci-cd.md`](docs/ci-cd.md) — pipeline de CI (gate de PR com cobertura ≥ 90%) e releases (beta na `homolog`, estável na `main`)
 - [`docs/documentation-guidelines.md`](docs/documentation-guidelines.md) — convenção de documentação; regras do subagente `docs`

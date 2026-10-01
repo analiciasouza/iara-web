@@ -8,7 +8,7 @@ Regras que o subagente `docs` (ver `.claude/agents/docs.md`) segue para escrever
 |---|---|
 | `docs/prd.md` | O quê o produto entrega, critérios de aceite, escopo do MVP |
 | `docs/architecture/architecture-core.md` | Peças do sistema, fluxos, contratos transversais, decisões e pendências |
-| `docs/architecture/architecture-web.md` | Interior do monorepo: models, endpoints, camadas, convenções de código |
+| `docs/architecture/architecture-web.md` | Interior do monorepo: models, endpoints, camadas, convenções de código. Índice dos arquivos `architecture-web-*.md`, que mantêm a numeração de seções (§) do documento único |
 | `docs/git-workflow.md` | Fluxo de branches, commits e PR |
 | `CLAUDE.md` | Resumo operacional do dia a dia — nunca repete o conteúdo dos documentos acima, só aponta para eles |
 
