@@ -146,7 +146,7 @@ Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia
 - [x] `ruff check` limpo; `pytest --cov` — **8 testes** novos, **100% de cobertura** em todos os módulos de `reports`; suíte inteira do repo em **213 testes passando**, sem regressão nas fases anteriores
 - [x] Commit `caf83b4`, push e [PR #9](https://github.com/analiciasouza/professores-ia-web/pull/9) (base `develop`) — mesclada
 
-## Frontend — painel administrativo (Fase 0 mesclada; Fase 1 implementada na branch `feature/frontend-auth`, aguardando PR; Fases 2–5 planejadas)
+## Frontend — painel administrativo (Fase 0 mesclada; Fase 1 em revisão no PR #12; Fases 2–5 planejadas)
 
 Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do backend acima. Uma fase = uma branch `feature/*` a partir de `develop` = um PR. Cada fase só começa com a anterior mesclada. Toda fase termina com `biome ci`, `tsc --noEmit`, `bun run build` e `vitest run --coverage` (≥ 90% no código novo) verdes. Referência: `architecture-web-frontend.md` (§9–§12) e `architecture-web-backend-api.md` §6.1, `docs/frontend-engineering-guidelines.md`.
 
@@ -178,7 +178,7 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [x] `CLAUDE.md` atualizado: tabela de comandos sem "stack a adicionar" para o `vitest`; árvore do monorepo e "Estado atual" refletindo backend e `apps/ia` implementados e o frontend na Fase 0
 - [ ] `router.test.tsx` usa `vi.mock("@tanstack/react-devtools")` (o pacote quebra fora do browser); alternativa é um alias global no `vitest.config.ts`
 
-### Frontend Fase 1 — Camada de API, autenticação e Login (implementada, branch `feature/frontend-auth`, aguardando PR)
+### Frontend Fase 1 — Camada de API, autenticação e Login (implementada, branch `feature/frontend-auth`, PR #12 em revisão)
 - [x] `src/api/client.ts` — único ponto de HTTP, tipado por `types.gen.ts`, Bearer, `FormData` sem forçar `Content-Type`, envelope de erro traduzido para `ApiError` (`src/api/errors.ts`)
 - [x] Prefixo `/api/v1` duplicado resolvido — decisão da usuária: `VITE_API_BASE_URL` é só o host e o `client.ts` usa os caminhos completos de `types.gen.ts`; `.env` local antigo terminado em `/api/v1` precisa ser trocado (`architecture-web.md` §12.7)
 - [x] `src/auth/storage.ts` (`localStorage`, logout sincronizado entre abas pelo evento `storage`), `src/auth/refresh.ts` (fila: um único refresh para vários `401`), `src/auth/session.ts`, `src/auth/auth-context.tsx`
@@ -188,9 +188,10 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [x] Layout autenticado (`AppHeader`, substitui `Header.tsx`, reaproveita o `ThemeToggle`) com navegação entre as telas e botão de sair (`POST /auth/logout/`)
 - [x] Rotas placeholder `/teachers` e `/wellbeing` (decisão da usuária) para os links do menu não quebrarem até as Fases 3–4; Dashboard movido para `routes/_authenticated/index.tsx`
 - [x] Correção do logout: o corpo do `POST /auth/logout/` usa o refresh token atual no momento do envio, para não revogar um token já rotacionado e deixar o novo válido
-- [x] `biome ci`, `tsc --noEmit`, `bun run build` e `vitest run --coverage` verdes — 81+ testes, cobertura geral ~99,7%
+- [x] `biome ci`, `tsc --noEmit`, `bun run build` e `vitest run --coverage` verdes — 87 testes, cobertura de 99,68% das linhas e 99,41% dos branches
 - [x] Docs atualizados: `architecture-web.md` §9, §10, §12.3, §12.4, §12.6, §12.7 e §17; `CLAUDE.md` ("Estado atual"); skill `frontend-api-layer`
-- [ ] PR `feature/frontend-auth` → `develop`
+- [x] `architecture-web.md` dividido em 7 arquivos por tema (`architecture-web-monorepo`, `-backend-structure`, `-backend-domains-core`, `-backend-domains-support`, `-backend-api`, `-ia`, `-frontend`), para respeitar o limite de 300 linhas; `architecture-web.md` virou índice e a numeração de seções (§) foi preservada; referências em `CLAUDE.md`, guidelines, agente `frontend` e neste TODO atualizadas (commit `68d1592`)
+- [x] PR `feature/frontend-auth` → `develop` aberto — [PR #12](https://github.com/analiciasouza/professores-ia-web/pull/12), aguardando revisão e merge
 
 **Decisões de comportamento:** query não repete em 4xx e tenta até 2 vezes em rede/5xx; mutation nunca repete; refresh que falha por rede/5xx não encerra a sessão, só recusa 4xx encerra (`architecture-web.md` §12.3–§12.4).
 
