@@ -939,6 +939,7 @@ O projeto já está scaffoldado. Esta é a stack em uso:
 | Estado de servidor | `@tanstack/react-query` 5. Sem Redux |
 | Tabelas | `@tanstack/react-table` **9** — a API difere da v8; não copiar exemplo da v8 |
 | Formulários | `react-hook-form` 7 + `zod` 4 + `@hookform/resolvers` |
+| Primitivos de UI | Padrão shadcn em `src/components/ui/`, sobre `@radix-ui/react-slot` e `@radix-ui/react-label`; variantes com `class-variance-authority`, classes combinadas por `cn()` (`clsx` + `tailwind-merge`, em `lib/utils.ts`) |
 | Tipos da API | `openapi-typescript` 7 (`bun run gen:api`) |
 | Testes | `vitest` + Testing Library + `@vitest/coverage-v8`, em `jsdom`; config em `vitest.config.ts`, limite de 90% (regra 12 do `CLAUDE.md`), excluindo os `*.gen.ts` |
 | Lint e formato | **Biome** — tabs, aspas duplas |
@@ -960,23 +961,33 @@ apps/frontend/
 │   ├── routes/                    # TanStack Router — file-based
 │   │   ├── __root.tsx
 │   │   ├── login.tsx
-│   │   ├── index.tsx              # dashboard
-│   │   ├── teachers.tsx
-│   │   └── wellbeing.tsx
+│   │   ├── _authenticated.tsx     # guarda de sessão ADMIN + layout com menu
+│   │   └── _authenticated/
+│   │       ├── index.tsx          # dashboard
+│   │       ├── teachers.tsx
+│   │       └── wellbeing.tsx
 │   ├── routeTree.gen.ts           # GERADO por `tsr generate` — não editar
 │   ├── router.tsx
 │   ├── api/
-│   │   ├── client.ts              # fetch + auth + refresh + erro
+│   │   ├── client.ts              # único ponto de HTTP: Bearer + refresh + erro
+│   │   ├── errors.ts              # ApiError (envelope de erro traduzido)
+│   │   ├── auth.ts                # token, logout, useMe
+│   │   ├── query-keys.ts
+│   │   ├── query-client.ts        # política de retry
 │   │   ├── types.gen.ts           # GERADO do OpenAPI — não editar
-│   │   ├── teachers.ts
-│   │   ├── wellbeing.ts
-│   │   └── reports.ts
+│   │   ├── teachers.ts            # Fase 3
+│   │   ├── wellbeing.ts           # Fase 4
+│   │   └── reports.ts             # Fase 2
 │   ├── auth/
 │   │   ├── auth-context.tsx
-│   │   ├── storage.ts
-│   │   └── refresh.ts             # fila de refresh
+│   │   ├── storage.ts             # localStorage + sync de logout entre abas
+│   │   ├── refresh.ts             # fila de refresh
+│   │   └── session.ts             # ensureAdminSession, endSession
 │   ├── components/
-│   ├── lib/
+│   │   ├── ui/                    # primitivos shadcn (button, input, label, form)
+│   │   ├── AppHeader.tsx
+│   │   └── RouteFeedback.tsx
+│   ├── lib/                       # utils.ts (cn), form-errors.ts
 │   └── styles.css
 ├── biome.json
 ├── tsr.config.json
@@ -1085,12 +1096,21 @@ sequenceDiagram
 
 **Fila de refresh é obrigatória.** Se a tela dispara três requisições e as três tomam 401 juntas, sem fila são três refreshes concorrentes — e com `ROTATE_REFRESH_TOKENS` ativo, o primeiro invalida os outros dois e o usuário é deslogado sem motivo aparente. Difícil de reproduzir, trivial de prevenir.
 
+**Decisões de comportamento (Fase 1):**
+
+- Num `401`, o `client.ts` espera o refresh já em andamento, reenvia direto se outra chamada já trocou os tokens, ou dispara um único refresh.
+- Refresh que falha por rede ou 5xx **não** encerra a sessão; só uma recusa 4xx do backend encerra.
+- A guarda (`_authenticated.tsx`) consulta `GET /auth/me/`; `role` diferente de `ADMIN` encerra a sessão e manda para `/login?reason=forbidden`, que mostra a mensagem em pt-BR.
+- Logout: o corpo do `POST /auth/logout/` leva o refresh token lido **no momento do envio** — se um refresh rotacionou o par no meio, revogar o token antigo deixaria o novo válido.
+- O evento `storage` do browser propaga o logout para as outras abas.
+
 **Onde guardar o token — trade-off assumido.** `localStorage`, com a limitação registrada: acessível por JavaScript, logo vulnerável a XSS. A alternativa correta — cookie `httpOnly` — exige, com origens separadas, CORS com credenciais e proteção CSRF, o que não cabe no escopo. **Mitigação:** access token de 30 minutos, nada de `dangerouslySetInnerHTML`, dependências atualizadas.
 
 ### 12.4 Estado — TanStack Query
 
 ```ts
 export const queryKeys = {
+	me: ["auth", "me"] as const,
 	teachers: ["teachers"] as const,
 	wellbeingModules: ["wellbeing", "modules"] as const,
 	reportSummary: ["reports", "summary"] as const,
@@ -1100,6 +1120,7 @@ export const queryKeys = {
 - Uma chave por recurso, exportada de um lugar só — chave inline duplicada é cache que não invalida.
 - Toda mutação invalida a chave que afeta, no `onSuccess`.
 - `useState` só para o que é de fato local: modal aberto, campo de busca, passo do formulário.
+- **Retry** (`api/query-client.ts`): query não repete em erro 4xx (resposta definitiva do backend); em rede ou 5xx, até 2 tentativas. Mutation nunca repete.
 
 ### 12.5 Paginação
 
@@ -1109,12 +1130,16 @@ O DRF devolve `{ count, next, previous, results }`. A tabela consome `results` e
 
 O contrato de erro traz `details` por campo. Alimentar direto os campos em vez de mostrar um toast genérico. Custa pouco e é a diferença entre um painel usável e um frustrante.
 
+Erro sem `details` por campo (ex.: `401` de credencial errada no login) aparece como alerta acima do formulário.
+
 ### 12.7 Ambiente
 
 ```bash
 # .env.example
-VITE_API_BASE_URL=http://localhost:8000/api/v1
+VITE_API_BASE_URL=http://localhost:8000
 ```
+
+**Decisão: a variável é só o host.** As chaves de `types.gen.ts` já trazem o caminho completo (`/api/v1/...`) e o `client.ts` usa essas chaves direto; terminar a variável em `/api/v1` gera URLs com `/api/v1/api/v1`. Quem tem `.env` local antigo precisa ajustar.
 
 Só variáveis com prefixo `VITE_` chegam ao bundle. **Tudo que chega ao bundle é público** — nunca colocar segredo.
 
@@ -1241,12 +1266,12 @@ Migration nunca é editada depois de aplicada em outra máquina; correção é m
 - [ ] `pytest` verde sem Django e sem rede
 
 **`apps/frontend`**
-- [ ] `@tanstack/react-query` instalado e provider montado
-- [ ] `bun run gen:api` gerando `src/api/types.gen.ts`
-- [ ] `client.ts` com Bearer, tradução de erro e fila de refresh
-- [ ] Rota `/login` autenticando contra o backend local
-- [ ] `biome ci` limpo
-- [ ] Vitest + Testing Library instalados e `vitest run --coverage` verde
+- [x] `@tanstack/react-query` instalado e provider montado
+- [x] `bun run gen:api` gerando `src/api/types.gen.ts`
+- [x] `client.ts` com Bearer, tradução de erro e fila de refresh
+- [x] Rota `/login` autenticando contra o backend local
+- [x] `biome ci` limpo
+- [x] Vitest + Testing Library instalados e `vitest run --coverage` verde
 
 **Monorepo**
 - [ ] `.env.example` versionado em `apps/backend` e `apps/frontend`

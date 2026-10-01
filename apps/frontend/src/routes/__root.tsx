@@ -1,16 +1,19 @@
 import { TanStackDevtools } from "@tanstack/react-devtools";
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-	createRootRoute,
+	createRootRouteWithContext,
 	HeadContent,
 	Outlet,
 	Scripts,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import { AuthProvider } from "#/auth/auth-context";
 import Footer from "#/components/Footer";
-import Header from "#/components/Header";
 import appCss from "#/styles.css?url";
 
-export const Route = createRootRoute({
+export type RouterContext = { queryClient: QueryClient };
+
+export const Route = createRootRouteWithContext<RouterContext>()({
 	head: () => ({
 		meta: [
 			{ charSet: "utf-8" },
@@ -49,12 +52,17 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 	);
 }
 
+// O cabeçalho com navegação fica no layout autenticado (_authenticated.tsx):
+// o login não mostra menu de telas que exigem sessão.
 function RootLayout() {
+	const { queryClient } = Route.useRouteContext();
+
 	return (
-		<>
-			<Header />
-			<Outlet />
-			<Footer />
-		</>
+		<QueryClientProvider client={queryClient}>
+			<AuthProvider>
+				<Outlet />
+				<Footer />
+			</AuthProvider>
+		</QueryClientProvider>
 	);
 }

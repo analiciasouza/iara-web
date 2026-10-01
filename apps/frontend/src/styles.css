@@ -6,6 +6,19 @@
 	--font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Tokens dos primitivos de src/components/ui (padrão shadcn) sobre a paleta do painel. */
+@theme inline {
+	--color-primary: var(--palm);
+	--color-primary-foreground: var(--on-primary);
+	--color-foreground: var(--sea-ink);
+	--color-muted-foreground: var(--sea-ink-soft);
+	--color-input: color-mix(in oklab, var(--sea-ink-soft) 55%, transparent);
+	--color-ring: var(--lagoon-deep);
+	--color-destructive: var(--danger);
+	--color-surface: var(--surface-strong);
+	--color-accent: var(--link-bg-hover);
+}
+
 :root {
 	--sea-ink: #173a40;
 	--sea-ink-soft: #416166;
@@ -26,6 +39,8 @@
 	--link-bg-hover: rgba(255, 255, 255, 0.9);
 	--hero-a: rgba(79, 184, 178, 0.36);
 	--hero-b: rgba(47, 106, 74, 0.2);
+	--on-primary: #ffffff;
+	--danger: #b42318;
 }
 
 :root[data-theme="dark"] {
@@ -48,6 +63,8 @@
 	--link-bg-hover: rgba(24, 44, 49, 0.8);
 	--hero-a: rgba(96, 215, 207, 0.18);
 	--hero-b: rgba(110, 200, 154, 0.12);
+	--on-primary: #0a1418;
+	--danger: #f97066;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -71,6 +88,8 @@
 		--link-bg-hover: rgba(24, 44, 49, 0.8);
 		--hero-a: rgba(96, 215, 207, 0.18);
 		--hero-b: rgba(110, 200, 154, 0.12);
+		--on-primary: #0a1418;
+		--danger: #f97066;
 	}
 }
 
