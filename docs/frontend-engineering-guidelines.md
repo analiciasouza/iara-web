@@ -50,7 +50,7 @@ Quebram o escopo, a segurança ou o contrato com o backend se violadas:
 
 ## Testes
 
-- Stack decidida: **Vitest** + **Testing Library** (`@testing-library/react`) + cobertura via `@vitest/coverage-v8`. **A adicionar** — ainda não instalada em `apps/frontend`; a primeira tarefa que criar código testável instala a stack e adiciona o script `test` ao `package.json`.
+- Stack: **Vitest** + **Testing Library** (`@testing-library/react`, `user-event`, `jest-dom`) em `jsdom`, cobertura via `@vitest/coverage-v8`. Config em `vitest.config.ts` (separado do `vite.config.ts`), com limite de 90% e `*.gen.ts` fora da conta.
 - Prioridade de teste: `api/client.ts` (tradução de erro e fila de refresh, com `fetch` mockado), hooks de `api/` (chave e invalidação corretas), e formulários (erro de `details` chegando ao campo certo).
 - Mock só na fronteira — o `fetch`/`client.ts`. Se um teste precisa mockar um componente interno, a fronteira está no lugar errado.
 - Não introduzir outra lib de teste sem necessidade real e sem registrar a decisão em `architecture-web.md`.
@@ -67,7 +67,8 @@ Quebram o escopo, a segurança ou o contrato com o backend se violadas:
 | Lint e formato | `bunx biome ci` |
 | Tipos | `bunx tsc --noEmit` |
 | Build | `bun run build` |
-| Testes (quando a stack existir) | `bunx vitest run --coverage` |
+| Testes com cobertura | `bun run test -- --coverage` (mesmo que `bunx vitest run --coverage`, usado no CI) |
+| Testes em modo watch | `bun run test:watch` |
 | Regenerar rotas | `bun run generate-routes` |
 | Regenerar tipos da API | `bun run gen:api` (backend rodando em `:8000`) |
 

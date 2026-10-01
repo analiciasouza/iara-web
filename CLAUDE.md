@@ -24,15 +24,15 @@ MVP de TCC: plataforma para professores gerarem planos de aula com IA, acompanha
 
 ```
 apps/
-├── backend/     # Django 5 + DRF — API e workers (web, worker, beat). Ainda não iniciado.
-├── ia/          # pacote Python puro — fronteira com o LLM. Ainda não iniciado.
-└── frontend/    # React 19 + TanStack Start — painel administrativo. Scaffold inicial presente.
+├── backend/     # Django 5 + DRF — API e workers (web, worker, beat).
+├── ia/          # pacote Python puro — fronteira com o LLM.
+└── frontend/    # React 19 + TanStack Start (modo SPA) — painel administrativo.
 docs/
 ├── architecture/
 └── prd.md
 ```
 
-**Estado atual:** `apps/backend` e `apps/ia` ainda não existem como projeto — apenas a pasta. `apps/frontend` tem o scaffold padrão do template (rotas `index`/`about`, componentes de exemplo) ainda não adaptado ao domínio. Ao implementar, siga a estrutura de arquivos e a ordem de migrations descritas em `architecture-web.md` (§2, §15, §17 — checklist do primeiro dia).
+**Estado atual:** o backend (`accounts`, `lesson_plans`, `schedule`, `wellbeing`, `notifications`, `reports`) e o pacote `apps/ia` estão implementados. `apps/frontend` tem o setup da Fase 0 (SPA sem Nitro, TanStack Query/Table, react-hook-form + zod, vitest com gate de cobertura, `types.gen.ts` gerado) e só o placeholder do Dashboard — as telas vêm nas Fases 1–5. Progresso detalhado em [`TODO.md`](TODO.md).
 
 ## Regras não negociáveis
 
@@ -103,7 +103,7 @@ cd apps/frontend && bun run dev                    # :3000
 |---|---|---|---|
 | `apps/backend` | `ruff` | `pytest --cov` (mín. 90% no código novo — regra 12) | `python manage.py migrate` |
 | `apps/ia` | `ruff` | `pytest --cov` (sem Django, sem banco, sem rede; mín. 90% no código novo) | — |
-| `apps/frontend` | `biome ci` | `vitest run --coverage` (mín. 90% no código novo — stack a adicionar) | `tsc --noEmit` · `bun run build` · `bun run gen:api` (regenera `src/api/types.gen.ts`) |
+| `apps/frontend` | `biome ci` | `vitest run --coverage` (mín. 90% no código novo) | `tsc --noEmit` · `bun run build` · `bun run gen:api` (regenera `src/api/types.gen.ts`) |
 
 `routeTree.gen.ts` e `types.gen.ts` são **gerados e commitados** — nunca editar à mão.
 

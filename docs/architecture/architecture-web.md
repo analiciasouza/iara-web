@@ -933,23 +933,18 @@ O projeto já está scaffoldado. Esta é a stack em uso:
 
 | Item | Escolha |
 |---|---|
-| Framework | **React 19** + **TanStack Start** sobre **Vite 8** |
+| Framework | **React 19** + **TanStack Start** sobre **Vite 8**, em modo SPA (ver §12.1) |
 | Roteamento | **TanStack Router** — file-based em `src/routes/`, com `routeTree.gen.ts` gerado |
 | Estilo | **Tailwind CSS v4** via `@tailwindcss/vite` |
+| Estado de servidor | `@tanstack/react-query` 5. Sem Redux |
+| Tabelas | `@tanstack/react-table` **9** — a API difere da v8; não copiar exemplo da v8 |
+| Formulários | `react-hook-form` 7 + `zod` 4 + `@hookform/resolvers` |
+| Tipos da API | `openapi-typescript` 7 (`bun run gen:api`) |
+| Testes | `vitest` + Testing Library + `@vitest/coverage-v8`, em `jsdom`; config em `vitest.config.ts`, limite de 90% (regra 12 do `CLAUDE.md`), excluindo os `*.gen.ts` |
 | Lint e formato | **Biome** — tabs, aspas duplas |
 | Gerenciador | **bun** |
 | Alias de import | `#/*` → `./src/*` |
 | Porta de dev | **3000** |
-
-**A adicionar:**
-
-| Pacote | Para quê |
-|---|---|
-| `@tanstack/react-query` | Estado de servidor. Sem Redux |
-| `@tanstack/react-table` | Tabelas das telas de professores e bem-estar |
-| `react-hook-form` + `zod` | Formulários e validação |
-| `openapi-typescript` | Gerar tipos do schema do backend |
-| `vitest` + `@testing-library/react` + `@vitest/coverage-v8` | Testes e cobertura (mín. 90% no código novo, regra 12 do `CLAUDE.md`) |
 
 ### 9.1 Sobre componentes com Tailwind
 
@@ -1025,7 +1020,7 @@ Três, e só.
 
 ### 12.1 TanStack Start não é um segundo backend
 
-A stack inclui **Nitro** e suporte a *server functions*. É tentador resolver alguma coisa ali — "só esse endpoint, é mais rápido".
+TanStack Start suporta *server functions*. É tentador resolver alguma coisa ali — "só esse endpoint, é mais rápido".
 
 **Não fazer.** Toda regra de negócio e todo acesso a dado vive no Django. Se o frontend passar a ter lógica de servidor:
 
@@ -1034,6 +1029,11 @@ A stack inclui **Nitro** e suporte a *server functions*. É tentador resolver al
 - o deploy deixa de ser um artefato estático e vira mais um runtime para pedir à infraestrutura.
 
 **Regra:** o frontend é cliente. O que ele faz no servidor é, no máximo, servir arquivo estático.
+
+**Decisão: modo SPA, sem Nitro.** `vite.config.ts` usa `tanstackStart({ spa: { enabled: true } })` e o plugin `nitro` foi removido. Porquê: o token vive em `localStorage` (§12.3), que não existe no servidor, e o artefato passa a ser estático.
+
+- `dist/client/` é o que se publica; o shell fica em `_shell.html`. `dist/server/` só serve para prerenderizar o shell e não é publicado.
+- O host estático precisa redirecionar toda rota para `/_shell.html` (alternativa: `spa.prerender.outputPath: "/index"`). Escolha adiada até a infraestrutura de produção ser definida (§18).
 
 ### 12.2 Tipos gerados, não escritos
 
@@ -1185,7 +1185,7 @@ Sem Docker, o CI é o que substitui a paridade de ambiente entre as máquinas do
 |---|---|
 | `backend` | `ruff` · `migrate` em banco limpo · `pytest` |
 | `ia` | `ruff` · `pytest` — **sem Django, sem banco, sem rede** |
-| `frontend` | `biome ci` · `tsc --noEmit` · `bun run build` · `vitest run --coverage` (quando a stack de teste for instalada) |
+| `frontend` | `biome ci` · `tsc --noEmit` · `vitest run --coverage` · `bun run build` |
 
 `migrate` em banco vazio a cada push é o teste que pega migration quebrada antes de virar problema na máquina do outro dev.
 

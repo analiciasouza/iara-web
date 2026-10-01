@@ -58,7 +58,7 @@ Checklist de progresso da implementação, em ordem cronológica. Vai sendo atua
 
 **Observação de ambiente:** existe um diretório `apps/backend/` órfão nesta branch (só `.venv` duplicado + cache, sem código-fonte — o código real está na branch/PR da Fase 1). Por pedido explícito, não foi apagado; o `.gitignore` atualizado já evita que ele apareça no `git status`.
 
-## Fase 3 — App `lesson_plans` (implementada, branch `feature/lesson-plans`, aguardando commit/PR)
+## Fase 3 — App `lesson_plans` (implementada, branch `feature/lesson-plans`, [PR #6](https://github.com/analiciasouza/professores-ia-web/pull/6) — mesclada em `develop`)
 
 **`apps/backend/lesson_plans/`**
 - [x] `models.py` — `PlanStatus` (PENDING/PROCESSING/COMPLETED/FAILED) e `LessonPlan(BaseModel)` com campos de entrada (`title`, `subject`, `grade`, `topic`, `duration_minutes`, `notes`), de saída (`status`, `content` JSONField, `error_message`) e de metadados (`raw_response`, `model_used`, `prompt_version`, `input_tokens`, `output_tokens`, `estimated_cost`, `generated_at`); `Meta.indexes` em `(teacher, -created_at)`, `ordering = ["-created_at"]`
@@ -81,7 +81,7 @@ Checklist de progresso da implementação, em ordem cronológica. Vai sendo atua
 
 Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia-web/pull/6) (base `develop`) — mesclado.
 
-## Fase 4 — App `schedule` (implementada, branch `feature/schedule`, aguardando commit/PR)
+## Fase 4 — App `schedule` (implementada, branch `feature/schedule`, [PR #7](https://github.com/analiciasouza/professores-ia-web/pull/7) — mesclada em `develop`)
 
 **`apps/backend/schedule/`**
 - [x] `models.py` — `Lesson(BaseModel)` (`teacher`, `lesson_plan` opcional `SET_NULL`, `title`, `subject`, `starts_at`/`ends_at`, `location`, `is_canceled`; index `(teacher, starts_at)`; `CheckConstraint(ends_at__gt=starts_at)`) e `Activity(BaseModel)` (`lesson` opcional CASCADE, `teacher` denormalizado, `title`, `description`, `starts_at`, `is_done`, `notified_at`/`external_event_id` reservados pra Fase 5/futuro, não expostos em serializer); dois índices em `Activity`: `(starts_at, notified_at)` e `(teacher, starts_at)`
@@ -101,7 +101,7 @@ Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia
 - [x] `external_event_id` mantido com `null=True` (com `# noqa: DJ001`, regra do projeto contra `null=True` em `CharField`) por ser exatamente o que a arquitetura especifica e ter semântica real de "nunca sincronizado" — decisão registrada, não silenciada
 - [x] `CheckConstraint(check=Q(...))` emite `RemovedInDjango60Warning` (Django 5.2 recomenda `condition=`) — mantido `check=` por ser a sintaxe literal do snippet da arquitetura; sem impacto funcional (a migration gerada já usa `condition=` internamente), só warning cosmético no stdout dos testes
 
-**Pendente antes de fechar a fase:** commit, push da branch `feature/schedule` e abertura do PR (base `develop`) — não foram feitos ainda, por não terem sido pedidos nesta rodada.
+- [x] Commit, push e [PR #7](https://github.com/analiciasouza/professores-ia-web/pull/7) (base `develop`) — mesclado
 
 ## Fase 5 — apps `wellbeing` + `notifications` (implementada, branch `feature/wellbeing-notifications`, [PR #8](https://github.com/analiciasouza/professores-ia-web/pull/8) — mesclada em `develop`)
 
@@ -146,26 +146,41 @@ Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia
 - [x] `ruff check` limpo; `pytest --cov` — **8 testes** novos, **100% de cobertura** em todos os módulos de `reports`; suíte inteira do repo em **213 testes passando**, sem regressão nas fases anteriores
 - [x] Commit `caf83b4`, push e [PR #9](https://github.com/analiciasouza/professores-ia-web/pull/9) (base `develop`) — mesclada
 
-## Frontend — painel administrativo (planejado, ainda não iniciado)
+## Frontend — painel administrativo (Fase 0 implementada e com push na branch `feature/frontend-setup`, aguardando PR; Fases 1–5 planejadas)
 
 Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do backend acima. Uma fase = uma branch `feature/*` a partir de `develop` = um PR. Cada fase só começa com a anterior mesclada. Toda fase termina com `biome ci`, `tsc --noEmit`, `bun run build` e `vitest run --coverage` (≥ 90% no código novo) verdes. Referência: `architecture-web.md` Parte III e §6.1, `docs/frontend-engineering-guidelines.md`.
 
 **Pré-requisitos (antes da Fase 0)**
-- [ ] PR da branch `feature/frontend-agents` (agente e skills de frontend) mesclado em `develop`
+- [ ] PR da branch `feature/frontend-agents` (agente e skills de frontend, com push) mesclado em `develop` — **ainda não cumprido**: por decisão da usuária, `feature/frontend-setup` partiu de `feature/frontend-agents`, não de `develop`
 - [x] `architecture-web.md` §6.1 com as rotas de mídia de bem-estar (`/wellbeing/modules/{id}/media/`), que o backend já expõe
-- [ ] Backend rodando em `:8000` com um usuário admin (`python manage.py createsuperuser` já cria com `role=ADMIN`), para `gen:api` e teste manual
+- [x] Backend rodando em `:8000` com um usuário admin (`python manage.py createsuperuser` já cria com `role=ADMIN`), para `gen:api` e teste manual
 
-### Frontend Fase 0 — Setup inicial (branch `feature/frontend-setup`)
-- [ ] `bun install`; adicionar `@tanstack/react-query`, `@tanstack/react-table`, `react-hook-form`, `zod`, `@hookform/resolvers`, `openapi-typescript`, `vitest`, `@testing-library/react`, `@testing-library/user-event`, `jsdom`, `@vitest/coverage-v8`
-- [ ] Script `test` no `package.json`; `vitest.config` com `jsdom` e limite de cobertura de 90%
-- [ ] Passo `vitest run --coverage` no job `frontend` do `.github/workflows/ci.yml` (hoje marcado como "a adicionar" em `docs/ci-cd.md`)
-- [ ] TanStack Start em modo SPA (sem SSR): o token vive em `localStorage`, que não existe no servidor; e o build vira artefato estático, como pede §12.1. Registrar a decisão em §12.1
-- [ ] `.env.example` com `VITE_API_BASE_URL`
-- [ ] Remover o conteúdo de exemplo do template (`about.tsx`, textos de `Header`/`Footer`)
-- [ ] `bun run gen:api` gerando e commitando `src/api/types.gen.ts`
+### Frontend Fase 0 — Setup inicial (implementada, branch `feature/frontend-setup`, aguardando PR)
+- [x] `bun install`; adicionados `@tanstack/react-query` 5.104, `@tanstack/react-table` 9.2 (API difere da v8), `react-hook-form` 7.89, `zod` 4.6, `@hookform/resolvers` 5.9; dev: `openapi-typescript` 7.13, `vitest` 5.0, `@vitest/coverage-v8`, `@testing-library/react` 16, `@testing-library/dom`, `@testing-library/user-event`, `@testing-library/jest-dom`, `jsdom`
+- [x] Scripts `test` e `test:watch` no `package.json`; `vitest.config.ts` separado, com `jsdom` e limite de cobertura de 90% (fora `routeTree.gen.ts` e `types.gen.ts`)
+- [x] Passo `bunx vitest run --coverage` no job `frontend` do `.github/workflows/ci.yml`, entre o typecheck e o build
+- [x] TanStack Start em modo SPA, plugin `nitro` removido; decisão registrada em `architecture-web.md` §12.1
+- [x] `.env.example` com `VITE_API_BASE_URL=http://localhost:8000/api/v1`
+- [x] Conteúdo de exemplo do template removido (`about.tsx` apagado, `Header`/`Footer`/`index` limpos, placeholder do Dashboard)
+- [x] `bun run gen:api` gerando `src/api/types.gen.ts`
+- [x] `biome ci`, `tsc --noEmit` e `bun run build` verdes; `vitest` — 7 testes em 2 arquivos, 100% de cobertura
+- [x] Docs atualizados: `architecture-web.md` §9, §12.1 e §14; `docs/ci-cd.md`; `docs/frontend-engineering-guidelines.md` (seção Testes e comandos)
+- [x] Commit e push de `feature/frontend-setup`
+- [x] `coverage` no `apps/frontend/.gitignore` (saída do `vitest --coverage` não entra em commit)
+- [ ] PR `feature/frontend-setup` → `develop` — enquanto `feature/frontend-agents` não for mesclada, este PR leva junto os commits dela
+
+**Histórico da branch:** as mensagens de dois commits de `feature/frontend-agents` foram reescritas para o padrão Conventional Commits, mas um merge posterior com a branch remota trouxe de volta os commits originais — `feature/frontend-setup` tem os dois históricos, com o mesmo conteúdo. Decisão: não reescrever de novo; os PRs de `feature/frontend-agents` e `feature/frontend-setup` devem ser mesclados com **squash and merge**, para o histórico duplicado não chegar à `develop`.
+
+**Decisões:** SPA sem Nitro (token em `localStorage` não existe no servidor; build vira `dist/client/` estático — redirecionamento para `/_shell.html` adiado até a infraestrutura de produção); `dangerouslySetInnerHTML` do `__root.tsx` trocado por `public/theme-init.js`.
+
+**Pendências sinalizadas na Fase 0 (não decididas sozinho):**
+- [x] Fins de linha: `.gitattributes` na raiz com `* text=auto eol=lf` — o checkout sai em LF mesmo com `core.autocrlf=true` no Windows, e o Biome para de acusar CRLF (o índice já estava em LF; nenhum arquivo foi renormalizado)
+- [x] `CLAUDE.md` atualizado: tabela de comandos sem "stack a adicionar" para o `vitest`; árvore do monorepo e "Estado atual" refletindo backend e `apps/ia` implementados e o frontend na Fase 0
+- [ ] `router.test.tsx` usa `vi.mock("@tanstack/react-devtools")` (o pacote quebra fora do browser); alternativa é um alias global no `vitest.config.ts`
 
 ### Frontend Fase 1 — Camada de API, autenticação e Login (branch `feature/frontend-auth`)
 - [ ] `src/api/client.ts` — base por `VITE_API_BASE_URL`, Bearer, tradução do envelope de erro, suporte a `FormData`
+- [ ] Resolver o prefixo `/api/v1` duplicado: as chaves de `types.gen.ts` já incluem `/api/v1/...` e `VITE_API_BASE_URL` também termina em `/api/v1` — o `client.ts` precisa escolher um dos dois (não decidido na Fase 0)
 - [ ] `src/auth/storage.ts`, `src/auth/refresh.ts` (fila: um único refresh para vários `401`), `src/auth/auth-context.tsx`
 - [ ] `src/api/query-keys.ts` e `QueryClientProvider` no `__root.tsx`
 - [ ] Primitivos base no padrão shadcn (botão, input, label, campo de formulário)

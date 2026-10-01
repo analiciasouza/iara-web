@@ -1,0 +1,2 @@
+# Normaliza fins de linha em LF no repositório e no checkout — o Biome recusa CRLF
+* text=auto eol=lf
