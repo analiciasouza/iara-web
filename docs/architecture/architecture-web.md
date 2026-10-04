@@ -950,7 +950,7 @@ O projeto já está scaffoldado. Esta é a stack em uso:
 
 A stack escolhida não traz biblioteca de componentes pronta — diferente de uma lib como Ant Design, tabela, modal e formulário são montados. Isso é mais trabalho.
 
-**Consequência assumida:** a disciplina de **três telas e nada mais** passa a ser ainda mais importante. Recomendação prática: usar primitivos acessíveis prontos (padrão Radix / shadcn, que são componentes copiados para o projeto e estilizados com Tailwind) em vez de escrever `<dialog>` e dropdown do zero. Acessibilidade de modal e menu é onde mais se perde tempo sem perceber.
+**Consequência assumida:** a disciplina de **quatro telas e nada mais** passa a ser ainda mais importante. Recomendação prática: usar primitivos acessíveis prontos (padrão Radix / shadcn, que são componentes copiados para o projeto e estilizados com Tailwind) em vez de escrever `<dialog>` e dropdown do zero. Acessibilidade de modal e menu é onde mais se perde tempo sem perceber.
 
 ## 10. Estrutura
 
@@ -958,11 +958,13 @@ A stack escolhida não traz biblioteca de componentes pronta — diferente de um
 apps/frontend/
 ├── src/
 │   ├── routes/                    # TanStack Router — file-based
-│   │   ├── __root.tsx
+│   │   ├── __root.tsx             # providers e shell HTML
 │   │   ├── login.tsx
-│   │   ├── index.tsx              # dashboard
-│   │   ├── teachers.tsx
-│   │   └── wellbeing.tsx
+│   │   ├── _admin.tsx             # layout autenticado + guarda de sessão
+│   │   └── _admin/
+│   │       ├── index.tsx          # dashboard
+│   │       ├── teachers.tsx
+│   │       └── wellbeing.tsx
 │   ├── routeTree.gen.ts           # GERADO por `tsr generate` — não editar
 │   ├── router.tsx
 │   ├── api/
@@ -1001,9 +1003,11 @@ flowchart TB
 
 **Nenhuma rota chama `fetch` direto.** Toda chamada passa por um hook em `api/`. É o que mantém erro, refresh e cache em um lugar só.
 
+**`_admin.tsx` é rota de layout sem segmento de URL.** Menu lateral, barra superior e rodapé vivem nela, uma vez, e as três telas internas renderizam no `<Outlet />` — as URLs continuam `/`, `/teachers` e `/wellbeing`. A mesma rota manda para `/login` quem não tem sessão ou não é `ADMIN`. O desenho do layout está na skill `iara-ui`.
+
 ## 11. Telas
 
-Três, e só.
+Quatro, e só.
 
 | Rota | Tela | Conteúdo |
 |---|---|---|

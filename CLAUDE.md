@@ -110,7 +110,7 @@ cd apps/frontend && bun run dev                    # :3000
 
 ## Escopo do painel web — travado
 
-Três telas, nenhuma nova sem tirar outra: **Login**, **Dashboard** (3 números de `/reports/summary/`), **Professores**, **Bem-estar**. Ver `docs/prd.md` §5 e `architecture-web.md` §11. Não construir componentes do zero — usar primitivos acessíveis prontos (padrão Radix/shadcn) estilizados com Tailwind.
+Quatro telas, nenhuma nova sem tirar outra: **Login**, **Dashboard** (3 números de `/reports/summary/`), **Professores**, **Bem-estar**. Ver `docs/prd.md` §5 e `architecture-web.md` §11. Não construir componentes do zero — usar primitivos acessíveis prontos (padrão Radix/shadcn) estilizados com Tailwind.
 
 ## Pendências abertas (não bloqueiam código, mas afetam decisões)
 

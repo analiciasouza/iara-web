@@ -79,8 +79,10 @@ Piso: **WCAG 2.1 nível AA**. Não é opcional nem "depois" — o painel é aval
 
 | Pendência | Efeito |
 |---|---|
-| Link do arquivo do Figma e forma de acesso pelo Claude Code (link, exportação de frames ou servidor MCP do Figma) | Sem isso a regra 3 da §1 bloqueia a implementação de tela |
+| O design chegou como PDF (`docs/design/iara-design.pdf`, frames de 1440 × 1024), lido na skill `iara-ui`; o arquivo do Figma em si não está acessível pelo Claude Code | Cor e medida lidas de imagem ficam "a confirmar no Figma" — a lista está em `.claude/skills/iara-ui/references/tokens.md` |
 | `src/styles.css` ainda tem os tokens e as classes `demo-*` do *template* inicial (`--sea-ink`, `--lagoon`…), que não vêm do Figma | Substituir pelos tokens do Figma antes da primeira tela |
-| O Figma tem tema escuro? | Se não tiver, o `ThemeToggle` e o bloco `data-theme="dark"` saem |
-| Quais larguras o Figma desenhou | Define os breakpoints da §6 |
+| O Figma não desenhou tema escuro | O `ThemeToggle` e o bloco `data-theme="dark"` saem quando o layout for implementado |
+| O Figma só desenhou a largura de 1440 px | Vale o piso da §6 para as demais larguras |
+| Contraste de `#0D9488` com branco fica abaixo de 4,5:1 (§5) | Decisão com o design: escurecer a cor ou aceitar a exceção |
+| Campos do Login e do formulário de conteúdo foram desenhados sem rótulo visível (§5) | Decidir entre rótulo visível ou só para leitor de tela |
 | shadcn ainda não está instalado (`components.json` e dependências da §3) | Instalar na primeira fase que usar primitivo |

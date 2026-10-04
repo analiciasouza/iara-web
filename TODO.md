@@ -178,6 +178,23 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [x] `CLAUDE.md` atualizado: tabela de comandos sem "stack a adicionar" para o `vitest`; árvore do monorepo e "Estado atual" refletindo backend e `apps/ia` implementados e o frontend na Fase 0
 - [ ] `router.test.tsx` usa `vi.mock("@tanstack/react-devtools")` (o pacote quebra fora do browser); alternativa é um alias global no `vitest.config.ts`
 
+### Frontend — Design do painel (branch `feature/frontend-design-skills`, sem PR)
+- [x] `docs/frontend-design-guidelines.md` e as skills de interface do agente `frontend` (`figma-to-code`, `design-tokens`, `ui-states`, `ui-accessibility`)
+- [x] Design do gerenciador web em `docs/design/iara-design.pdf` (páginas 12 a 17) e `docs/design/README.md` atualizado
+- [x] Skill `iara-ui` (`.claude/skills/iara-ui/`) — tokens, layout, componentes e as 4 telas, conferidos contra `types.gen.ts`; pré-carregada pelo agente `frontend`
+- [x] Docs alinhados: "quatro telas" em `prd.md` §5, `architecture-web.md` §9.1/§11 e `CLAUDE.md`; rota de layout `_admin.tsx` em `architecture-web.md` §10; pendências de `frontend-design-guidelines.md` §7
+- [ ] PR `feature/frontend-design-skills` → `develop`
+
+**Decisões:** o nome do produto no painel é IARA; criar/editar professor em diálogo na própria `/teachers`, sem tela de perfil; categoria do módulo de bem-estar em select; sem botão de tema (o Figma não desenhou tema escuro); rodapé com a marca CESMAC/CITEC.
+
+**Pendências de design (lista completa em `.claude/skills/iara-ui/references/screens.md`):**
+- [ ] Confirmar no Figma os valores lidos de imagem (cores fora `#134E4A`, `#0D9488` e `#F2F3FF`, fonte, tamanhos, raios)
+- [ ] Contraste de `#0D9488` com branco abaixo de 4,5:1 — escurecer a cor ou aceitar a exceção
+- [ ] Campos do Login e do formulário de conteúdo desenhados sem rótulo visível
+- [ ] Biblioteca de ícones; SVG do logotipo IARA, do logo CESMAC/CITEC e da ilustração do Login
+- [ ] Rótulo, ícone e formato dos três números do Dashboard
+- [ ] Desenhado no protótipo e sem suporte na API: pesquisa, filtro e ordenação nas listas; senha do administrador na confirmação; limite de tamanho do upload
+
 ### Frontend Fase 1 — Camada de API, autenticação e Login (branch `feature/frontend-auth`)
 - [ ] `src/api/client.ts` — base por `VITE_API_BASE_URL`, Bearer, tradução do envelope de erro, suporte a `FormData`
 - [ ] Resolver o prefixo `/api/v1` duplicado: as chaves de `types.gen.ts` já incluem `/api/v1/...` e `VITE_API_BASE_URL` também termina em `/api/v1` — o `client.ts` precisa escolher um dos dois (não decidido na Fase 0)
@@ -185,7 +202,9 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [ ] `src/api/query-keys.ts` e `QueryClientProvider` no `__root.tsx`
 - [ ] Primitivos base no padrão shadcn (botão, input, label, campo de formulário)
 - [ ] Rota `/login` (e-mail + senha, erro de `details` no campo); guarda de rota que manda para `/login` sem sessão e recusa usuário com `role` diferente de `ADMIN`
-- [ ] Layout autenticado com navegação entre as 4 telas e botão de sair (`POST /auth/logout/`)
+- [ ] Layout autenticado com navegação entre as 4 telas e botão de sair (`POST /auth/logout/`) — rota de layout `_admin.tsx`, desenho na skill `iara-ui`
+- [ ] Trocar o nome exibido de "Professores IA" para "IARA" (`__root.tsx`, rodapé) ao implementar o layout
+- [ ] Substituir os tokens e as classes `demo-*` do *template* em `src/styles.css` pelos tokens da skill `iara-ui`, confirmando no Figma os valores marcados "a confirmar"
 
 ### Frontend Fase 2 — Dashboard (branch `feature/frontend-dashboard`)
 - [ ] `src/api/reports.ts` — `useReportSummary` (`GET /reports/summary/`)
@@ -212,3 +231,5 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [ ] Provedor de LLM final — Qwen ou OpenAI (bake-off na semana 10) — impacta o prompt/pricing definitivos de `apps/ia`
 - [ ] Quais três números exatos do relatório (antes de implementar `reports`)
 - [ ] Infraestrutura de produção
+- [ ] Schema OpenAPI descreve errado o corpo de `POST /institutions/{id}/memberships/` e `POST /wellbeing/modules/{id}/media/` (herda o serializer do recurso pai) — corrigir no backend e regenerar `types.gen.ts` antes das Fases 3 e 4 do frontend
+- [ ] `prd.md` §4.4 fala em cadastrar professor com senha, mas `POST /teachers/` só aceita `name` e `email` — a usuária vai ajustar
