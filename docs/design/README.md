@@ -6,7 +6,7 @@ Material de design usado pelo subagente `frontend` para implementar as telas do 
 
 | Arquivo | Conteúdo |
 |---|---|
-| `iara-design.pdf` | Documentação de design do Figma "Modelo base p/ gerenciador web". Páginas 1 a 11: app mobile (fora deste repositório). Páginas 12 a 17: gerenciador web, com os frames de 1440 × 1024 |
+| `iara-design.pdf` | **Não versionado** (cerca de 4 MB, listado no `.gitignore`): cada dev mantém a cópia local nesta pasta. Documentação de design do Figma "Modelo base p/ gerenciador web". Páginas 1 a 11: app mobile (fora deste repositório). Páginas 12 a 17: gerenciador web, com os frames de 1440 × 1024 |
 | `iara-ui-prompt.md` | Pedido que originou a skill `iara-ui`, com o conteúdo base anterior à conferência contra o projeto |
 
 ## O que pode entrar

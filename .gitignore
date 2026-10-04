@@ -1,5 +1,8 @@
 .DS_Store
 
+# Design — PDF do Figma fica só na cópia local (binário de ~4 MB)
+docs/design/iara-design.pdf
+
 # Python / Django
 .venv/
 __pycache__/
