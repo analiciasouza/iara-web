@@ -31,7 +31,9 @@ Quebram o escopo, a segurança ou o contrato com o backend se violadas:
 
 ## Componentes e estilo
 
-- Não construir componente interativo do zero (modal, dropdown, menu, combobox, tooltip): usar primitivos acessíveis prontos no padrão Radix/shadcn, copiados para `src/components/` e estilizados com Tailwind (`architecture-web.md` §9.1).
+As regras de interface — Figma como fonte da verdade, tokens, estados de tela e acessibilidade — estão em [`frontend-design-guidelines.md`](frontend-design-guidelines.md); aqui fica só o que é de código.
+
+- Não construir componente interativo do zero (modal, dropdown, menu, combobox, tooltip): usar primitivos acessíveis prontos no padrão Radix/shadcn, copiados para `src/components/ui/` e estilizados com Tailwind (`architecture-web.md` §9.1).
 - Estilo só com Tailwind CSS v4 — sem CSS-in-JS, sem outra lib de estilo.
 - Tabelas com `@tanstack/react-table`; formulários com `react-hook-form` + `zod`.
 - Import interno sempre pelo alias `#/*` (`#/api/client`), nunca caminho relativo longo (`../../..`).
