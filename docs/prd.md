@@ -176,7 +176,7 @@ Ver métricas em §3.2. **Decisão de escopo deliberada:** três números fixos,
 
 ## 5. Telas — painel administrativo
 
-Escopo travado em **três telas**, decisão de produto para proteger o cronograma (o front-end React é construído do zero, sem biblioteca de componentes pronta):
+Escopo travado em **quatro telas**, decisão de produto para proteger o cronograma (o front-end React é construído do zero, sem biblioteca de componentes pronta):
 
 | Tela | Conteúdo |
 |---|---|
@@ -231,7 +231,7 @@ Itens **avaliados e conscientemente adiados** — não esquecidos:
 | Qualidade do plano gerado insuficiente em português pedagógico | Professor descarta a funcionalidade central | Bake-off entre provedores de LLM na semana 5–6; validação de schema obrigatória |
 | Custo de geração acima do previsto | Limite de geração precisa ficar mais restritivo que o desejável | Metadados de custo desde o primeiro plano; throttling por professor |
 | Conteúdo de bem-estar não pronto a tempo | Módulo entregue vazio não demonstra valor na banca | Responsável definido na semana 1–2 (dependência externa ao time de dev) |
-| Escopo do painel consumir tempo do mobile | App mobile — onde está o valor percebido pelo professor — atrasa | Escopo do painel travado em 3 telas; componentes prontos em vez de construídos do zero |
+| Escopo do painel consumir tempo do mobile | App mobile — onde está o valor percebido pelo professor — atrasa | Escopo do painel travado em 4 telas; componentes prontos em vez de construídos do zero |
 | Publicação em loja virar requisito tardio | Cronograma muda no meio do projeto | Confirmação explícita do orientador na semana 1 |
 | Infraestrutura de produção liberada tarde ou menor que o esperado | Demonstração final compromete o prazo | Ver `architecture-core.md` §9; nenhuma funcionalidade bloqueia por decisão de infra |
 
