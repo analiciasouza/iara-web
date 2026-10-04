@@ -10,6 +10,7 @@ Guia operacional para trabalhar neste repositório. Para profundidade, ver:
 - [`docs/documentation-guidelines.md`](docs/documentation-guidelines.md) — convenção de documentação; regras do subagente `docs`
 - [`docs/backend-engineering-guidelines.md`](docs/backend-engineering-guidelines.md) — boas práticas de engenharia Python/Django; regras do subagente `backend`
 - [`docs/frontend-engineering-guidelines.md`](docs/frontend-engineering-guidelines.md) — boas práticas de engenharia React/TanStack do painel; regras do subagente `frontend`
+- [`docs/frontend-design-guidelines.md`](docs/frontend-design-guidelines.md) — design de UI do painel: Figma como fonte da verdade, tokens, estados de tela e acessibilidade; regras do subagente `frontend`
 - [`docs/claude-code-agents-guide.md`](docs/claude-code-agents-guide.md) — como criar subagente e skill novos no Claude Code para este projeto
 
 Este arquivo não repete o conteúdo dos documentos acima — ele resume o que muda o dia a dia de quem edita código aqui. Em caso de dúvida ou divergência, os documentos acima são a fonte da verdade; atualize-os junto com o código quando uma decisão mudar.
