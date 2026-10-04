@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/")({ component: DashboardPage });
+export const Route = createFileRoute("/_authenticated/")({
+	component: DashboardPage,
+});
 
 // Placeholder: os números de /reports/summary/ entram na Fase 2 do frontend.
 function DashboardPage() {

@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach, beforeEach } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 import { installMatchMedia, resetMatchMedia } from "./match-media";
 
 beforeEach(() => {
@@ -13,6 +13,8 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	resetMatchMedia();
+	vi.unstubAllGlobals();
+	vi.unstubAllEnvs();
 	window.localStorage.clear();
 	const root = document.documentElement;
 	root.className = "";

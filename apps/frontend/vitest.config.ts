@@ -9,6 +9,8 @@ export default defineConfig({
 	test: {
 		environment: "jsdom",
 		setupFiles: ["./src/test/setup.ts"],
+		// Host fictício: toda chamada HTTP dos testes é interceptada em src/test/http.ts.
+		env: { VITE_API_BASE_URL: "http://api.test" },
 		include: ["src/**/*.test.{ts,tsx}"],
 		coverage: {
 			provider: "v8",

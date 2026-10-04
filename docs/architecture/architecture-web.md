@@ -90,63 +90,11 @@ Se um dia precisar virar serviço, a fronteira já está no lugar certo. Hoje, n
 
 ---
 
-# PARTE I — `apps/backend`
+## Mapa do documento
 
-## 2. Estrutura
+O documento foi dividido por tamanho (limite de 300 linhas por `.md`). A numeração das seções não mudou: para achar uma referência `architecture-web.md §N`, use a tabela abaixo.
 
-```
-apps/backend/
-├── config/                   # projeto Django: settings, urls, celery
-│   ├── settings/
-│   │   ├── base.py
-│   │   ├── dev.py
-│   │   └── prod.py
-│   ├── urls.py
-│   └── celery.py
-├── accounts/                 # User, Institution, Membership
-├── lesson_plans/             # LessonPlan, orquestração da geração
-├── schedule/                 # Lesson, Activity
-├── wellbeing/                # categorias, módulos, mídia
-├── notifications/            # PushDevice, varredura, envio
-├── reports/                  # três números, sem models
-├── integrations/
-│   └── push/                 # fronteira com o Expo Push
-├── core/                     # BaseModel, erros, paginação, permissões
-├── requirements/
-├── Procfile.dev
-├── pytest.ini
-├── .env.example
-└── manage.py
-```
-
-**Organização por domínio, não por camada técnica.** Não existe `models/`, `views/`, `serializers/` na raiz. Cada domínio carrega todos os seus arquivos. Mudanças chegam por domínio ("mudou a regra de plano de aula"), não por camada — agrupar assim faz a mudança caber em uma pasta.
-
-> A fronteira com o LLM fica em `apps/ia`, fora do backend. A fronteira com o Expo Push fica em `backend/integrations/push/`, porque é pequena e acoplada ao modelo `PushDevice`.
-
-## 3. Camadas
-
-### 3.1 O caminho de uma requisição
-
-```mermaid
-flowchart LR
-    req(["HTTP<br/>/api/v1/..."]) --> url["config/urls.py"]
-    url --> auth["JWTAuthentication"]
-    auth --> perm["permissions.py<br/><i>can access?</i>"]
-    perm --> view["views.py<br/><i>ViewSet</i>"]
-    view --> ser["serializers.py<br/><i>validate input</i>"]
-    ser --> svc["<b>services.py</b><br/>business logic"]
-    svc --> mdl["models.py<br/>ORM"]
-    mdl --> db[("PostgreSQL")]
-    svc -.->|"if long-running"| tsk["tasks.py<br/>Celery"]
-    view --> resp(["JSON Response"])
-
-    classDef s fill:#ecfdf5,stroke:#059669,color:#064e3b
-    class svc s
-```
-
-### 3.2 Responsabilidade por arquivo
-
-| Arquivo | Faz | Nunca faz |
+| Seções | Parte | Arquivo |
 |---|---|---|
 | `models.py` | Estrutura, invariantes, `Meta`, índices | Chamar serviço externo, disparar task |
 | `serializers.py` | Validar entrada, formatar saída | Regra de negócio, gravar no banco |
@@ -1266,3 +1214,11 @@ Nenhuma bloqueia o início da implementação — todas foram isoladas atrás de
 | Quais três números do relatório | `backend/reports/services.py` e a rota `/` do frontend |
 | Infraestrutura de produção | `config/settings/prod.py` e onde servir o build do frontend |
 | Provedor de storage de mídia | Uma chave em `STORAGES` |
+| §0–§1 | Escopo, convenção de idioma e estrutura do monorepo | este arquivo |
+| §2–§3 | Backend — estrutura e camadas | [`architecture-web-backend-structure.md`](architecture-web-backend-structure.md) |
+| §4.1–§4.3 | Backend — modelo de dados, `accounts`, `lesson_plans` | [`architecture-web-backend-domains-core.md`](architecture-web-backend-domains-core.md) |
+| §4.4–§4.7 | Backend — `schedule`, `wellbeing`, `notifications`, `reports` | [`architecture-web-backend-domains-support.md`](architecture-web-backend-domains-support.md) |
+| §5–§7 | Backend — `core/`, API (superfície, convenções, permissões, throttle) e configuração | [`architecture-web-backend-api.md`](architecture-web-backend-api.md) |
+| §8 | `apps/ia` | [`architecture-web-ia.md`](architecture-web-ia.md) |
+| §9–§12 | `apps/frontend` | [`architecture-web-frontend.md`](architecture-web-frontend.md) |
+| §13–§18 | Monorepo — ambiente local, CI, migrations, testes, checklist e pendências | [`architecture-web-monorepo.md`](architecture-web-monorepo.md) |

@@ -1,0 +1,165 @@
+# Arquitetura web — backend: `schedule`, `wellbeing`, `notifications` e `reports` (§4.4–§4.7)
+
+Parte de [`architecture-web.md`](architecture-web.md), que traz o índice, o escopo e a convenção de idioma. A numeração das seções (§) é a do documento único original, para que as referências `architecture-web.md §N` continuem valendo.
+
+### 4.4 `schedule`
+
+```python
+class Lesson(BaseModel):
+    teacher = models.ForeignKey(User, on_delete=models.CASCADE, related_name="lessons")
+    lesson_plan = models.ForeignKey(
+        "lesson_plans.LessonPlan", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    title = models.CharField(max_length=200)
+    subject = models.CharField(max_length=100, blank=True)
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+    location = models.CharField(max_length=200, blank=True)
+    is_canceled = models.BooleanField(default=False)
+
+    class Meta:
+        indexes = [models.Index(fields=["teacher", "starts_at"])]
+        constraints = [
+            models.CheckConstraint(
+                check=Q(ends_at__gt=F("starts_at")), name="lesson_ends_after_start"
+            ),
+        ]
+
+class Activity(BaseModel):
+    lesson = models.ForeignKey(
+        Lesson, null=True, blank=True, on_delete=models.CASCADE, related_name="activities"
+    )
+    teacher = models.ForeignKey(User, on_delete=models.CASCADE, related_name="activities")
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    starts_at = models.DateTimeField()
+    is_done = models.BooleanField(default=False)
+    notified_at = models.DateTimeField(null=True, blank=True)
+    external_event_id = models.CharField(max_length=255, null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["starts_at", "notified_at"]),  # varredura de notificações
+            models.Index(fields=["teacher", "starts_at"]),      # listagem do app
+        ]
+```
+
+**`lesson_plan` com `SET_NULL`:** apagar um plano não pode apagar a aula que já aconteceu.
+
+**`teacher` denormalizado em `Activity`,** apesar de alcançável via `lesson`. Atividade pode existir sem aula, e a varredura precisa do professor sem `JOIN` a cada linha.
+
+**Índice `(starts_at, notified_at)` é obrigatório.** A varredura roda a cada 5 minutos; sem ele é full scan permanente.
+
+**Sem recorrência no MVP.** O professor cria cada aula. Se entrar, é task que materializa N semanas — nunca cálculo sob demanda.
+
+### 4.5 `wellbeing`
+
+```python
+class WellbeingCategory(BaseModel):
+    name = models.CharField(max_length=100, unique=True)
+    position = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+class WellbeingModule(BaseModel):
+    category = models.ForeignKey(
+        WellbeingCategory, on_delete=models.PROTECT, related_name="modules"
+    )
+    title = models.CharField(max_length=200)
+    summary = models.CharField(max_length=500, blank=True)
+    body = models.TextField(blank=True)              # markdown
+    is_published = models.BooleanField(default=False)
+    position = models.PositiveIntegerField(default=0)
+
+class MediaKind(models.TextChoices):
+    IMAGE = "IMAGE", "Imagem"
+    PDF = "PDF", "PDF"
+    VIDEO = "VIDEO", "Vídeo"
+
+class WellbeingMedia(BaseModel):
+    module = models.ForeignKey(
+        WellbeingModule, on_delete=models.CASCADE, related_name="media"
+    )
+    kind = models.CharField(max_length=20, choices=MediaKind.choices)
+    file = models.FileField(upload_to="wellbeing/%Y/%m/")
+    caption = models.CharField(max_length=300, blank=True)
+    position = models.PositiveIntegerField(default=0)
+```
+
+**`is_published` separa rascunho de conteúdo visível.** O mobile só recebe `is_published=True`; o painel enxerga tudo. Sem esse campo, o admin edita conteúdo ao vivo na frente dos professores.
+
+**Nunca montar URL de arquivo à mão.** Sempre `media.file.url` — é isso que permite trocar disco local por S3 sem tocar em código.
+
+### 4.6 `notifications`
+
+```python
+class Platform(models.TextChoices):
+    IOS = "IOS", "iOS"
+    ANDROID = "ANDROID", "Android"
+
+class PushDevice(BaseModel):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="push_devices")
+    expo_token = models.CharField(max_length=255, unique=True)
+    platform = models.CharField(max_length=20, choices=Platform.choices)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "is_active"])]
+```
+
+**`expo_token` é `unique` globalmente, não por usuário.** Um aparelho pertence a uma conta por vez. Se o professor A sai e o professor B entra no mesmo celular, o token migra — não duplica:
+
+```python
+def register_device(*, user: User, expo_token: str, platform: str) -> PushDevice:
+    device, _ = PushDevice.objects.update_or_create(
+        expo_token=expo_token,
+        defaults={"user": user, "platform": platform, "is_active": True},
+    )
+    return device
+```
+
+Sem isso, o professor anterior continua recebendo as notificações do aparelho que não é mais dele.
+
+```python
+# notifications/services.py
+WINDOW_START = timedelta(minutes=25)
+WINDOW_END = timedelta(minutes=30)
+
+def scan_upcoming_activities() -> int:
+    now = timezone.now()
+    activities = Activity.objects.filter(
+        starts_at__gte=now + WINDOW_START,
+        starts_at__lt=now + WINDOW_END,
+        notified_at__isnull=True,
+        is_done=False,
+    ).select_related("teacher")
+
+    sent = 0
+    for activity in activities:
+        if send_reminder(activity):
+            activity.notified_at = timezone.now()
+            activity.save(update_fields=["notified_at", "updated_at"])
+            sent += 1
+    return sent
+```
+
+**A janela (5 min) precisa ser maior ou igual ao intervalo do beat (5 min)** — se o beat atrasar, a janela seguinte ainda pega o que ficou para trás. Janela menor cria buracos silenciosos.
+
+**`notified_at` só é gravado após envio aceito.** Falha temporária deixa o campo nulo e a próxima varredura tenta de novo. Isso é a idempotência inteira.
+
+### 4.7 `reports`
+
+Sem models. Um endpoint de leitura, três números:
+
+```python
+# reports/services.py
+def summary() -> dict:
+    total = LessonPlan.objects.count()
+    completed = LessonPlan.objects.filter(status=PlanStatus.COMPLETED).count()
+    return {
+        "active_teachers": User.objects.filter(role=Role.TEACHER, is_active=True).count(),
+        "lesson_plans_generated": total,
+        "success_rate": round(completed / total * 100, 1) if total else 0.0,
+    }
+```
+
+**Existe como domínio separado por disciplina de escopo.** Enquanto relatório for um arquivo com uma função, ninguém transforma em dashboard sem perceber.
