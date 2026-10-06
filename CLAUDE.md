@@ -19,7 +19,7 @@ Este arquivo não repete o conteúdo dos documentos acima — ele resume o que m
 
 MVP de TCC: plataforma para professores gerarem planos de aula com IA, acompanharem cronograma semanal e acessarem conteúdo de bem-estar, com um painel administrativo separado. Time de 2 devs júnior, prazo de 3 meses, sem base de usuários real durante o desenvolvimento.
 
-**Dois repositórios.** Este (`professores-ia-web`) é o monorepo do backend + IA + painel web. O app mobile (Expo) vive em `professor-ia-mobile`, à parte, e só se conecta a este repo via schema OpenAPI gerado pelo backend — nunca assuma acesso a esse outro repositório.
+**Dois repositórios.** Este (`iara-web`) é o monorepo do backend + IA + painel web. O app mobile (Expo) vive em `professor-ia-mobile`, à parte, e só se conecta a este repo via schema OpenAPI gerado pelo backend — nunca assuma acesso a esse outro repositório.
 
 ## Estrutura do monorepo
 

@@ -24,7 +24,7 @@ Este é o documento **core**: descreve as peças que compõem o sistema, o que c
 | Contratos transversais que todos precisam respeitar | Telas, navegação, componentes |
 | Stack de cada camada e o motivo da escolha | Prompts, tuning e avaliação de qualidade do LLM |
 
-**Documentos derivados:** `architecture-web.md` (monorepo `professores-ia-web`) e `architecture-mobile.md` (repositório `professor-ia-mobile`).
+**Documentos derivados:** `architecture-web.md` (monorepo `iara-web`) e `architecture-mobile.md` (repositório `professor-ia-mobile`).
 
 ### 0.1 Convenção de idioma
 
@@ -197,7 +197,7 @@ Cada linha é uma fronteira que precisa de tratamento de erro explícito.
 **Dois repositórios.** O primeiro é um monorepo com três `apps/`.
 
 ```
-professores-ia-web/            # repositório 1 — monorepo
+iara-web/            # repositório 1 — monorepo
 ├── apps/
 │   ├── backend/               #   Django 5 + DRF · processos web, worker, beat
 │   ├── ia/                    #   pacote Python puro · fronteira com o LLM
@@ -211,7 +211,7 @@ professor-ia-mobile/           # repositório 2
 
 ```mermaid
 flowchart TB
-    subgraph r1["repo · professores-ia-web"]
+    subgraph r1["repo · iara-web"]
         be["apps/backend<br/>Django + DRF"]
         ia["apps/ia<br/><i>Python package</i>"]
         fe["apps/frontend<br/>React + TanStack"]
@@ -246,7 +246,7 @@ Se um dia precisar virar serviço, a fronteira já está no lugar certo.
 | Contrato de API | O congelamento da semana 3–4 (§10.2) deixa de ser boa prática e vira **necessidade estrutural** |
 | Tipos TypeScript | **Gerados** do schema em cada front e commitados. Nunca escritos à mão |
 | Breaking change | Não há como detectar por compilação. Só o versionamento `/api/v1/` (§7.4) protege |
-| Documentação | Centralizada em `professores-ia-web/docs/`. O repo mobile carrega um `README` apontando para cá |
+| Documentação | Centralizada em `iara-web/docs/`. O repo mobile carrega um `README` apontando para cá |
 
 ### 3.5 Processos
 
@@ -1196,6 +1196,6 @@ Se depende de alguém fora do time entregar textos, PDFs ou vídeos, é **depend
 
 | Documento | Cobre | Status |
 |---|---|---|
-| `architecture-web.md` | Monorepo `professores-ia-web` — `apps/backend`, `apps/ia`, `apps/frontend` | Escrito |
+| `architecture-web.md` | Monorepo `iara-web` — `apps/backend`, `apps/ia`, `apps/frontend` | Escrito |
 | `architecture-mobile.md` | Repositório `professor-ia-mobile` — app Expo | Escrito |
 | `deploy.md` | Depende de §11.4 | Após definição de infra |

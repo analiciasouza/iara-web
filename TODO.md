@@ -1,4 +1,4 @@
-# TODO — `professores-ia-web`
+# TODO — `iara-web`
 
 Checklist de progresso da implementação, em ordem cronológica. Vai sendo atualizado a cada fase — ver `docs/prd.md` e `docs/architecture/architecture-web.md` para o detalhamento de cada item.
 
@@ -30,7 +30,7 @@ Checklist de progresso da implementação, em ordem cronológica. Vai sendo atua
 - [x] Regra nova no `CLAUDE.md` — toda dependência Python instalada dentro do `.venv`, nunca no Python do sistema
 - [x] Branch `feature/backend-project-setup-accounts` criada a partir de `develop` atualizada
 - [x] Commits `45f6899` (scaffold) e `12be573` (este TODO, na ocasião)
-- [x] Push para `origin` e PR: base `develop` ← head `feature/backend-project-setup-accounts` — [PR #2](https://github.com/analiciasouza/professores-ia-web/pull/2) (mesclada em `develop`)
+- [x] Push para `origin` e PR: base `develop` ← head `feature/backend-project-setup-accounts` — [PR #2](https://github.com/analiciasouza/iara-web/pull/2) (mesclada em `develop`)
 
 ## Fase 2 — Pacote `apps/ia` (concluída, branch `feature/ia-package`)
 
@@ -58,7 +58,7 @@ Checklist de progresso da implementação, em ordem cronológica. Vai sendo atua
 
 **Observação de ambiente:** existe um diretório `apps/backend/` órfão nesta branch (só `.venv` duplicado + cache, sem código-fonte — o código real está na branch/PR da Fase 1). Por pedido explícito, não foi apagado; o `.gitignore` atualizado já evita que ele apareça no `git status`.
 
-## Fase 3 — App `lesson_plans` (implementada, branch `feature/lesson-plans`, [PR #6](https://github.com/analiciasouza/professores-ia-web/pull/6) — mesclada em `develop`)
+## Fase 3 — App `lesson_plans` (implementada, branch `feature/lesson-plans`, [PR #6](https://github.com/analiciasouza/iara-web/pull/6) — mesclada em `develop`)
 
 **`apps/backend/lesson_plans/`**
 - [x] `models.py` — `PlanStatus` (PENDING/PROCESSING/COMPLETED/FAILED) e `LessonPlan(BaseModel)` com campos de entrada (`title`, `subject`, `grade`, `topic`, `duration_minutes`, `notes`), de saída (`status`, `content` JSONField, `error_message`) e de metadados (`raw_response`, `model_used`, `prompt_version`, `input_tokens`, `output_tokens`, `estimated_cost`, `generated_at`); `Meta.indexes` em `(teacher, -created_at)`, `ordering = ["-created_at"]`
@@ -79,9 +79,9 @@ Checklist de progresso da implementação, em ordem cronológica. Vai sendo atua
 - [x] Import de `generate_lesson_plan_task` feito localmente dentro do helper privado `_enqueue()` em `services.py`, não no topo do módulo — evita ciclo real de import com `tasks.py` (que importa `from . import services` no topo para delegar a `run_generation`)
 - [x] Teste de throttle usa `monkeypatch.setitem` no dict de classe `THROTTLE_RATES` do `LessonPlanGenerationThrottle`, em vez de `override_settings` — verificado que `SimpleRateThrottle.THROTTLE_RATES` é lido uma única vez na importação do módulo, então `override_settings(REST_FRAMEWORK=...)` não invalida o cache e o teste sempre usaria o rate real de produção (20/dia)
 
-Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia-web/pull/6) (base `develop`) — mesclado.
+Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/iara-web/pull/6) (base `develop`) — mesclado.
 
-## Fase 4 — App `schedule` (implementada, branch `feature/schedule`, [PR #7](https://github.com/analiciasouza/professores-ia-web/pull/7) — mesclada em `develop`)
+## Fase 4 — App `schedule` (implementada, branch `feature/schedule`, [PR #7](https://github.com/analiciasouza/iara-web/pull/7) — mesclada em `develop`)
 
 **`apps/backend/schedule/`**
 - [x] `models.py` — `Lesson(BaseModel)` (`teacher`, `lesson_plan` opcional `SET_NULL`, `title`, `subject`, `starts_at`/`ends_at`, `location`, `is_canceled`; index `(teacher, starts_at)`; `CheckConstraint(ends_at__gt=starts_at)`) e `Activity(BaseModel)` (`lesson` opcional CASCADE, `teacher` denormalizado, `title`, `description`, `starts_at`, `is_done`, `notified_at`/`external_event_id` reservados pra Fase 5/futuro, não expostos em serializer); dois índices em `Activity`: `(starts_at, notified_at)` e `(teacher, starts_at)`
@@ -101,9 +101,9 @@ Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia
 - [x] `external_event_id` mantido com `null=True` (com `# noqa: DJ001`, regra do projeto contra `null=True` em `CharField`) por ser exatamente o que a arquitetura especifica e ter semântica real de "nunca sincronizado" — decisão registrada, não silenciada
 - [x] `CheckConstraint(check=Q(...))` emite `RemovedInDjango60Warning` (Django 5.2 recomenda `condition=`) — mantido `check=` por ser a sintaxe literal do snippet da arquitetura; sem impacto funcional (a migration gerada já usa `condition=` internamente), só warning cosmético no stdout dos testes
 
-- [x] Commit, push e [PR #7](https://github.com/analiciasouza/professores-ia-web/pull/7) (base `develop`) — mesclado
+- [x] Commit, push e [PR #7](https://github.com/analiciasouza/iara-web/pull/7) (base `develop`) — mesclado
 
-## Fase 5 — apps `wellbeing` + `notifications` (implementada, branch `feature/wellbeing-notifications`, [PR #8](https://github.com/analiciasouza/professores-ia-web/pull/8) — mesclada em `develop`)
+## Fase 5 — apps `wellbeing` + `notifications` (implementada, branch `feature/wellbeing-notifications`, [PR #8](https://github.com/analiciasouza/iara-web/pull/8) — mesclada em `develop`)
 
 **`apps/backend/wellbeing/`**
 - [x] `models.py` — `WellbeingCategory(BaseModel)` (`name` único, `position`, `is_active`); `WellbeingModule(BaseModel)` (FK `category` com `on_delete=PROTECT` — apagar categoria com módulo vinculado deve falhar, não cascatear; `title`, `summary`, `body` markdown, `is_published`, `position`); `WellbeingMedia(BaseModel)` (FK `module` CASCADE, `kind` — IMAGE/PDF/VIDEO —, `file` `FileField` em `wellbeing/%Y/%m/`, sem caminho montado à mão — regra 11)
@@ -127,9 +127,9 @@ Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia
 - [x] Upload de mídia como sub-rota dedicada (`/wellbeing/modules/{id}/media/...`), não serializer aninhado no `PATCH` do módulo — mesmo padrão já usado em `accounts` (`/institutions/{id}/memberships/`), evita serializer aninhado com múltiplos arquivos
 
 - [x] `ruff check` limpo; `pytest --cov` — **58 testes** cobrindo `wellbeing`/`notifications`/`integrations/push`, **100% de cobertura** nos módulos novos
-- [x] Commit `3de30bb`, push e [PR #8](https://github.com/analiciasouza/professores-ia-web/pull/8) (base `develop`) — mesclado
+- [x] Commit `3de30bb`, push e [PR #8](https://github.com/analiciasouza/iara-web/pull/8) (base `develop`) — mesclado
 
-## Fase 6 — app `reports` (implementada, branch `feature/reports-summary`, [PR #9](https://github.com/analiciasouza/professores-ia-web/pull/9) — mesclada em `develop`)
+## Fase 6 — app `reports` (implementada, branch `feature/reports-summary`, [PR #9](https://github.com/analiciasouza/iara-web/pull/9) — mesclada em `develop`)
 
 **`apps/backend/reports/`** (sem models — só leitura, agrega `lesson_plans` e `accounts`)
 - [x] `services.py` — `summary()`: `active_teachers` (professores com `role=TEACHER`, `is_active=True`), `lesson_plans_generated` (total de `LessonPlan`), `success_rate` (% `status=COMPLETED`, 1 casa decimal, `0.0` se total for zero); nenhum import de `rest_framework`
@@ -144,18 +144,18 @@ Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia
 **Pendência de produto sinalizada, não decidida sozinho:** `docs/prd.md` §9 item 5 registra que os "três números exatos" do relatório deveriam ser confirmados pelo orientador/banca antes desta implementação. A implementação seguiu `architecture-web.md` §4.7 (fonte da verdade técnica quando os dois documentos divergem, por regra do próprio `prd.md`), mas a confirmação de produto continua em aberto — os três números podem mudar depois da entrega.
 
 - [x] `ruff check` limpo; `pytest --cov` — **8 testes** novos, **100% de cobertura** em todos os módulos de `reports`; suíte inteira do repo em **213 testes passando**, sem regressão nas fases anteriores
-- [x] Commit `caf83b4`, push e [PR #9](https://github.com/analiciasouza/professores-ia-web/pull/9) (base `develop`) — mesclada
+- [x] Commit `caf83b4`, push e [PR #9](https://github.com/analiciasouza/iara-web/pull/9) (base `develop`) — mesclada
 
 ## Frontend — painel administrativo (Fases 0 e 1 e o design do painel mesclados em `develop`; Fases 2–5 planejadas)
 
 Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do backend acima. Uma fase = uma branch `feature/*` a partir de `develop` = um PR. Cada fase só começa com a anterior mesclada. Toda fase termina com `biome ci`, `tsc --noEmit`, `bun run build` e `vitest run --coverage` (≥ 90% no código novo) verdes. Referência: `architecture-web-frontend.md` (§9–§12) e `architecture-web-backend-api.md` §6.1, `docs/frontend-engineering-guidelines.md`.
 
 **Pré-requisitos (antes da Fase 0)**
-- [x] PR da branch `feature/frontend-agents` (agente e skills de frontend) mesclado em `develop` — [PR #10](https://github.com/analiciasouza/professores-ia-web/pull/10)
+- [x] PR da branch `feature/frontend-agents` (agente e skills de frontend) mesclado em `develop` — [PR #10](https://github.com/analiciasouza/iara-web/pull/10)
 - [x] `architecture-web.md` §6.1 com as rotas de mídia de bem-estar (`/wellbeing/modules/{id}/media/`), que o backend já expõe
 - [x] Backend rodando em `:8000` com um usuário admin (`python manage.py createsuperuser` já cria com `role=ADMIN`), para `gen:api` e teste manual
 
-### Frontend Fase 0 — Setup inicial (concluída, branch `feature/frontend-setup`, [PR #11](https://github.com/analiciasouza/professores-ia-web/pull/11) — mesclada em `develop`)
+### Frontend Fase 0 — Setup inicial (concluída, branch `feature/frontend-setup`, [PR #11](https://github.com/analiciasouza/iara-web/pull/11) — mesclada em `develop`)
 - [x] `bun install`; adicionados `@tanstack/react-query` 5.104, `@tanstack/react-table` 9.2 (API difere da v8), `react-hook-form` 7.89, `zod` 4.6, `@hookform/resolvers` 5.9; dev: `openapi-typescript` 7.13, `vitest` 5.0, `@vitest/coverage-v8`, `@testing-library/react` 16, `@testing-library/dom`, `@testing-library/user-event`, `@testing-library/jest-dom`, `jsdom`
 - [x] Scripts `test` e `test:watch` no `package.json`; `vitest.config.ts` separado, com `jsdom` e limite de cobertura de 90% (fora `routeTree.gen.ts` e `types.gen.ts`)
 - [x] Passo `bunx vitest run --coverage` no job `frontend` do `.github/workflows/ci.yml`, entre o typecheck e o build
@@ -167,7 +167,7 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [x] Docs atualizados: `architecture-web.md` §9, §12.1 e §14; `docs/ci-cd.md`; `docs/frontend-engineering-guidelines.md` (seção Testes e comandos)
 - [x] Commit e push de `feature/frontend-setup`
 - [x] `coverage` no `apps/frontend/.gitignore` (saída do `vitest --coverage` não entra em commit)
-- [x] PR `feature/frontend-setup` → `develop` — [PR #11](https://github.com/analiciasouza/professores-ia-web/pull/11), mesclado
+- [x] PR `feature/frontend-setup` → `develop` — [PR #11](https://github.com/analiciasouza/iara-web/pull/11), mesclado
 
 **Histórico da branch:** as mensagens de dois commits de `feature/frontend-agents` foram reescritas para o padrão Conventional Commits, mas um merge posterior com a branch remota trouxe de volta os commits originais — `feature/frontend-setup` tem os dois históricos, com o mesmo conteúdo. Decisão: não reescrever de novo; os PRs de `feature/frontend-agents` e `feature/frontend-setup` devem ser mesclados com **squash and merge**, para o histórico duplicado não chegar à `develop`.
 
@@ -178,7 +178,7 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [x] `CLAUDE.md` atualizado: tabela de comandos sem "stack a adicionar" para o `vitest`; árvore do monorepo e "Estado atual" refletindo backend e `apps/ia` implementados e o frontend na Fase 0
 - [ ] `router.test.tsx` usa `vi.mock("@tanstack/react-devtools")` (o pacote quebra fora do browser); alternativa é um alias global no `vitest.config.ts`
 
-### Frontend Fase 1 — Camada de API, autenticação e Login (concluída, branch `feature/frontend-auth`, [PR #12](https://github.com/analiciasouza/professores-ia-web/pull/12) — mesclada em `develop`)
+### Frontend Fase 1 — Camada de API, autenticação e Login (concluída, branch `feature/frontend-auth`, [PR #12](https://github.com/analiciasouza/iara-web/pull/12) — mesclada em `develop`)
 - [x] `src/api/client.ts` — único ponto de HTTP, tipado por `types.gen.ts`, Bearer, `FormData` sem forçar `Content-Type`, envelope de erro traduzido para `ApiError` (`src/api/errors.ts`)
 - [x] Prefixo `/api/v1` duplicado resolvido — decisão da usuária: `VITE_API_BASE_URL` é só o host e o `client.ts` usa os caminhos completos de `types.gen.ts`; `.env` local antigo terminado em `/api/v1` precisa ser trocado (`architecture-web-frontend.md` §12.7)
 - [x] `src/auth/storage.ts` (`localStorage`, logout sincronizado entre abas pelo evento `storage`), `src/auth/refresh.ts` (fila: um único refresh para vários `401`), `src/auth/session.ts`, `src/auth/auth-context.tsx`
@@ -191,18 +191,18 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [x] `biome ci`, `tsc --noEmit`, `bun run build` e `vitest run --coverage` verdes no PR #12 — 87 testes, cobertura de 99,68% das linhas e 99,41% dos branches
 - [x] Docs atualizados: `architecture-web.md` §9, §10, §12.3, §12.4, §12.6, §12.7 e §17; `CLAUDE.md` ("Estado atual"); skill `frontend-api-layer`
 - [x] `architecture-web.md` dividido em 7 arquivos por tema (`architecture-web-monorepo`, `-backend-structure`, `-backend-domains-core`, `-backend-domains-support`, `-backend-api`, `-ia`, `-frontend`), com a numeração de seções (§) preservada (commit `68d1592`) — **regrediu depois**, ver [Pendências do merge `85bc98e`](#pendências-do-merge-85bc98e)
-- [x] PR `feature/frontend-auth` → `develop` — [PR #12](https://github.com/analiciasouza/professores-ia-web/pull/12), mesclado
+- [x] PR `feature/frontend-auth` → `develop` — [PR #12](https://github.com/analiciasouza/iara-web/pull/12), mesclado
 
 **Decisões de comportamento:** query não repete em 4xx e tenta até 2 vezes em rede/5xx; mutation nunca repete; refresh que falha por rede/5xx não encerra a sessão, só recusa 4xx encerra (`architecture-web-frontend.md` §12.3–§12.4).
 
 **Pendência sinalizada na Fase 1:** lacuna no OpenAPI de `GET /schedule/lessons/` — é do backend, registrada em [Pendências do backend](#pendências-do-backend).
 
-### Frontend — Design do painel (concluída, branch `feature/frontend-design-skills`, [PR #13](https://github.com/analiciasouza/professores-ia-web/pull/13) — mesclada em `develop`)
+### Frontend — Design do painel (concluída, branch `feature/frontend-design-skills`, [PR #13](https://github.com/analiciasouza/iara-web/pull/13) — mesclada em `develop`)
 - [x] `docs/frontend-design-guidelines.md` e as skills de interface do agente `frontend` (`figma-to-code`, `design-tokens`, `ui-states`, `ui-accessibility`)
 - [x] Design do gerenciador web lido do PDF `docs/design/iara-design.pdf` (páginas 12 a 17; cópia local, fora do versionamento) e `docs/design/README.md`
 - [x] Skill `iara-ui` (`.claude/skills/iara-ui/`) — tokens, layout, componentes e as 4 telas, conferidos contra `types.gen.ts`; pré-carregada pelo agente `frontend`
 - [x] Docs alinhados: "quatro telas" em `prd.md` §5, `architecture-web.md` §9.1/§11 e `CLAUDE.md`; pendências de `frontend-design-guidelines.md` §7
-- [x] PR `feature/frontend-design-skills` → `develop` — [PR #13](https://github.com/analiciasouza/professores-ia-web/pull/13), mesclado
+- [x] PR `feature/frontend-design-skills` → `develop` — [PR #13](https://github.com/analiciasouza/iara-web/pull/13), mesclado
 
 **Decisões:** o nome do produto no painel é IARA; criar/editar professor em diálogo na própria `/teachers`, sem tela de perfil; categoria do módulo de bem-estar em select; sem botão de tema (o Figma não desenhou tema escuro); rodapé com a marca CESMAC/CITEC.
 

@@ -1,4 +1,4 @@
-# Arquitetura — `professores-ia-web`
+# Arquitetura — `iara-web`
 
 **Monorepo:** backend Django, módulo de IA e painel administrativo React.
 
@@ -47,7 +47,7 @@ Identificador em inglês é o padrão do ecossistema — Django, DRF, React e as
 ## 1. Estrutura do monorepo
 
 ```
-professores-ia-web/
+iara-web/
 ├── apps/
 │   ├── backend/              # Django 5 + DRF  — a API e os workers
 │   ├── ia/                   # pacote Python puro — fronteira com o LLM

@@ -116,7 +116,7 @@ REST_FRAMEWORK = {
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Professores IA API",
-    "DESCRIPTION": "API do backend de professores-ia-web.",
+    "DESCRIPTION": "API do backend de iara-web.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }
