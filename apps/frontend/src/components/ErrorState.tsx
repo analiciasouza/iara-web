@@ -10,7 +10,9 @@ type ErrorStateProps = {
 export default function ErrorState({ message, onRetry }: ErrorStateProps) {
 	return (
 		<div className="flex flex-col items-start gap-4">
-			<p role="alert" className="text-base text-foreground">{message}</p>
+			<p role="alert" className="text-base text-foreground">
+				{message}
+			</p>
 			<Button onClick={onRetry}>Tentar novamente</Button>
 		</div>
 	);
