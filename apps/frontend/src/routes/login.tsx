@@ -74,18 +74,15 @@ function LoginPage() {
 	}, [reason, setError]);
 
 	return (
-		<main className="page-wrap flex justify-center px-4 pt-16 pb-8">
+		<main className="flex min-h-screen items-center justify-center bg-background p-4">
 			<section
 				aria-labelledby="login-title"
-				className="island-shell w-full max-w-sm rounded-2xl p-6 sm:p-8"
+				className="w-full max-w-sm rounded-3xl bg-card p-8"
 			>
-				<h1
-					id="login-title"
-					className="text-2xl font-bold tracking-tight text-[var(--sea-ink)]"
-				>
+				<h1 id="login-title" className="text-2xl font-semibold text-foreground">
 					Entrar no painel
 				</h1>
-				<p className="mt-2 text-sm text-[var(--sea-ink-soft)]">
+				<p className="mt-2 text-sm text-foreground">
 					Acesso exclusivo para administradores.
 				</p>
 

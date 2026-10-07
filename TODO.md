@@ -187,9 +187,24 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [ ] Rota `/login` (e-mail + senha, erro de `details` no campo); guarda de rota que manda para `/login` sem sessão e recusa usuário com `role` diferente de `ADMIN`
 - [ ] Layout autenticado com navegação entre as 4 telas e botão de sair (`POST /auth/logout/`)
 
-### Frontend Fase 2 — Dashboard (branch `feature/frontend-dashboard`)
-- [ ] `src/api/reports.ts` — `useReportSummary` (`GET /reports/summary/`)
-- [ ] Rota `/` com os três números (`active_teachers`, `lesson_plans_generated`, `success_rate`), estados de carregando e erro
+### Frontend Fase 2 — Dashboard (implementada, branch `feature/frontend-dashboard`, PR #14 em revisão)
+- [x] `src/api/reports.ts` — `useReportSummary` (`GET /reports/summary/`)
+- [x] Rota `/` com os três números (`active_teachers`, `lesson_plans_generated`, `success_rate`) em `StatCard`, estados de carregando e erro
+- [x] Tokens do design em `src/styles.css` no lugar dos tokens do *template*; tema escuro, `ThemeToggle` e `theme-init.js` removidos (decisão da usuária: entra nesta fase)
+- [x] `AdminLayout` (`Sidebar`, `Topbar`, `PageHeader`, `ContentCard`, `AppFooter`) no lugar do `AppHeader`; `/teachers` e `/wellbeing` seguem placeholder dentro do layout novo
+- [x] `lucide-react` 1.52 como única biblioteca de ícones (decisão da usuária)
+- [x] `tsc --noEmit` e `vitest run --coverage` verdes — 108 testes em 22 arquivos, 99,67% das linhas e 99,38% dos branches
+- [x] `biome ci` e `bun run build` verdes no CI do PR — não rodam na máquina de desenvolvimento: o Device Guard da organização bloqueia `biome.exe` e o binding nativo usado pelo Vite
+- [x] PR `feature/frontend-dashboard` → `develop` aberto — [PR #14](https://github.com/analiciasouza/iara-web/pull/14), aguardando revisão e merge
+- [ ] Conferência visual da tela contra o design — o dev server depende do mesmo binding bloqueado
+
+**Pendências de design sinalizadas na Fase 2 (não decididas sozinho):**
+- [ ] Valores provisórios de `foreground`, `input` e `muted` em `styles.css` — o design não traz o valor exato
+- [ ] Contraste de `#0D9488` com branco (~3,7:1, abaixo de 4,5:1) — implementado como no design
+- [ ] SVG do logotipo IARA e do logo CESMAC/CITEC — o layout usa o nome em texto
+- [ ] Nome do admin na `Topbar` — mantido da Fase 1, não está no design
+- [ ] Rótulos, descrições e ícones dos três números — não desenhados; "Planos de aula gerados" conta todos os planos solicitados, inclusive pendentes e com falha
+- [ ] Login ainda sem o `AuthLayout` do design (ilustração e campos lavanda)
 
 ### Frontend Fase 3 — Professores (branch `feature/frontend-teachers`)
 - [ ] `src/api/teachers.ts` e `src/api/institutions.ts` — listar, criar, editar/desativar, vincular por e-mail

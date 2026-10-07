@@ -8,7 +8,7 @@ import { useEffect } from "react";
 import { useAuth } from "#/auth/auth-context";
 import { AdminOnlyError, ensureAdminSession } from "#/auth/session";
 import { hasSession } from "#/auth/storage";
-import AppHeader from "#/components/AppHeader";
+import AdminLayout from "#/components/AdminLayout";
 
 // Layout sem segmento de URL: toda tela do painel além do login fica abaixo
 // dele e herda a guarda de sessão + papel ADMIN.
@@ -46,9 +46,8 @@ function AuthenticatedLayout() {
 	}, [isAuthenticated, navigate]);
 
 	return (
-		<>
-			<AppHeader />
+		<AdminLayout>
 			<Outlet />
-		</>
+		</AdminLayout>
 	);
 }

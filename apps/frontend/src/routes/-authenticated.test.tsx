@@ -1,4 +1,4 @@
-import { act, screen } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ADMIN_ONLY_MESSAGE } from "#/auth/session";
@@ -7,8 +7,10 @@ import {
 	ADMIN_ME,
 	errorResponse,
 	jsonResponse,
+	ME_ROUTE,
 	mockFetch,
 	requestsTo,
+	sessionResponse,
 	TEACHER_ME,
 } from "#/test/http";
 import { renderApp } from "#/test/render-app";
@@ -22,7 +24,7 @@ function startAdminSession() {
 	return mockFetch(({ route }) =>
 		route === LOGOUT
 			? new Response(null, { status: 204 })
-			: jsonResponse(200, ADMIN_ME),
+			: sessionResponse(route),
 	);
 }
 
@@ -64,7 +66,10 @@ describe("guarda de rota", () => {
 	it("mostra erro em pt-BR quando o perfil falha por outro motivo, e permite tentar de novo", async () => {
 		setTokens({ access: "a-1", refresh: "r-1" });
 		let meAttempts = 0;
-		mockFetch(() => {
+		mockFetch(({ route }) => {
+			if (route !== ME_ROUTE) {
+				return sessionResponse(route);
+			}
 			meAttempts += 1;
 			return meAttempts === 1
 				? errorResponse(403, "FORBIDDEN", "Você não tem permissão.")
@@ -96,20 +101,58 @@ describe("layout autenticado", () => {
 		const nav = await screen.findByRole("navigation", {
 			name: "Navegação principal",
 		});
-		expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
-			"aria-current",
-			"page",
+		const links = within(nav).getAllByRole("link");
+		expect(links.map((link) => link.textContent)).toEqual([
+			"Dashboard",
+			"Professores",
+			"Bem-estar",
+		]);
+		expect(links[0]).toHaveAttribute("aria-current", "page");
+		expect(links[0]).toHaveAttribute("href", "/");
+		expect(links[1]).toHaveAttribute("href", "/teachers");
+		expect(links[2]).toHaveAttribute("href", "/wellbeing");
+		expect(
+			await within(screen.getByRole("banner")).findByText(ADMIN_ME.name),
+		).toBeInTheDocument();
+	});
+
+	it("destaca só o item ativo do menu com as cores de primary", async () => {
+		startAdminSession();
+		renderApp("/teachers");
+
+		const active = await screen.findByRole("link", { name: "Professores" });
+		const inactive = screen.getByRole("link", { name: "Dashboard" });
+		expect(active).toHaveClass("bg-primary", "text-primary-foreground");
+		expect(inactive).not.toHaveClass("bg-primary");
+		expect(inactive).toHaveClass("text-foreground");
+	});
+
+	it("envolve a tela em uma região principal e no rodapé com o ano corrente", async () => {
+		startAdminSession();
+		renderApp("/");
+
+		const main = await screen.findByRole("main");
+		expect(
+			within(main).getByRole("heading", { level: 1, name: "Dashboard" }),
+		).toBeInTheDocument();
+		expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+		expect(screen.getByRole("contentinfo")).toHaveTextContent(
+			`© ${new Date().getFullYear()} IARA. Todos os direitos reservados.`,
 		);
-		expect(screen.getByRole("link", { name: "Professores" })).toHaveAttribute(
-			"href",
-			"/teachers",
-		);
-		expect(screen.getByRole("link", { name: "Bem-estar" })).toHaveAttribute(
-			"href",
-			"/wellbeing",
-		);
-		expect(nav).toBeInTheDocument();
-		expect(await screen.findByText(ADMIN_ME.name)).toBeInTheDocument();
+	});
+
+	it("os ícones do menu são decorativos", async () => {
+		startAdminSession();
+		renderApp("/");
+
+		const nav = await screen.findByRole("navigation", {
+			name: "Navegação principal",
+		});
+		const icons = nav.querySelectorAll("svg");
+		expect(icons).toHaveLength(3);
+		for (const icon of icons) {
+			expect(icon).toHaveAttribute("aria-hidden", "true");
+		}
 	});
 
 	it.each([
@@ -125,7 +168,9 @@ describe("layout autenticado", () => {
 
 			await user.click(screen.getByRole("link", { name }));
 
-			expect(await screen.findByRole("heading", { name })).toBeInTheDocument();
+			expect(
+				await screen.findByRole("heading", { level: 1, name }),
+			).toBeInTheDocument();
 			expect(router.state.location.pathname).toBe(path);
 			expect(screen.getByRole("link", { name })).toHaveAttribute(
 				"aria-current",
@@ -135,7 +180,7 @@ describe("layout autenticado", () => {
 				screen.getByRole("link", { name: "Dashboard" }),
 			).not.toHaveAttribute("aria-current");
 			// Navegação no cliente: o perfil em cache não é buscado de novo.
-			expect(requestsTo(fetchMock, "GET /api/v1/auth/me/")).toHaveLength(1);
+			expect(requestsTo(fetchMock, ME_ROUTE)).toHaveLength(1);
 		},
 	);
 
@@ -157,6 +202,8 @@ describe("layout autenticado", () => {
 		await user.click(await screen.findByRole("button", { name: "Sair" }));
 
 		await expectLoginPage();
+		// O login não herda a estrutura das telas internas.
+		expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
 		expect(router.state.location.pathname).toBe("/login");
 		expect(requestsTo(fetchMock, LOGOUT)[0].body).toEqual({ refresh: "r-1" });
 		expect(hasSession()).toBe(false);

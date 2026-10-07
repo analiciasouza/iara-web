@@ -8,7 +8,6 @@ import {
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { AuthProvider } from "#/auth/auth-context";
-import Footer from "#/components/Footer";
 import appCss from "#/styles.css?url";
 
 export type RouterContext = { queryClient: QueryClient };
@@ -21,7 +20,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 			{ title: "Painel administrativo — Professores IA" },
 		],
 		links: [{ rel: "stylesheet", href: appCss }],
-		scripts: [{ src: "/theme-init.js" }],
 	}),
 	shellComponent: RootDocument,
 	component: RootLayout,
@@ -31,11 +29,11 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 // renderiza no browser.
 function RootDocument({ children }: { children: React.ReactNode }) {
 	return (
-		<html lang="pt-BR" suppressHydrationWarning>
+		<html lang="pt-BR">
 			<head>
 				<HeadContent />
 			</head>
-			<body className="font-sans antialiased [overflow-wrap:anywhere] selection:bg-[rgba(79,184,178,0.24)]">
+			<body className="wrap-anywhere selection:bg-primary/20">
 				{children}
 				<TanStackDevtools
 					config={{ position: "bottom-right" }}
@@ -52,8 +50,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 	);
 }
 
-// O cabeçalho com navegação fica no layout autenticado (_authenticated.tsx):
-// o login não mostra menu de telas que exigem sessão.
+// Menu, barra superior e rodapé ficam no AdminLayout (_authenticated.tsx):
+// o login não mostra a estrutura das telas que exigem sessão.
 function RootLayout() {
 	const { queryClient } = Route.useRouteContext();
 
@@ -61,7 +59,6 @@ function RootLayout() {
 		<QueryClientProvider client={queryClient}>
 			<AuthProvider>
 				<Outlet />
-				<Footer />
 			</AuthProvider>
 		</QueryClientProvider>
 	);

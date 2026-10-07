@@ -4,21 +4,18 @@ import type { ComponentProps } from "react";
 import { cn } from "#/lib/utils";
 
 const buttonVariants = cva(
-	"inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+	"inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full px-6 text-base font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-5 [&_svg]:shrink-0",
 	{
 		variants: {
 			variant: {
 				default: "bg-primary text-primary-foreground hover:bg-primary/90",
 				outline:
-					"border border-input bg-surface text-foreground hover:bg-accent",
-				ghost: "text-muted-foreground hover:bg-accent hover:text-foreground",
-			},
-			size: {
-				default: "h-10 px-4",
-				sm: "h-8 px-3",
+					"border border-primary bg-card text-primary hover:bg-background",
+				ghost: "text-foreground hover:bg-background",
+				"ghost-destructive": "text-destructive hover:bg-destructive/10",
 			},
 		},
-		defaultVariants: { variant: "default", size: "default" },
+		defaultVariants: { variant: "default" },
 	},
 );
 
@@ -31,7 +28,6 @@ type ButtonProps = ComponentProps<"button"> &
 function Button({
 	className,
 	variant,
-	size,
 	asChild = false,
 	type,
 	...props
@@ -42,7 +38,7 @@ function Button({
 			data-slot="button"
 			// Sem `type`, um botão dentro de <form> vira submit sem querer.
 			type={asChild ? type : (type ?? "button")}
-			className={cn(buttonVariants({ variant, size }), className)}
+			className={cn(buttonVariants({ variant }), className)}
 			{...props}
 		/>
 	);

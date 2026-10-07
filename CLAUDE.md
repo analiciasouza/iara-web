@@ -33,7 +33,7 @@ docs/
 └── prd.md
 ```
 
-**Estado atual:** o backend (`accounts`, `lesson_plans`, `schedule`, `wellbeing`, `notifications`, `reports`) e o pacote `apps/ia` estão implementados. `apps/frontend` tem o setup da Fase 0 (SPA sem Nitro, TanStack Query/Table, react-hook-form + zod, vitest com gate de cobertura, `types.gen.ts` gerado) e a Fase 1 (camada de API, autenticação, Login e layout autenticado); Dashboard, Professores e Bem-estar ainda são placeholders — as telas vêm nas Fases 2–5. Progresso detalhado em [`TODO.md`](TODO.md).
+**Estado atual:** o backend (`accounts`, `lesson_plans`, `schedule`, `wellbeing`, `notifications`, `reports`) e o pacote `apps/ia` estão implementados. `apps/frontend` tem o setup da Fase 0 (SPA sem Nitro, TanStack Query/Table, react-hook-form + zod, vitest com gate de cobertura, `types.gen.ts` gerado) a Fase 1 (camada de API, autenticação, Login e layout autenticado) e a Fase 2 (tokens do design, `AdminLayout` e Dashboard); Professores e Bem-estar ainda são placeholders — as telas vêm nas Fases 3–4. Progresso detalhado em [`TODO.md`](TODO.md).
 
 ## Regras não negociáveis
 
