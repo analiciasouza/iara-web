@@ -80,9 +80,10 @@ Piso: **WCAG 2.1 nível AA**. Não é opcional nem "depois" — o painel é aval
 | Pendência | Efeito |
 |---|---|
 | O design chegou como PDF (`docs/design/iara-design.pdf`, cópia local fora do versionamento, frames de 1440 × 1024), lido na skill `iara-ui`; o arquivo do Figma em si não está acessível pelo Claude Code | Cor e medida lidas de imagem ficam "a confirmar no Figma" — a lista está em `.claude/skills/iara-ui/references/tokens.md` |
-| `src/styles.css` ainda tem os tokens e as classes `demo-*` do *template* inicial (`--sea-ink`, `--lagoon`…), que não vêm do Figma | Substituir pelos tokens do Figma antes da primeira tela |
-| O Figma não desenhou tema escuro | O `ThemeToggle` e o bloco `data-theme="dark"` saem quando o layout for implementado |
+| `foreground`, `input` e `muted` não têm valor exato no design; `src/styles.css` usa valores provisórios | Confirmar no Figma e corrigir o token |
+| O Figma não desenhou tema escuro | O painel só tem tema claro; o `ThemeToggle` e o bloco `data-theme="dark"` foram removidos na Fase 2 |
+| SVG do logotipo IARA e do logo CESMAC/CITEC não estão no repositório | `Sidebar`, `Topbar` e `AppFooter` usam o nome em texto até o asset chegar |
 | O Figma só desenhou a largura de 1440 px | Vale o piso da §6 para as demais larguras |
 | Contraste de `#0D9488` com branco fica abaixo de 4,5:1 (§5) | Decisão com o design: escurecer a cor ou aceitar a exceção |
 | Campos do Login e do formulário de conteúdo foram desenhados sem rótulo visível (§5) | Decidir entre rótulo visível ou só para leitor de tela |
-| shadcn ainda não está instalado (`components.json` e dependências da §3) | Instalar na primeira fase que usar primitivo |
+| shadcn sem `components.json`: os primitivos são copiados à mão e a biblioteca de ícones é `lucide-react` | Criar o `components.json` na primeira fase que usar o CLI do shadcn |

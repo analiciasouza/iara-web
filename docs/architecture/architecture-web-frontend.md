@@ -15,6 +15,8 @@ O projeto já está scaffoldado. Esta é a stack em uso:
 | Tabelas | `@tanstack/react-table` **9** — a API difere da v8; não copiar exemplo da v8 |
 | Formulários | `react-hook-form` 7 + `zod` 4 + `@hookform/resolvers` |
 | Primitivos de UI | Padrão shadcn em `src/components/ui/`, sobre `@radix-ui/react-slot` e `@radix-ui/react-label`; variantes com `class-variance-authority`, classes combinadas por `cn()` (`clsx` + `tailwind-merge`, em `lib/utils.ts`) |
+| Ícones | `lucide-react` 1 — única biblioteca de ícones |
+| Tokens e tema | Tokens semânticos do design em `src/styles.css`, fonte Inter; só tema claro (o design não tem tema escuro) |
 | Tipos da API | `openapi-typescript` 7 (`bun run gen:api`) |
 | Testes | `vitest` + Testing Library + `@vitest/coverage-v8`, em `jsdom`; config em `vitest.config.ts`, limite de 90% (regra 12 do `CLAUDE.md`), excluindo os `*.gen.ts` |
 | Lint e formato | **Biome** — tabs, aspas duplas |
@@ -34,9 +36,9 @@ A stack escolhida não traz biblioteca de componentes pronta — diferente de um
 apps/frontend/
 ├── src/
 │   ├── routes/                    # TanStack Router — file-based
-│   │   ├── __root.tsx
+│   │   ├── __root.tsx             # só providers e shell HTML
 │   │   ├── login.tsx
-│   │   ├── _authenticated.tsx     # guarda de sessão ADMIN + layout com menu
+│   │   ├── _authenticated.tsx     # guarda de sessão ADMIN + AdminLayout
 │   │   └── _authenticated/
 │   │       ├── index.tsx          # dashboard
 │   │       ├── teachers.tsx
@@ -50,20 +52,27 @@ apps/frontend/
 │   │   ├── query-keys.ts
 │   │   ├── query-client.ts        # política de retry
 │   │   ├── types.gen.ts           # GERADO do OpenAPI — não editar
+│   │   ├── reports.ts             # useReportSummary
 │   │   ├── teachers.ts            # Fase 3
-│   │   ├── wellbeing.ts           # Fase 4
-│   │   └── reports.ts             # Fase 2
+│   │   └── wellbeing.ts           # Fase 4
 │   ├── auth/
 │   │   ├── auth-context.tsx
 │   │   ├── storage.ts             # localStorage + sync de logout entre abas
 │   │   ├── refresh.ts             # fila de refresh
 │   │   └── session.ts             # ensureAdminSession, endSession
 │   ├── components/
-│   │   ├── ui/                    # primitivos shadcn (button, input, label, form)
-│   │   ├── AppHeader.tsx
+│   │   ├── ui/                    # primitivos shadcn (button, input, label, form, skeleton)
+│   │   ├── AdminLayout.tsx        # Sidebar + Topbar + conteúdo + AppFooter
+│   │   ├── Sidebar.tsx
+│   │   ├── Topbar.tsx
+│   │   ├── AppFooter.tsx
+│   │   ├── PageHeader.tsx         # título, descrição e ação da tela
+│   │   ├── ContentCard.tsx        # cartão de conteúdo; dono da margem de página
+│   │   ├── StatCard.tsx
+│   │   ├── ErrorState.tsx         # erro de query + "Tentar novamente"
 │   │   └── RouteFeedback.tsx
-│   ├── lib/                       # utils.ts (cn), form-errors.ts
-│   └── styles.css
+│   ├── lib/                       # utils.ts (cn), form-errors.ts, format.ts (pt-BR)
+│   └── styles.css                 # tokens do design
 ├── biome.json
 ├── tsr.config.json
 ├── vite.config.ts
@@ -99,6 +108,10 @@ Três, e só.
 | `/wellbeing` | Bem-estar | Tabela de módulos + CRUD + upload de mídia |
 
 > Nenhuma tela nova sem tirar outra. O painel é o único item cujo escopo cresce sem ninguém autorizar.
+
+**Layout.** `_authenticated.tsx` aplica o `AdminLayout` uma vez; cada tela interna renderiza só `PageHeader` + `ContentCard`. O Login fica fora desse layout.
+
+**Dashboard.** `success_rate` chega do backend já em percentual (0–100, uma casa decimal); a tela só formata em pt-BR.
 
 **Todo texto visível é em português.** Só o código é em inglês.
 
