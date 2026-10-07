@@ -7,15 +7,14 @@ import { renderApp } from "#/test/render-app";
 vi.mock("@tanstack/react-devtools", () => ({ TanStackDevtools: () => null }));
 
 describe("getRouter", () => {
-	it("renderiza o shell em pt-BR com o rodapé do painel", async () => {
+	it("renderiza o shell em pt-BR, sem tema escuro", async () => {
 		renderApp("/login");
 
 		expect(
 			await screen.findByRole("heading", { name: "Entrar no painel" }),
 		).toBeInTheDocument();
 		expect(document.documentElement).toHaveAttribute("lang", "pt-BR");
-		expect(screen.getByRole("contentinfo")).toHaveTextContent(
-			"Painel administrativo",
-		);
+		expect(document.documentElement).not.toHaveAttribute("data-theme");
+		expect(document.title).toBe("Painel administrativo — Professores IA");
 	});
 });

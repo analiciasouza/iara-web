@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import ContentCard from "#/components/ContentCard";
+import PageHeader from "#/components/PageHeader";
 
 export const Route = createFileRoute("/_authenticated/teachers")({
 	component: TeachersPage,
@@ -7,10 +9,16 @@ export const Route = createFileRoute("/_authenticated/teachers")({
 // Placeholder: tabela e cadastro de professores entram na Fase 3 do frontend.
 function TeachersPage() {
 	return (
-		<main className="page-wrap px-4 pb-8 pt-14">
-			<h1 className="text-3xl font-bold tracking-tight text-[var(--sea-ink)]">
-				Professores
-			</h1>
-		</main>
+		<>
+			<PageHeader
+				title="Professores"
+				description="Cadastre e gerencie as contas dos professores."
+			/>
+			<ContentCard>
+				<p className="text-base text-foreground">
+					A lista de professores aparecerá aqui.
+				</p>
+			</ContentCard>
+		</>
 	);
 }

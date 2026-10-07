@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import type { Me } from "#/api/auth";
+import type { ReportSummary } from "#/api/reports";
 
 // Fronteira de rede dos testes: substitui o `fetch` global, o único ponto que
 // o client.ts usa para falar com o backend.
@@ -40,6 +41,15 @@ export function mockFetch(handler: Handler) {
 	return fetchMock;
 }
 
+/** Resposta que só chega quando o teste mandar — para observar o carregamento. */
+export function deferredResponse() {
+	let settle: (response: Response) => void = () => {};
+	const promise = new Promise<Response>((resolve) => {
+		settle = resolve;
+	});
+	return { promise, resolve: (response: Response) => settle(response) };
+}
+
 export function jsonResponse(status: number, body?: unknown): Response {
 	return new Response(body === undefined ? null : JSON.stringify(body), {
 		status,
@@ -74,6 +84,15 @@ export function requestsTo(
 		.filter((request) => request.route === route);
 }
 
+export const ME_ROUTE = "GET /api/v1/auth/me/";
+export const REPORT_SUMMARY_ROUTE = "GET /api/v1/reports/summary/";
+
+export const REPORT_SUMMARY: ReportSummary = {
+	active_teachers: 1234,
+	lesson_plans_generated: 5678,
+	success_rate: 87.5,
+};
+
 export const ADMIN_ME: Me = {
 	id: "8a6e0f1c-0000-4000-8000-000000000001",
 	email: "admin@escola.com",
@@ -90,3 +109,11 @@ export const TEACHER_ME: Me = {
 	name: "Paulo Professor",
 	role: "TEACHER",
 };
+
+/** Respostas de sucesso das chamadas que o painel faz ao abrir no Dashboard. */
+export function sessionResponse(route: string, me: Me = ADMIN_ME): Response {
+	return jsonResponse(
+		200,
+		route === REPORT_SUMMARY_ROUTE ? REPORT_SUMMARY : me,
+	);
+}

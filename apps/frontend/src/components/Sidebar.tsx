@@ -1,0 +1,75 @@
+import { useMutation } from "@tanstack/react-query";
+import { Link, type LinkProps } from "@tanstack/react-router";
+import {
+	HeartPulse,
+	LayoutDashboard,
+	LogOut,
+	type LucideIcon,
+	Users,
+} from "lucide-react";
+import { useAuth } from "#/auth/auth-context";
+import { Button } from "#/components/ui/button";
+
+type NavItem = {
+	label: string;
+	to: LinkProps["to"];
+	icon: LucideIcon;
+	/** `/` casa como prefixo de toda rota; só ele precisa de comparação exata. */
+	exact?: boolean;
+};
+
+const NAV_ITEMS: NavItem[] = [
+	{ label: "Dashboard", to: "/", icon: LayoutDashboard, exact: true },
+	{ label: "Professores", to: "/teachers", icon: Users },
+	{ label: "Bem-estar", to: "/wellbeing", icon: HeartPulse },
+];
+
+export default function Sidebar() {
+	const { logout } = useAuth();
+	// O redirecionamento para /login vem do layout autenticado, que reage ao fim da sessão.
+	const logoutMutation = useMutation({ mutationFn: logout });
+
+	return (
+		<aside className="sticky top-0 flex h-screen w-50 shrink-0 flex-col overflow-y-auto bg-card">
+			<div className="border-b border-border px-6 py-5">
+				<p className="text-2xl font-semibold text-foreground">IARA</p>
+				<p className="text-xs text-muted-foreground">Gerenciador WEB</p>
+			</div>
+
+			<nav aria-label="Navegação principal" className="flex-1 py-6 pl-4">
+				<ul className="flex flex-col gap-2">
+					{NAV_ITEMS.map(({ label, to, icon: Icon, exact }) => (
+						<li key={label}>
+							<Link
+								to={to}
+								activeOptions={{ exact }}
+								activeProps={{
+									className: "bg-primary text-primary-foreground",
+								}}
+								inactiveProps={{
+									className: "text-foreground hover:bg-background",
+								}}
+								className="flex h-11 items-center gap-3 rounded-l-full px-4 text-base outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50"
+							>
+								<Icon aria-hidden="true" className="size-5 shrink-0" />
+								{label}
+							</Link>
+						</li>
+					))}
+				</ul>
+			</nav>
+
+			<div className="p-4">
+				<Button
+					variant="ghost-destructive"
+					className="w-full justify-start px-4 font-normal"
+					onClick={() => logoutMutation.mutate()}
+					disabled={logoutMutation.isPending}
+				>
+					<LogOut aria-hidden="true" />
+					{logoutMutation.isPending ? "Saindo…" : "Sair"}
+				</Button>
+			</div>
+		</aside>
+	);
+}

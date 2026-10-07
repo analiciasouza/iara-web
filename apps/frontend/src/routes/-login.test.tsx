@@ -7,8 +7,10 @@ import {
 	ADMIN_ME,
 	errorResponse,
 	jsonResponse,
+	ME_ROUTE,
 	mockFetch,
 	requestsTo,
+	sessionResponse,
 	TEACHER_ME,
 } from "#/test/http";
 import { renderApp } from "#/test/render-app";
@@ -27,7 +29,7 @@ async function fillAndSubmit(email: string, password: string) {
 
 function mockLoginApi(tokenResponse: () => Response, me = ADMIN_ME) {
 	return mockFetch(({ route }) =>
-		route === TOKEN ? tokenResponse() : jsonResponse(200, me),
+		route === TOKEN ? tokenResponse() : sessionResponse(route, me),
 	);
 }
 
@@ -131,7 +133,7 @@ describe("rota /login", () => {
 			password: "segredo",
 		});
 		// O perfil buscado no login é reaproveitado pela guarda.
-		expect(requestsTo(fetchMock, "GET /api/v1/auth/me/")).toHaveLength(1);
+		expect(requestsTo(fetchMock, ME_ROUTE)).toHaveLength(1);
 	});
 
 	it("explica por que voltou ao login quando a guarda recusou o papel", async () => {
@@ -144,7 +146,7 @@ describe("rota /login", () => {
 
 	it("com sessão ativa, manda direto para o dashboard", async () => {
 		setTokens({ access: "a-1", refresh: "r-1" });
-		mockFetch(() => jsonResponse(200, ADMIN_ME));
+		mockFetch(({ route }) => sessionResponse(route));
 		const router = renderApp("/login");
 
 		expect(
