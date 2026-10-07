@@ -187,14 +187,15 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [ ] Rota `/login` (e-mail + senha, erro de `details` no campo); guarda de rota que manda para `/login` sem sessão e recusa usuário com `role` diferente de `ADMIN`
 - [ ] Layout autenticado com navegação entre as 4 telas e botão de sair (`POST /auth/logout/`)
 
-### Frontend Fase 2 — Dashboard (implementada, branch `feature/frontend-dashboard`, sem commit; falta `biome ci` e `build`)
+### Frontend Fase 2 — Dashboard (implementada, branch `feature/frontend-dashboard`, PR #14 em revisão)
 - [x] `src/api/reports.ts` — `useReportSummary` (`GET /reports/summary/`)
 - [x] Rota `/` com os três números (`active_teachers`, `lesson_plans_generated`, `success_rate`) em `StatCard`, estados de carregando e erro
 - [x] Tokens do design em `src/styles.css` no lugar dos tokens do *template*; tema escuro, `ThemeToggle` e `theme-init.js` removidos (decisão da usuária: entra nesta fase)
 - [x] `AdminLayout` (`Sidebar`, `Topbar`, `PageHeader`, `ContentCard`, `AppFooter`) no lugar do `AppHeader`; `/teachers` e `/wellbeing` seguem placeholder dentro do layout novo
 - [x] `lucide-react` 1.52 como única biblioteca de ícones (decisão da usuária)
 - [x] `tsc --noEmit` e `vitest run --coverage` verdes — 108 testes em 22 arquivos, 99,67% das linhas e 99,38% dos branches
-- [ ] `biome ci` e `bun run build` — não rodaram na máquina de desenvolvimento: o Device Guard da organização bloqueia `biome.exe` e o binding nativo usado pelo Vite. Rodar no CI ou em outra máquina antes de mesclar
+- [x] `biome ci` e `bun run build` verdes no CI do PR — não rodam na máquina de desenvolvimento: o Device Guard da organização bloqueia `biome.exe` e o binding nativo usado pelo Vite
+- [x] PR `feature/frontend-dashboard` → `develop` aberto — [PR #14](https://github.com/analiciasouza/iara-web/pull/14), aguardando revisão e merge
 - [ ] Conferência visual da tela contra o design — o dev server depende do mesmo binding bloqueado
 
 **Pendências de design sinalizadas na Fase 2 (não decididas sozinho):**
