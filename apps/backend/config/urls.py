@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView
@@ -13,3 +15,9 @@ urlpatterns = [
     path("api/v1/notifications/", include("notifications.urls")),
     path("api/v1/reports/", include("reports.urls")),
 ]
+
+# Em desenvolvimento o `runserver` não entrega os arquivos enviados sozinho: sem
+# esta rota, a URL de `WellbeingMedia.file` responde 404 no app e no painel. Em
+# produção quem serve a mídia é o storage, não o Django.
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
