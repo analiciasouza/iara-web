@@ -1,7 +1,17 @@
 import pytest
 from rest_framework.test import APIClient
 
-pytestmark = pytest.mark.django_db
+JSON = "application/json"
+MULTIPART = "multipart/form-data"
+
+
+@pytest.fixture
+def schema() -> dict:
+    return APIClient().get("/api/v1/schema/").data
+
+
+def component_name(content: dict, content_type: str) -> str:
+    return content[content_type]["schema"]["$ref"].rsplit("/", 1)[-1]
 
 
 def test_schema_endpoint_is_public_and_returns_openapi() -> None:
@@ -11,3 +21,100 @@ def test_schema_endpoint_is_public_and_returns_openapi() -> None:
 
     assert response.status_code == 200
     assert response["Content-Type"].startswith("application/vnd.oai.openapi")
+
+
+# O serializer de entrada difere do de saída nestes endpoints. Sem `@extend_schema`
+# o schema repete o de entrada na resposta (ou herda o do recurso pai, nas actions),
+# e o `types.gen.ts` do painel e do app sai errado.
+@pytest.mark.parametrize(
+    ("path", "method", "request_type", "request_component", "status", "response_component"),
+    [
+        ("/api/v1/teachers/", "post", JSON, "TeacherCreate", "201", "User"),
+        ("/api/v1/teachers/{id}/", "patch", JSON, "PatchedTeacherUpdate", "200", "User"),
+        ("/api/v1/institutions/", "post", JSON, "InstitutionCreate", "201", "Institution"),
+        (
+            "/api/v1/institutions/{id}/memberships/",
+            "post",
+            JSON,
+            "MembershipCreate",
+            "201",
+            "Membership",
+        ),
+        (
+            "/api/v1/wellbeing/modules/",
+            "post",
+            JSON,
+            "WellbeingModuleCreate",
+            "201",
+            "WellbeingModule",
+        ),
+        (
+            "/api/v1/wellbeing/modules/{id}/",
+            "patch",
+            JSON,
+            "PatchedWellbeingModuleUpdate",
+            "200",
+            "WellbeingModule",
+        ),
+        (
+            "/api/v1/wellbeing/modules/{id}/media/",
+            "post",
+            MULTIPART,
+            "WellbeingMediaCreate",
+            "201",
+            "WellbeingMedia",
+        ),
+    ],
+)
+def test_write_endpoint_declares_its_real_request_and_response(
+    schema: dict,
+    path: str,
+    method: str,
+    request_type: str,
+    request_component: str,
+    status: str,
+    response_component: str,
+) -> None:
+    operation = schema["paths"][path][method]
+
+    assert component_name(operation["requestBody"]["content"], request_type) == request_component
+    assert list(operation["responses"]) == [status]
+    assert component_name(operation["responses"][status]["content"], JSON) == response_component
+
+
+def test_membership_request_requires_email_and_name(schema: dict) -> None:
+    component = schema["components"]["schemas"]["MembershipCreate"]
+
+    assert sorted(component["required"]) == ["email", "name"]
+
+
+def test_institution_response_carries_the_generated_id(schema: dict) -> None:
+    component = schema["components"]["schemas"]["Institution"]
+
+    assert set(component["properties"]) == {"id", "name", "is_active", "created_at"}
+
+
+def test_media_upload_is_multipart_only_with_a_binary_file(schema: dict) -> None:
+    operation = schema["paths"]["/api/v1/wellbeing/modules/{id}/media/"]["post"]
+    component = schema["components"]["schemas"]["WellbeingMediaCreate"]
+
+    assert list(operation["requestBody"]["content"]) == [MULTIPART]
+    assert component["properties"]["file"] == {"type": "string", "format": "binary"}
+    assert set(component["properties"]) == {"kind", "file", "caption", "position"}
+    assert sorted(component["required"]) == ["file", "kind"]
+
+
+def test_media_response_exposes_the_file_as_url(schema: dict) -> None:
+    component = schema["components"]["schemas"]["WellbeingMedia"]
+
+    assert component["properties"]["file"]["format"] == "uri"
+
+
+def test_media_removal_has_no_body_and_a_uuid_media_id(schema: dict) -> None:
+    operation = schema["paths"]["/api/v1/wellbeing/modules/{id}/media/{media_id}/"]["delete"]
+    media_id = next(p for p in operation["parameters"] if p["name"] == "media_id")
+
+    assert "requestBody" not in operation
+    assert list(operation["responses"]) == ["204"]
+    assert "content" not in operation["responses"]["204"]
+    assert media_id["schema"] == {"type": "string", "format": "uuid"}

@@ -12,6 +12,9 @@ export default defineConfig({
 		// Host fictício: toda chamada HTTP dos testes é interceptada em src/test/http.ts.
 		env: { VITE_API_BASE_URL: "http://api.test" },
 		include: ["src/**/*.test.{ts,tsx}"],
+		// Os testes de rota renderizam o app inteiro; com a bateria completa em
+		// paralelo e cobertura ligada, o padrão de 5s estoura em máquina lenta.
+		testTimeout: 20000,
 		coverage: {
 			provider: "v8",
 			include: ["src/**/*.{ts,tsx}"],

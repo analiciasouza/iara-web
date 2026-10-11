@@ -14,7 +14,7 @@ O projeto já está scaffoldado. Esta é a stack em uso:
 | Estado de servidor | `@tanstack/react-query` 5. Sem Redux |
 | Tabelas | `@tanstack/react-table` **9** — a API difere da v8; não copiar exemplo da v8 |
 | Formulários | `react-hook-form` 7 + `zod` 4 + `@hookform/resolvers` |
-| Primitivos de UI | Padrão shadcn em `src/components/ui/`, sobre `@radix-ui/react-slot` e `@radix-ui/react-label`; variantes com `class-variance-authority`, classes combinadas por `cn()` (`clsx` + `tailwind-merge`, em `lib/utils.ts`) |
+| Primitivos de UI | Padrão shadcn em `src/components/ui/`, sobre `@radix-ui/react-slot`, `react-label`, `react-dialog`, `react-alert-dialog` e `react-select`; variantes com `class-variance-authority`, classes combinadas por `cn()` (`clsx` + `tailwind-merge`, em `lib/utils.ts`) |
 | Ícones | `lucide-react` 1 — única biblioteca de ícones |
 | Tokens e tema | Tokens semânticos do design em `src/styles.css`, fonte Inter; só tema claro (o design não tem tema escuro) |
 | Tipos da API | `openapi-typescript` 7 (`bun run gen:api`) |
@@ -53,7 +53,8 @@ apps/frontend/
 │   │   ├── query-client.ts        # política de retry
 │   │   ├── types.gen.ts           # GERADO do OpenAPI — não editar
 │   │   ├── reports.ts             # useReportSummary
-│   │   ├── teachers.ts            # Fase 3
+│   │   ├── teachers.ts            # listar, criar, editar/desativar
+│   │   ├── institutions.ts        # listar, criar, vincular professor
 │   │   └── wellbeing.ts           # Fase 4
 │   ├── auth/
 │   │   ├── auth-context.tsx
@@ -61,7 +62,12 @@ apps/frontend/
 │   │   ├── refresh.ts             # fila de refresh
 │   │   └── session.ts             # ensureAdminSession, endSession
 │   ├── components/
-│   │   ├── ui/                    # primitivos shadcn (button, input, label, form, skeleton)
+│   │   ├── ui/                    # primitivos shadcn (button, input, label, form, skeleton, dialog, alert-dialog, select, table)
+│   │   ├── teachers/              # diálogos da tela Professores (criar, editar, desativar, vincular)
+│   │   ├── DataTable.tsx          # tabela paginada no servidor, com os quatro estados
+│   │   ├── ConfirmDestructiveDialog.tsx
+│   │   ├── FormActions.tsx        # rodapé "Cancelar" + ação do formulário
+│   │   ├── StatusNotice.tsx       # confirmação de sucesso (role="status")
 │   │   ├── AdminLayout.tsx        # Sidebar + Topbar + conteúdo + AppFooter
 │   │   ├── Sidebar.tsx
 │   │   ├── Topbar.tsx

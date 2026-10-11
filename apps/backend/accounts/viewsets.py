@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -38,12 +39,14 @@ class TeacherViewSet(
             return TeacherUpdateSerializer
         return UserSerializer
 
+    @extend_schema(request=TeacherCreateSerializer, responses={201: UserSerializer})
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         teacher = services.create_teacher(**serializer.validated_data)
         return Response(UserSerializer(teacher).data, status=status.HTTP_201_CREATED)
 
+    @extend_schema(request=TeacherUpdateSerializer, responses={200: UserSerializer})
     def partial_update(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
@@ -63,12 +66,14 @@ class InstitutionViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
             return InstitutionCreateSerializer
         return InstitutionSerializer
 
+    @extend_schema(request=InstitutionCreateSerializer, responses={201: InstitutionSerializer})
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         institution = services.create_institution(**serializer.validated_data)
         return Response(InstitutionSerializer(institution).data, status=status.HTTP_201_CREATED)
 
+    @extend_schema(request=MembershipCreateSerializer, responses={201: MembershipSerializer})
     @action(detail=True, methods=["post"], url_path="memberships")
     def memberships(self, request, pk=None):
         institution = self.get_object()
