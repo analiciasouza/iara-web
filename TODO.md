@@ -146,16 +146,16 @@ Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia
 - [x] `ruff check` limpo; `pytest --cov` — **8 testes** novos, **100% de cobertura** em todos os módulos de `reports`; suíte inteira do repo em **213 testes passando**, sem regressão nas fases anteriores
 - [x] Commit `caf83b4`, push e [PR #9](https://github.com/analiciasouza/professores-ia-web/pull/9) (base `develop`) — mesclada
 
-## Frontend — painel administrativo (Fase 0 implementada e com push na branch `feature/frontend-setup`, aguardando PR; Fases 1–5 planejadas)
+## Frontend — painel administrativo (Fases 0, 1 e 2 e o design do painel mesclados em `develop`; Fase 3 implementada, sem PR; Fases 4–5 planejadas)
 
 Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do backend acima. Uma fase = uma branch `feature/*` a partir de `develop` = um PR. Cada fase só começa com a anterior mesclada. Toda fase termina com `biome ci`, `tsc --noEmit`, `bun run build` e `vitest run --coverage` (≥ 90% no código novo) verdes. Referência: `architecture-web-frontend.md` (§9–§12) e `architecture-web-backend-api.md` §6.1, `docs/frontend-engineering-guidelines.md`.
 
 **Pré-requisitos (antes da Fase 0)**
-- [ ] PR da branch `feature/frontend-agents` (agente e skills de frontend, com push) mesclado em `develop` — **ainda não cumprido**: por decisão da usuária, `feature/frontend-setup` partiu de `feature/frontend-agents`, não de `develop`
+- [x] PR da branch `feature/frontend-agents` (agente e skills de frontend) mesclado em `develop` — [PR #10](https://github.com/analiciasouza/iara-web/pull/10)
 - [x] `architecture-web.md` §6.1 com as rotas de mídia de bem-estar (`/wellbeing/modules/{id}/media/`), que o backend já expõe
 - [x] Backend rodando em `:8000` com um usuário admin (`python manage.py createsuperuser` já cria com `role=ADMIN`), para `gen:api` e teste manual
 
-### Frontend Fase 0 — Setup inicial (implementada, branch `feature/frontend-setup`, aguardando PR)
+### Frontend Fase 0 — Setup inicial (concluída, branch `feature/frontend-setup`, [PR #11](https://github.com/analiciasouza/iara-web/pull/11) — mesclada em `develop`)
 - [x] `bun install`; adicionados `@tanstack/react-query` 5.104, `@tanstack/react-table` 9.2 (API difere da v8), `react-hook-form` 7.89, `zod` 4.6, `@hookform/resolvers` 5.9; dev: `openapi-typescript` 7.13, `vitest` 5.0, `@vitest/coverage-v8`, `@testing-library/react` 16, `@testing-library/dom`, `@testing-library/user-event`, `@testing-library/jest-dom`, `jsdom`
 - [x] Scripts `test` e `test:watch` no `package.json`; `vitest.config.ts` separado, com `jsdom` e limite de cobertura de 90% (fora `routeTree.gen.ts` e `types.gen.ts`)
 - [x] Passo `bunx vitest run --coverage` no job `frontend` do `.github/workflows/ci.yml`, entre o typecheck e o build
@@ -167,7 +167,7 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [x] Docs atualizados: `architecture-web.md` §9, §12.1 e §14; `docs/ci-cd.md`; `docs/frontend-engineering-guidelines.md` (seção Testes e comandos)
 - [x] Commit e push de `feature/frontend-setup`
 - [x] `coverage` no `apps/frontend/.gitignore` (saída do `vitest --coverage` não entra em commit)
-- [ ] PR `feature/frontend-setup` → `develop` — enquanto `feature/frontend-agents` não for mesclada, este PR leva junto os commits dela
+- [x] PR `feature/frontend-setup` → `develop` — [PR #11](https://github.com/analiciasouza/iara-web/pull/11), mesclado
 
 **Histórico da branch:** as mensagens de dois commits de `feature/frontend-agents` foram reescritas para o padrão Conventional Commits, mas um merge posterior com a branch remota trouxe de volta os commits originais — `feature/frontend-setup` tem os dois históricos, com o mesmo conteúdo. Decisão: não reescrever de novo; os PRs de `feature/frontend-agents` e `feature/frontend-setup` devem ser mesclados com **squash and merge**, para o histórico duplicado não chegar à `develop`.
 
@@ -178,16 +178,28 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [x] `CLAUDE.md` atualizado: tabela de comandos sem "stack a adicionar" para o `vitest`; árvore do monorepo e "Estado atual" refletindo backend e `apps/ia` implementados e o frontend na Fase 0
 - [ ] `router.test.tsx` usa `vi.mock("@tanstack/react-devtools")` (o pacote quebra fora do browser); alternativa é um alias global no `vitest.config.ts`
 
-### Frontend Fase 1 — Camada de API, autenticação e Login (branch `feature/frontend-auth`)
-- [ ] `src/api/client.ts` — base por `VITE_API_BASE_URL`, Bearer, tradução do envelope de erro, suporte a `FormData`
-- [ ] Resolver o prefixo `/api/v1` duplicado: as chaves de `types.gen.ts` já incluem `/api/v1/...` e `VITE_API_BASE_URL` também termina em `/api/v1` — o `client.ts` precisa escolher um dos dois (não decidido na Fase 0)
-- [ ] `src/auth/storage.ts`, `src/auth/refresh.ts` (fila: um único refresh para vários `401`), `src/auth/auth-context.tsx`
-- [ ] `src/api/query-keys.ts` e `QueryClientProvider` no `__root.tsx`
-- [ ] Primitivos base no padrão shadcn (botão, input, label, campo de formulário)
-- [ ] Rota `/login` (e-mail + senha, erro de `details` no campo); guarda de rota que manda para `/login` sem sessão e recusa usuário com `role` diferente de `ADMIN`
-- [ ] Layout autenticado com navegação entre as 4 telas e botão de sair (`POST /auth/logout/`)
+### Frontend Fase 1 — Camada de API, autenticação e Login (concluída, branch `feature/frontend-auth`, [PR #12](https://github.com/analiciasouza/iara-web/pull/12) — mesclada em `develop`)
+- [x] `src/api/client.ts` — único ponto de HTTP, tipado por `types.gen.ts`, Bearer, `FormData` sem forçar `Content-Type`, envelope de erro traduzido para `ApiError` (`src/api/errors.ts`)
+- [x] Prefixo `/api/v1` duplicado resolvido — decisão da usuária: `VITE_API_BASE_URL` é só o host e o `client.ts` usa os caminhos completos de `types.gen.ts`; `.env` local antigo terminado em `/api/v1` precisa ser trocado
+- [x] `src/auth/storage.ts` (`localStorage`, logout sincronizado entre abas), `src/auth/refresh.ts` (fila: um único refresh para vários `401`), `src/auth/session.ts`, `src/auth/auth-context.tsx`
+- [x] `src/api/auth.ts`, `src/api/query-keys.ts`, `src/api/query-client.ts` e `QueryClientProvider` no `__root.tsx`
+- [x] Primitivos base no padrão shadcn (`button`, `input`, `label`, `form`) e `src/lib/form-errors.ts`
+- [x] Rota `/login` (e-mail + senha, erro de `details` no campo); guarda `_authenticated.tsx` manda para `/login` sem sessão e recusa usuário com `role` diferente de `ADMIN`
+- [x] Layout autenticado com navegação entre as telas e botão de sair (`POST /auth/logout/`); rotas placeholder `/teachers` e `/wellbeing` (decisão da usuária) até as Fases 3–4
+- [x] `biome ci`, `tsc --noEmit`, `bun run build` e `vitest run --coverage` verdes no PR #12 — 87 testes, 99,68% das linhas e 99,41% dos branches
+- [x] `architecture-web.md` dividido em 7 arquivos `architecture-web-*.md` (commit `68d1592`) — **regrediu depois**, ver [Pendências de documentação](#pendências-de-documentação)
+- [x] PR `feature/frontend-auth` → `develop` — [PR #12](https://github.com/analiciasouza/iara-web/pull/12), mesclado
 
-### Frontend Fase 2 — Dashboard (implementada, branch `feature/frontend-dashboard`, PR #14 em revisão)
+**Decisões de comportamento:** query não repete em 4xx e tenta até 2 vezes em rede/5xx; mutation nunca repete; refresh que falha por rede/5xx não encerra a sessão, só recusa 4xx encerra (`architecture-web-frontend.md` §12.3–§12.4).
+
+### Frontend — Design do painel (concluída, branch `feature/frontend-design-skills`, [PR #13](https://github.com/analiciasouza/iara-web/pull/13) — mesclada em `develop`)
+- [x] `docs/frontend-design-guidelines.md` e as skills de interface do agente `frontend` (`figma-to-code`, `design-tokens`, `ui-states`, `ui-accessibility`)
+- [x] Skill `iara-ui` (`.claude/skills/iara-ui/`) — tokens, layout, componentes e as 4 telas, conferidos contra `types.gen.ts`
+- [x] Docs alinhados a "quatro telas": `prd.md` §5, `architecture-web.md` §9.1/§11 e `CLAUDE.md`
+
+**Decisões:** o nome do produto no painel é IARA; criar/editar professor em diálogo na própria `/teachers`, sem tela de perfil; categoria do módulo de bem-estar em select; sem tema escuro; rodapé com a marca CESMAC/CITEC. Pendências de design completas em `.claude/skills/iara-ui/references/screens.md`.
+
+### Frontend Fase 2 — Dashboard (concluída, branch `feature/frontend-dashboard`, [PR #14](https://github.com/analiciasouza/iara-web/pull/14) — mesclada em `develop`)
 - [x] `src/api/reports.ts` — `useReportSummary` (`GET /reports/summary/`)
 - [x] Rota `/` com os três números (`active_teachers`, `lesson_plans_generated`, `success_rate`) em `StatCard`, estados de carregando e erro
 - [x] Tokens do design em `src/styles.css` no lugar dos tokens do *template*; tema escuro, `ThemeToggle` e `theme-init.js` removidos (decisão da usuária: entra nesta fase)
@@ -195,7 +207,7 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [x] `lucide-react` 1.52 como única biblioteca de ícones (decisão da usuária)
 - [x] `tsc --noEmit` e `vitest run --coverage` verdes — 108 testes em 22 arquivos, 99,67% das linhas e 99,38% dos branches
 - [x] `biome ci` e `bun run build` verdes no CI do PR — não rodam na máquina de desenvolvimento: o Device Guard da organização bloqueia `biome.exe` e o binding nativo usado pelo Vite
-- [x] PR `feature/frontend-dashboard` → `develop` aberto — [PR #14](https://github.com/analiciasouza/iara-web/pull/14), aguardando revisão e merge
+- [x] PR `feature/frontend-dashboard` → `develop` — [PR #14](https://github.com/analiciasouza/iara-web/pull/14), mesclado
 - [ ] Conferência visual da tela contra o design — o dev server depende do mesmo binding bloqueado
 
 **Pendências de design sinalizadas na Fase 2 (não decididas sozinho):**
@@ -206,11 +218,26 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [ ] Rótulos, descrições e ícones dos três números — não desenhados; "Planos de aula gerados" conta todos os planos solicitados, inclusive pendentes e com falha
 - [ ] Login ainda sem o `AuthLayout` do design (ilustração e campos lavanda)
 
-### Frontend Fase 3 — Professores (branch `feature/frontend-teachers`)
-- [ ] `src/api/teachers.ts` e `src/api/institutions.ts` — listar, criar, editar/desativar, vincular por e-mail
-- [ ] Primitivos de dialog, select e tabela
-- [ ] Rota `/teachers` — tabela paginada no servidor, formulário de criar/editar, ação de desativar, vínculo a instituição
-- [ ] Decisão a sinalizar, não decidir sozinho: onde fica o cadastro de instituição (`POST /institutions/`) — o painel não tem tela própria para isso
+### Frontend Fase 3 — Professores (implementada, branch `feature/frontend-teachers`, sem commit nem PR)
+- [x] `src/api/teachers.ts` e `src/api/institutions.ts` — listar, criar, editar/desativar, vincular por e-mail; chaves `teacherList(params)` e `institutions` em `queryKeys`
+- [x] Primitivos `dialog`, `alert-dialog`, `select` e `table` em `src/components/ui/`, sobre `@radix-ui/react-dialog` 1.2, `@radix-ui/react-alert-dialog` 1.1 e `@radix-ui/react-select` 2.3; `DataTable` (`@tanstack/react-table` 9, paginação no servidor), `ConfirmDestructiveDialog`, `FormActions`, `StatusNotice`
+- [x] Rota `/teachers` — tabela paginada no servidor (página na URL, `?page=`), criar e editar em diálogo, desativar com confirmação, reativar pela edição, vínculo a instituição como ação de linha
+- [x] Cadastro de instituição (`POST /institutions/`) dentro do diálogo de vínculo, como opção "Cadastrar nova instituição" (decisão da usuária)
+- [x] `tsc --noEmit` e `vitest run --coverage` verdes — 183 testes em 32 arquivos, 99,79% das linhas e 99,22% dos branches; nenhum arquivo novo abaixo de 90%
+- [ ] `biome ci` e `bun run build` — só no CI do PR (Device Guard); o código foi formatado com `prettier --use-tabs` como aproximação e o lint do Biome não foi rodado
+- [ ] Conferência visual contra o design — a tela foi feita pela transcrição da skill `iara-ui`, sem abrir o frame (`docs/design/iara-design.pdf` não está no repositório)
+- [x] `architecture-web-frontend.md` §9 e §10 com as dependências Radix e os arquivos novos
+- [ ] Commit, push e PR `feature/frontend-teachers` → `develop`
+
+**Schema OpenAPI corrigido nesta branch** (ver [Pendências do backend](#pendências-do-backend)): `types.gen.ts` regenerado e `src/api/institutions.ts` sem contorno — o corpo do vínculo e o `id` da instituição criada vêm tipados do schema.
+
+**Pendências sinalizadas na Fase 3 (não decididas sozinho):**
+- [ ] `POST /teachers/` é idempotente por e-mail: e-mail já cadastrado devolve 201 com a conta antiga e a tela mostra "cadastrado" — decisão de backend/produto
+- [ ] Rótulo "Salvar alterações" também no diálogo de cadastro, como em `screens.md` — confirmar
+- [ ] Não desenhados, feitos no padrão do projeto: paginação ("Página X de Y", 20 por página), faixa de confirmação de sucesso acima da tabela, ícone da ação de vínculo, token `overlay` do diálogo
+- [ ] Select de instituições limitado a 100 (teto de `page_size`, sem busca) e sem distinguir instituição inativa
+- [ ] `?page=` além do total cai no estado de erro (404 do backend), não volta sozinha à página 1
+- [ ] `testTimeout` de 20 s e `asyncUtilTimeout` de 10 s: a bateria passou a estourar o limite padrão de forma intermitente nesta máquina; alternativa é limitar workers
 
 ### Frontend Fase 4 — Bem-estar (branch `feature/frontend-wellbeing`)
 - [ ] `src/api/wellbeing.ts` — categorias, módulos (CRUD) e mídia (upload `multipart` e remoção)
@@ -219,12 +246,19 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 ### Frontend Fase 5 — Fechamento (branch `chore/frontend-wrap-up`)
 - [ ] Teste manual ponta a ponta contra o backend local (login, refresh expirado, as 4 telas)
 - [ ] Revisão de acessibilidade (foco, teclado, rótulos) e de textos em pt-BR
-- [ ] `apps/frontend/README.md` em pt-BR com o fluxo de dev; atualizar este TODO
+- [ ] `apps/frontend/README.md` em pt-BR com o fluxo de dev (hoje ainda é o README em inglês do *template* TanStack Start); atualizar este TODO
+
+## Pendências de documentação
+
+- [ ] `docs/architecture/architecture-web.md` voltou a ser o documento inteiro (1224 linhas, acima do limite de 300) no merge `85bc98e` e convive com os 7 arquivos `architecture-web-*.md` — conteúdo duplicado. Restaurar o índice do commit `68d1592`, levando para os arquivos divididos o que o PR #13 mudou no documento único (§9.1, §10, §11)
+- [ ] Nome da rota de layout: o código usa `_authenticated.tsx`; `architecture-web.md` §10 e a skill `iara-ui` (`references/layout.md`) dizem `_admin.tsx` — escolher um e corrigir o outro
+- [ ] Branch remota `docs/todo-frontend-status` (2 commits, sem PR, 8 commits atrás de `develop`) — a reconstrução do TODO que ela trazia foi incorporada aqui; resta nela a troca das referências `professores-ia-web` → `iara-web` (`CLAUDE.md`, `README.md`, `base.py`, docs de arquitetura). Decidir se vira PR ou é apagada
 
 ## Pendências do backend
 
 Itens de `apps/backend` e `apps/ia` que ficaram abertos nas fases 1–6 ou foram encontrados depois. Nenhum bloqueia o painel.
 
+- [x] Arquivos de mídia enviados servidos em desenvolvimento (`config/settings/dev.py`, `config/urls.py`) e `apps/backend/requirements.txt` apontando para a base — [PR #15](https://github.com/analiciasouza/iara-web/pull/15), mesclado
 - [ ] OpenAPI de `GET /schedule/lessons/` não declara os parâmetros `starts_after`/`starts_before`, embora `architecture-web.md` §6.2 os trate como obrigatórios — o `types.gen.ts` sai sem eles e o app mobile perde a tipagem desses filtros (encontrado na Frontend Fase 1)
 - [ ] Revisar o texto do prompt `v1` em `apps/ia/src/ia/prompts.py` ao testar com o provedor real — não está especificado em nenhum documento de arquitetura (Fase 2)
 - [ ] Confirmar com orientador/banca os três números de `/reports/summary/` — implementados conforme `architecture-web.md` §4.7, mas `docs/prd.md` §9 ainda os trata como pendentes (Fase 6)
@@ -236,5 +270,8 @@ Itens de `apps/backend` e `apps/ia` que ficaram abertos nas fases 1–6 ou foram
 - [ ] Provedor de LLM final — Qwen ou OpenAI (bake-off na semana 10) — impacta o prompt/pricing definitivos de `apps/ia`
 - [ ] Quais três números exatos do relatório (`reports` já implementado — ver [Pendências do backend](#pendências-do-backend))
 - [ ] Infraestrutura de produção
-- [ ] Schema OpenAPI descreve errado o corpo de `POST /institutions/{id}/memberships/` e `POST /wellbeing/modules/{id}/media/` (herda o serializer do recurso pai) — corrigir no backend e regenerar `types.gen.ts` antes das Fases 3 e 4 do frontend
+- [x] Schema OpenAPI corrigido com `@extend_schema` (só documentação, sem mudar o runtime), na branch `feature/frontend-teachers`: corpo e resposta de `POST /institutions/{id}/memberships/` e de `POST /wellbeing/modules/{id}/media/`, e a resposta de `POST`/`PATCH` de `/teachers/`, `/institutions/` e `/wellbeing/modules/`, que declaravam o serializer de entrada; 12 testes novos em `core/tests/test_schema.py`; `types.gen.ts` regenerado
+- [x] `ruff check` limpo e `pytest --cov` completo depois dessa correção — 225 testes passando, 96% de cobertura total, 100% em `accounts`/`wellbeing` alterados
+- [ ] Mesmo defeito de schema (resposta declarada como o serializer de entrada) em `/lesson-plans/`, `/lesson-plans/{id}/retry/`, `/notifications/devices/`, `/schedule/activities/` e `/schedule/lessons/` — afeta a tipagem do app mobile; visto só no schema gerado
+- [ ] Possível 500 em `DELETE /wellbeing/modules/{id}/media/{media_id}/` com `media_id` que não é UUID (`ValidationError` não capturada em `services.remove_media`) — não reproduzido por HTTP; conferir antes da Fase 4
 - [ ] `prd.md` §4.4 fala em cadastrar professor com senha, mas `POST /teachers/` só aceita `name` e `email` — a usuária vai ajustar
