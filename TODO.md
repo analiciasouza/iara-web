@@ -146,7 +146,7 @@ Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia
 - [x] `ruff check` limpo; `pytest --cov` — **8 testes** novos, **100% de cobertura** em todos os módulos de `reports`; suíte inteira do repo em **213 testes passando**, sem regressão nas fases anteriores
 - [x] Commit `caf83b4`, push e [PR #9](https://github.com/analiciasouza/professores-ia-web/pull/9) (base `develop`) — mesclada
 
-## Frontend — painel administrativo (Fases 0, 1 e 2 e o design do painel mesclados em `develop`; Fase 3 implementada, sem PR; Fases 4–5 planejadas)
+## Frontend — painel administrativo (Fases 0, 1 e 2 e o design do painel mesclados em `develop`; Fase 3 no PR #16; Fases 4–5 planejadas)
 
 Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do backend acima. Uma fase = uma branch `feature/*` a partir de `develop` = um PR. Cada fase só começa com a anterior mesclada. Toda fase termina com `biome ci`, `tsc --noEmit`, `bun run build` e `vitest run --coverage` (≥ 90% no código novo) verdes. Referência: `architecture-web-frontend.md` (§9–§12) e `architecture-web-backend-api.md` §6.1, `docs/frontend-engineering-guidelines.md`.
 
@@ -218,7 +218,7 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [ ] Rótulos, descrições e ícones dos três números — não desenhados; "Planos de aula gerados" conta todos os planos solicitados, inclusive pendentes e com falha
 - [ ] Login ainda sem o `AuthLayout` do design (ilustração e campos lavanda)
 
-### Frontend Fase 3 — Professores (implementada, branch `feature/frontend-teachers`, sem commit nem PR)
+### Frontend Fase 3 — Professores (implementada, branch `feature/frontend-teachers`, [PR #16](https://github.com/analiciasouza/iara-web/pull/16) em revisão)
 - [x] `src/api/teachers.ts` e `src/api/institutions.ts` — listar, criar, editar/desativar, vincular por e-mail; chaves `teacherList(params)` e `institutions` em `queryKeys`
 - [x] Primitivos `dialog`, `alert-dialog`, `select` e `table` em `src/components/ui/`, sobre `@radix-ui/react-dialog` 1.2, `@radix-ui/react-alert-dialog` 1.1 e `@radix-ui/react-select` 2.3; `DataTable` (`@tanstack/react-table` 9, paginação no servidor), `ConfirmDestructiveDialog`, `FormActions`, `StatusNotice`
 - [x] Rota `/teachers` — tabela paginada no servidor (página na URL, `?page=`), criar e editar em diálogo, desativar com confirmação, reativar pela edição, vínculo a instituição como ação de linha
@@ -227,7 +227,7 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [ ] `biome ci` e `bun run build` — só no CI do PR (Device Guard); o código foi formatado com `prettier --use-tabs` como aproximação e o lint do Biome não foi rodado
 - [ ] Conferência visual contra o design — a tela foi feita pela transcrição da skill `iara-ui`, sem abrir o frame (`docs/design/iara-design.pdf` não está no repositório)
 - [x] `architecture-web-frontend.md` §9 e §10 com as dependências Radix e os arquivos novos
-- [ ] Commit, push e PR `feature/frontend-teachers` → `develop`
+- [x] PR `feature/frontend-teachers` → `develop` aberto — [PR #16](https://github.com/analiciasouza/iara-web/pull/16), aguardando revisão e merge
 
 **Schema OpenAPI corrigido nesta branch** (ver [Pendências do backend](#pendências-do-backend)): `types.gen.ts` regenerado e `src/api/institutions.ts` sem contorno — o corpo do vínculo e o `id` da instituição criada vêm tipados do schema.
 
