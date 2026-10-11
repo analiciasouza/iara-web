@@ -224,7 +224,7 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [x] Rota `/teachers` — tabela paginada no servidor (página na URL, `?page=`), criar e editar em diálogo, desativar com confirmação, reativar pela edição, vínculo a instituição como ação de linha
 - [x] Cadastro de instituição (`POST /institutions/`) dentro do diálogo de vínculo, como opção "Cadastrar nova instituição" (decisão da usuária)
 - [x] `tsc --noEmit` e `vitest run --coverage` verdes — 183 testes em 32 arquivos, 99,79% das linhas e 99,22% dos branches; nenhum arquivo novo abaixo de 90%
-- [ ] `biome ci` e `bun run build` — só no CI do PR (Device Guard); o código foi formatado com `prettier --use-tabs` como aproximação e o lint do Biome não foi rodado
+- [x] `biome ci` e `bun run build` verdes no CI do PR #16 — não rodam na máquina de desenvolvimento (Device Guard); o primeiro CI falhou em três apontamentos de formatação do Biome, corrigidos no commit `style(frontend)` seguinte
 - [ ] Conferência visual contra o design — a tela foi feita pela transcrição da skill `iara-ui`, sem abrir o frame (`docs/design/iara-design.pdf` não está no repositório)
 - [x] `architecture-web-frontend.md` §9 e §10 com as dependências Radix e os arquivos novos
 - [x] PR `feature/frontend-teachers` → `develop` aberto — [PR #16](https://github.com/analiciasouza/iara-web/pull/16), aguardando revisão e merge
