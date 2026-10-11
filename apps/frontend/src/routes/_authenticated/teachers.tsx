@@ -33,7 +33,9 @@ const PAGE_SIZE = 20;
 type TeacherAction = "edit" | "deactivate" | "link";
 
 type OpenDialog =
-	{ type: "create" } | { type: TeacherAction; teacher: Teacher } | null;
+	| { type: "create" }
+	| { type: TeacherAction; teacher: Teacher }
+	| null;
 
 const columnHelper = createDataTableColumnHelper<Teacher>();
 

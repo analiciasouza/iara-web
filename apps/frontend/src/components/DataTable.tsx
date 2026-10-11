@@ -4,8 +4,8 @@ import {
 	type PaginationState,
 	type RowData,
 	rowPaginationFeature,
-	tableFeatures,
 	type TableOptions,
+	tableFeatures,
 	useTable,
 } from "@tanstack/react-table";
 import { type ReactNode, useId } from "react";

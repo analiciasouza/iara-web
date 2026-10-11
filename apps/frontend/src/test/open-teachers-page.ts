@@ -4,8 +4,8 @@ import {
 	ADMIN_ME,
 	jsonResponse,
 	ME_ROUTE,
-	mockFetch,
 	type MockRequest,
+	mockFetch,
 } from "./http";
 import { renderApp } from "./render-app";
 
