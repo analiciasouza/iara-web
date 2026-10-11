@@ -665,6 +665,21 @@ export interface components {
             readonly is_active: boolean;
             readonly memberships: components["schemas"]["MembershipSummary"][];
         };
+        Membership: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly user: components["schemas"]["User"];
+            /** Format: uuid */
+            readonly institution: string;
+            readonly is_active: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        MembershipCreate: {
+            /** Format: email */
+            email: string;
+            name: string;
+        };
         MembershipSummary: {
             /** Format: uuid */
             readonly id: string;
@@ -846,10 +861,6 @@ export interface components {
             email: string;
             name: string;
         };
-        TeacherUpdate: {
-            name?: string;
-            is_active?: boolean;
-        };
         TokenObtainPair: {
             email: string;
             password: string;
@@ -895,6 +906,15 @@ export interface components {
             /** Format: date-time */
             readonly updated_at: string;
         };
+        WellbeingMediaCreate: {
+            kind: components["schemas"]["KindEnum"];
+            /** Format: binary */
+            file: string;
+            /** @default  */
+            caption: string;
+            /** @default 0 */
+            position: number;
+        };
         WellbeingModule: {
             /** Format: uuid */
             readonly id: string;
@@ -923,15 +943,6 @@ export interface components {
             is_published: boolean;
             /** @default 0 */
             position: number;
-        };
-        WellbeingModuleUpdate: {
-            /** Format: uuid */
-            category?: string;
-            title?: string;
-            summary?: string;
-            body?: string;
-            is_published?: boolean;
-            position?: number;
         };
     };
     responses: never;
@@ -1098,7 +1109,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InstitutionCreate"];
+                    "application/json": components["schemas"]["Institution"];
                 };
             };
         };
@@ -1113,20 +1124,20 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
-                "application/json": components["schemas"]["Institution"];
-                "application/x-www-form-urlencoded": components["schemas"]["Institution"];
-                "multipart/form-data": components["schemas"]["Institution"];
+                "application/json": components["schemas"]["MembershipCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["MembershipCreate"];
+                "multipart/form-data": components["schemas"]["MembershipCreate"];
             };
         };
         responses: {
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Institution"];
+                    "application/json": components["schemas"]["Membership"];
                 };
             };
         };
@@ -1590,7 +1601,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TeacherCreate"];
+                    "application/json": components["schemas"]["User"];
                 };
             };
         };
@@ -1640,7 +1651,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TeacherUpdate"];
+                    "application/json": components["schemas"]["User"];
                 };
             };
         };
@@ -1735,7 +1746,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WellbeingModuleCreate"];
+                    "application/json": components["schemas"]["WellbeingModule"];
                 };
             };
         };
@@ -1803,7 +1814,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WellbeingModuleUpdate"];
+                    "application/json": components["schemas"]["WellbeingModule"];
                 };
             };
         };
@@ -1817,20 +1828,18 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
-                "application/json": components["schemas"]["WellbeingModule"];
-                "application/x-www-form-urlencoded": components["schemas"]["WellbeingModule"];
-                "multipart/form-data": components["schemas"]["WellbeingModule"];
+                "multipart/form-data": components["schemas"]["WellbeingMediaCreate"];
             };
         };
         responses: {
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WellbeingModule"];
+                    "application/json": components["schemas"]["WellbeingMedia"];
                 };
             };
         };

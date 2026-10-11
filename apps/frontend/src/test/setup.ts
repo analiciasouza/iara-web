@@ -1,6 +1,21 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
+
+// A primeira renderização do app num arquivo de teste inclui carregar os
+// módulos: o 1s padrão dos `findBy*` não basta com a bateria em paralelo.
+configure({ asyncUtilTimeout: 10000 });
+
+// O Select do Radix usa APIs de ponteiro, rolagem e medida que o jsdom não implementa.
+Element.prototype.hasPointerCapture = () => false;
+Element.prototype.setPointerCapture = () => {};
+Element.prototype.releasePointerCapture = () => {};
+Element.prototype.scrollIntoView = () => {};
+globalThis.ResizeObserver = class {
+	observe() {}
+	unobserve() {}
+	disconnect() {}
+};
 
 beforeEach(() => {
 	// scrollRestoration do router chama scrollTo, que o jsdom não implementa.

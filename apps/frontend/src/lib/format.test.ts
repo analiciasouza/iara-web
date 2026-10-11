@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatInteger, formatPercentage } from "./format";
+import { formatDate, formatInteger, formatPercentage } from "./format";
+
+describe("formatDate", () => {
+	it("formata a data ISO da API como dia/mês/ano", () => {
+		// Meio-dia UTC: o dia é o mesmo em qualquer fuso em que o teste rodar.
+		expect(formatDate("2026-03-05T12:00:00Z")).toBe("05/03/2026");
+	});
+});
 
 describe("formatInteger", () => {
 	it.each([

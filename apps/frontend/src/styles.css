@@ -29,6 +29,8 @@
 	--destructive: #dc2626; /* a confirmar no Figma */
 	--destructive-foreground: #ffffff; /* a confirmar no Figma */
 	--auth-illustration: #c9e9ea; /* a confirmar no Figma */
+	/* Provisório: o design só diz "cinza-escuro translúcido"; opacidade e desfoque ficam no Dialog. */
+	--overlay: var(--foreground);
 }
 
 @theme {
@@ -54,6 +56,7 @@
 	--color-destructive: var(--destructive);
 	--color-destructive-foreground: var(--destructive-foreground);
 	--color-auth-illustration: var(--auth-illustration);
+	--color-overlay: var(--overlay);
 }
 
 @layer base {
