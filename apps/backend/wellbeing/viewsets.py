@@ -1,3 +1,5 @@
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
@@ -67,12 +69,18 @@ class WellbeingModuleViewSet(
             return WellbeingModuleUpdateSerializer
         return WellbeingModuleSerializer
 
+    @extend_schema(
+        request=WellbeingModuleCreateSerializer, responses={201: WellbeingModuleSerializer}
+    )
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         module = services.create_module(**serializer.validated_data)
         return Response(WellbeingModuleSerializer(module).data, status=status.HTTP_201_CREATED)
 
+    @extend_schema(
+        request=WellbeingModuleUpdateSerializer, responses={200: WellbeingModuleSerializer}
+    )
     def partial_update(self, request, *args, **kwargs):
         instance = self.get_object()
         serializer = self.get_serializer(instance, data=request.data, partial=True)
@@ -80,6 +88,11 @@ class WellbeingModuleViewSet(
         module = services.update_module(module=instance, **serializer.validated_data)
         return Response(WellbeingModuleSerializer(module).data)
 
+    @extend_schema(
+        # Só `multipart`: o campo `file` não trafega em JSON.
+        request={"multipart/form-data": WellbeingMediaCreateSerializer},
+        responses={201: WellbeingMediaSerializer},
+    )
     @action(detail=True, methods=["post"], url_path="media")
     def add_media(self, request, pk=None):
         module = self.get_object()
@@ -88,6 +101,11 @@ class WellbeingModuleViewSet(
         media = services.add_media(module=module, **serializer.validated_data)
         return Response(WellbeingMediaSerializer(media).data, status=status.HTTP_201_CREATED)
 
+    @extend_schema(
+        parameters=[OpenApiParameter("media_id", OpenApiTypes.UUID, OpenApiParameter.PATH)],
+        request=None,
+        responses={204: None},
+    )
     @action(detail=True, methods=["delete"], url_path=r"media/(?P<media_id>[^/.]+)")
     def remove_media(self, request, pk=None, media_id=None):
         module = self.get_object()
