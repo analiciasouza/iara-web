@@ -65,10 +65,7 @@ function FormItem({ className, ...props }: ComponentProps<"div">) {
 	);
 }
 
-function FormLabel({
-	className,
-	...props
-}: ComponentProps<typeof Label>) {
+function FormLabel({ className, ...props }: ComponentProps<typeof Label>) {
 	const { error, formItemId } = useFormField();
 	return (
 		<Label

@@ -376,7 +376,9 @@ function CategoryOption({ category }: { category: WellbeingCategory }) {
 	return (
 		<div className="flex items-center gap-2">
 			<RadioGroupItem id={optionId} value={category.id} />
-			<Label htmlFor={optionId} variant="option">{category.name}</Label>
+			<Label htmlFor={optionId} variant="option">
+				{category.name}
+			</Label>
 		</div>
 	);
 }
