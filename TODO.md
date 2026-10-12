@@ -252,7 +252,7 @@ A primeira versão saiu da transcrição da skill `iara-ui`; depois a usuária f
 - [x] Variantes novas: `select` (`field`, `filled-secondary`, `filled-primary`), `Label` (`field`, `option`), `Button` (`wide`, `icon-lg`), `FormActions` (`variant="page"`, além do `formId`); `getApiErrorSummary` em `lib/form-errors.ts`; `cn()` com `extendTailwindMerge` para as escalas novas
 - [x] `tsc --noEmit` e `vitest run --coverage` verdes — 277 testes em 38 arquivos, 99,85% das linhas e 99,46% dos branches; arquivos novos e alterados em 100%, exceto `LinkInstitutionDialog.tsx` (96% de branches, lacuna anterior)
 - [x] `biome ci` e `bun run build` da primeira versão verdes no CI do PR #17
-- [ ] `biome ci` e `bun run build` do ajuste ao Figma — dependem do próximo CI do PR (não rodam localmente, Device Guard)
+- [x] `biome ci` e `bun run build` do ajuste ao Figma verdes no CI do PR #17 (não rodam localmente, Device Guard); o primeiro CI falhou em três apontamentos de formatação do Biome, corrigidos no commit `style(frontend)` seguinte
 - [ ] Conferência da tela rodando no navegador contra os frames — a comparação foi feita pelo código e pelas imagens exportadas do Figma
 - [x] `architecture-web-frontend.md` §9–§11 e a skill `iara-ui` (`tokens.md`, `components.md`, `screens.md`) atualizados; PR `feature/frontend-wellbeing` → `develop` aberto, aguardando revisão e merge
 
