@@ -146,7 +146,7 @@ Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia
 - [x] `ruff check` limpo; `pytest --cov` — **8 testes** novos, **100% de cobertura** em todos os módulos de `reports`; suíte inteira do repo em **213 testes passando**, sem regressão nas fases anteriores
 - [x] Commit `caf83b4`, push e [PR #9](https://github.com/analiciasouza/professores-ia-web/pull/9) (base `develop`) — mesclada
 
-## Frontend — painel administrativo (Fases 0, 1 e 2 e o design do painel mesclados em `develop`; Fase 3 no PR #16; Fases 4–5 planejadas)
+## Frontend — painel administrativo (Fases 0–3 e o design do painel mesclados em `develop`; Fase 4 implementada na branch, sem PR; Fase 5 planejada)
 
 Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do backend acima. Uma fase = uma branch `feature/*` a partir de `develop` = um PR. Cada fase só começa com a anterior mesclada. Toda fase termina com `biome ci`, `tsc --noEmit`, `bun run build` e `vitest run --coverage` (≥ 90% no código novo) verdes. Referência: `architecture-web-frontend.md` (§9–§12) e `architecture-web-backend-api.md` §6.1, `docs/frontend-engineering-guidelines.md`.
 
@@ -218,7 +218,7 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [ ] Rótulos, descrições e ícones dos três números — não desenhados; "Planos de aula gerados" conta todos os planos solicitados, inclusive pendentes e com falha
 - [ ] Login ainda sem o `AuthLayout` do design (ilustração e campos lavanda)
 
-### Frontend Fase 3 — Professores (implementada, branch `feature/frontend-teachers`, [PR #16](https://github.com/analiciasouza/iara-web/pull/16) em revisão)
+### Frontend Fase 3 — Professores (concluída, branch `feature/frontend-teachers`, [PR #16](https://github.com/analiciasouza/iara-web/pull/16) — mesclada em `develop`)
 - [x] `src/api/teachers.ts` e `src/api/institutions.ts` — listar, criar, editar/desativar, vincular por e-mail; chaves `teacherList(params)` e `institutions` em `queryKeys`
 - [x] Primitivos `dialog`, `alert-dialog`, `select` e `table` em `src/components/ui/`, sobre `@radix-ui/react-dialog` 1.2, `@radix-ui/react-alert-dialog` 1.1 e `@radix-ui/react-select` 2.3; `DataTable` (`@tanstack/react-table` 9, paginação no servidor), `ConfirmDestructiveDialog`, `FormActions`, `StatusNotice`
 - [x] Rota `/teachers` — tabela paginada no servidor (página na URL, `?page=`), criar e editar em diálogo, desativar com confirmação, reativar pela edição, vínculo a instituição como ação de linha
@@ -227,7 +227,7 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [x] `biome ci` e `bun run build` verdes no CI do PR #16 — não rodam na máquina de desenvolvimento (Device Guard); o primeiro CI falhou em três apontamentos de formatação do Biome, corrigidos no commit `style(frontend)` seguinte
 - [ ] Conferência visual contra o design — a tela foi feita pela transcrição da skill `iara-ui`, sem abrir o frame (`docs/design/iara-design.pdf` não está no repositório)
 - [x] `architecture-web-frontend.md` §9 e §10 com as dependências Radix e os arquivos novos
-- [x] PR `feature/frontend-teachers` → `develop` aberto — [PR #16](https://github.com/analiciasouza/iara-web/pull/16), aguardando revisão e merge
+- [x] PR `feature/frontend-teachers` → `develop` — [PR #16](https://github.com/analiciasouza/iara-web/pull/16), mesclado (merge `4077b62`)
 
 **Schema OpenAPI corrigido nesta branch** (ver [Pendências do backend](#pendências-do-backend)): `types.gen.ts` regenerado e `src/api/institutions.ts` sem contorno — o corpo do vínculo e o `id` da instituição criada vêm tipados do schema.
 
@@ -239,9 +239,24 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [ ] `?page=` além do total cai no estado de erro (404 do backend), não volta sozinha à página 1
 - [ ] `testTimeout` de 20 s e `asyncUtilTimeout` de 10 s: a bateria passou a estourar o limite padrão de forma intermitente nesta máquina; alternativa é limitar workers
 
-### Frontend Fase 4 — Bem-estar (branch `feature/frontend-wellbeing`)
-- [ ] `src/api/wellbeing.ts` — categorias, módulos (CRUD) e mídia (upload `multipart` e remoção)
-- [ ] Rota `/wellbeing` — tabela paginada, formulário de módulo (categoria, título, resumo, corpo em markdown como texto puro, publicado, posição), upload e remoção de mídia
+### Frontend Fase 4 — Bem-estar (implementada, branch `feature/frontend-wellbeing`, ainda sem commit e sem PR)
+- [x] `src/api/wellbeing.ts` — hooks de categorias, lista paginada e detalhe de módulo (`GET /wellbeing/modules/{id}/`), criar, editar, excluir, enviar mídia (`multipart`: `kind`, `file`, `caption` opcional; sem `position`) e remover mídia; chaves `wellbeingCategories`, `wellbeingModuleList(params)` e `wellbeingModuleDetail(id)` em `queryKeys`, as duas últimas derivadas de `wellbeingModules`. `client.ts` não mudou — já aceitava `FormData`
+- [x] Rota `/wellbeing` no lugar do placeholder — tabela paginada no servidor (`?page=`), colunas Título / Categoria / Publicação / Ações; criar e editar em diálogo (`title`, `summary`, `body` em markdown como texto puro, `category`, `is_published`, `position`); excluir com `ConfirmDestructiveDialog`
+- [x] `FileUpload`, primitivo `textarea` em `src/components/ui/` e `src/components/wellbeing/` (`ModuleDialog`, `ModuleMediaSection`, `DeleteModuleDialog`, `module-labels.ts`); `FormActions` ganhou a prop opcional `formId` (rodapé fora do `<form>`). Nenhuma dependência nova
+- [x] `tsc --noEmit` e `vitest run --coverage` verdes — 256 testes em 36 arquivos, 99,85% das linhas e 99,44% dos branches; todos os arquivos novos ou alterados em 100%
+- [x] `architecture-web-frontend.md` §10 e §12.4 com os arquivos e as chaves novas; "Estado atual" do `CLAUDE.md`
+- [ ] `biome ci` e `bun run build` — não rodaram na máquina de desenvolvimento (Device Guard); ficam para o CI do PR
+- [ ] Conferência visual contra o design — tela feita pela transcrição da skill `iara-ui` (`docs/design/iara-design.pdf` não está no repositório)
+- [ ] Commit e PR `feature/frontend-wellbeing` → `develop`
+
+**Pendências sinalizadas na Fase 4 (não decididas sozinho):**
+- [ ] Campos do formulário no estilo "contorno" com rótulo visível (primitivos existentes), não o campo lavanda de `screens.md` — depende da decisão aberta sobre o rótulo do campo lavanda
+- [ ] `kind` e `caption` do upload não desenhados: select "Tipo" (Imagem/PDF/Vídeo) explícito e "Legenda (opcional)"; envio em dois passos (escolher arquivo, depois "Enviar anexo")
+- [ ] Depois de cadastrar, o diálogo continua aberto como "Editar módulo" para liberar os anexos — o upload exige módulo criado
+- [ ] Lista de anexos mostra legenda (ou tipo) como link + data de envio; link em `foreground` sublinhado, não `primary`, pelo contraste pendente (Fase 2)
+- [ ] Select e coluna de categoria limitados às 100 primeiras (teto de `page_size`); categorias inativas aparecem; não há endpoint para criar categoria pelo painel
+- [ ] Excluir a única linha de uma página > 1 volta para a página anterior — o backend devolve 404 para página que deixou de existir
+- [ ] Não desenhados, feitos no padrão do projeto: textos (descrição da página e dos diálogos, "Conteúdo (Markdown)", "Posição", mensagens de vazio/validação/confirmação), progresso indeterminado do upload e ícones
 
 ### Frontend Fase 5 — Fechamento (branch `chore/frontend-wrap-up`)
 - [ ] Teste manual ponta a ponta contra o backend local (login, refresh expirado, as 4 telas)
@@ -263,6 +278,11 @@ Itens de `apps/backend` e `apps/ia` que ficaram abertos nas fases 1–6 ou foram
 - [ ] Revisar o texto do prompt `v1` em `apps/ia/src/ia/prompts.py` ao testar com o provedor real — não está especificado em nenhum documento de arquitetura (Fase 2)
 - [ ] Confirmar com orientador/banca os três números de `/reports/summary/` — implementados conforme `architecture-web.md` §4.7, mas `docs/prd.md` §9 ainda os trata como pendentes (Fase 6)
 - [ ] Checklist do primeiro dia (`architecture-web.md` §17): os itens de `apps/backend`, `apps/ia` e Monorepo seguem desmarcados, embora implementados nas fases 1–6 — conferir item a item e marcar
+- [x] Schema OpenAPI corrigido com `@extend_schema` (só documentação, sem mudar o runtime), na branch `feature/frontend-teachers`: corpo e resposta de `POST /institutions/{id}/memberships/` e de `POST /wellbeing/modules/{id}/media/`, e a resposta de `POST`/`PATCH` de `/teachers/`, `/institutions/` e `/wellbeing/modules/`, que declaravam o serializer de entrada; 12 testes novos em `core/tests/test_schema.py`; `types.gen.ts` regenerado
+- [x] `ruff check` limpo e `pytest --cov` completo depois dessa correção — 225 testes passando, 96% de cobertura total, 100% em `accounts`/`wellbeing` alterados
+- [ ] Mesmo defeito de schema (resposta declarada como o serializer de entrada) em `/lesson-plans/`, `/lesson-plans/{id}/retry/`, `/notifications/devices/`, `/schedule/activities/` e `/schedule/lessons/` — afeta a tipagem do app mobile; visto só no schema gerado
+- [x] 500 (`INTERNAL_ERROR`) em vez de 404 em `DELETE /wellbeing/modules/{id}/media/{media_id}/` com `media_id` que não é UUID — reproduzido por HTTP e corrigido na branch `feature/frontend-wellbeing` (decisão da usuária). Causa: a regex da rota em `wellbeing/viewsets.py` aceita qualquer texto e `services.remove_media` só capturava `DoesNotExist`; agora captura também o `ValidationError` do Django e devolve `MediaNotFoundError` (404). Dois testes novos (service e view); `ruff check` limpo e `pytest --cov` completo — 227 testes passando, 100% de cobertura
+- [ ] `prd.md` §4.4 fala em cadastrar professor com senha, mas `POST /teachers/` só aceita `name` e `email` — a usuária vai ajustar
 
 ## Pendências de projeto (não bloqueiam código — ver `docs/prd.md` §9)
 
@@ -270,8 +290,3 @@ Itens de `apps/backend` e `apps/ia` que ficaram abertos nas fases 1–6 ou foram
 - [ ] Provedor de LLM final — Qwen ou OpenAI (bake-off na semana 10) — impacta o prompt/pricing definitivos de `apps/ia`
 - [ ] Quais três números exatos do relatório (`reports` já implementado — ver [Pendências do backend](#pendências-do-backend))
 - [ ] Infraestrutura de produção
-- [x] Schema OpenAPI corrigido com `@extend_schema` (só documentação, sem mudar o runtime), na branch `feature/frontend-teachers`: corpo e resposta de `POST /institutions/{id}/memberships/` e de `POST /wellbeing/modules/{id}/media/`, e a resposta de `POST`/`PATCH` de `/teachers/`, `/institutions/` e `/wellbeing/modules/`, que declaravam o serializer de entrada; 12 testes novos em `core/tests/test_schema.py`; `types.gen.ts` regenerado
-- [x] `ruff check` limpo e `pytest --cov` completo depois dessa correção — 225 testes passando, 96% de cobertura total, 100% em `accounts`/`wellbeing` alterados
-- [ ] Mesmo defeito de schema (resposta declarada como o serializer de entrada) em `/lesson-plans/`, `/lesson-plans/{id}/retry/`, `/notifications/devices/`, `/schedule/activities/` e `/schedule/lessons/` — afeta a tipagem do app mobile; visto só no schema gerado
-- [ ] Possível 500 em `DELETE /wellbeing/modules/{id}/media/{media_id}/` com `media_id` que não é UUID (`ValidationError` não capturada em `services.remove_media`) — não reproduzido por HTTP; conferir antes da Fase 4
-- [ ] `prd.md` §4.4 fala em cadastrar professor com senha, mas `POST /teachers/` só aceita `name` e `email` — a usuária vai ajustar

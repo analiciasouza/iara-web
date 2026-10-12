@@ -28,7 +28,7 @@ O projeto já está scaffoldado. Esta é a stack em uso:
 
 A stack escolhida não traz biblioteca de componentes pronta — diferente de uma lib como Ant Design, tabela, modal e formulário são montados. Isso é mais trabalho.
 
-**Consequência assumida:** a disciplina de **três telas e nada mais** passa a ser ainda mais importante. Recomendação prática: usar primitivos acessíveis prontos (padrão Radix / shadcn, que são componentes copiados para o projeto e estilizados com Tailwind) em vez de escrever `<dialog>` e dropdown do zero. Acessibilidade de modal e menu é onde mais se perde tempo sem perceber.
+**Consequência assumida:** a disciplina de **quatro telas e nada mais** passa a ser ainda mais importante. Recomendação prática: usar primitivos acessíveis prontos (padrão Radix / shadcn, que são componentes copiados para o projeto e estilizados com Tailwind) em vez de escrever `<dialog>` e dropdown do zero. Acessibilidade de modal e menu é onde mais se perde tempo sem perceber.
 
 ## 10. Estrutura
 
@@ -55,18 +55,20 @@ apps/frontend/
 │   │   ├── reports.ts             # useReportSummary
 │   │   ├── teachers.ts            # listar, criar, editar/desativar
 │   │   ├── institutions.ts        # listar, criar, vincular professor
-│   │   └── wellbeing.ts           # Fase 4
+│   │   └── wellbeing.ts           # categorias, módulos (CRUD) e mídia (upload multipart, remoção)
 │   ├── auth/
 │   │   ├── auth-context.tsx
 │   │   ├── storage.ts             # localStorage + sync de logout entre abas
 │   │   ├── refresh.ts             # fila de refresh
 │   │   └── session.ts             # ensureAdminSession, endSession
 │   ├── components/
-│   │   ├── ui/                    # primitivos shadcn (button, input, label, form, skeleton, dialog, alert-dialog, select, table)
+│   │   ├── ui/                    # primitivos shadcn (button, input, label, form, skeleton, dialog, alert-dialog, select, table, textarea)
 │   │   ├── teachers/              # diálogos da tela Professores (criar, editar, desativar, vincular)
+│   │   ├── wellbeing/             # diálogos da tela Bem-estar (criar/editar módulo, anexos, excluir) e module-labels.ts
 │   │   ├── DataTable.tsx          # tabela paginada no servidor, com os quatro estados
 │   │   ├── ConfirmDestructiveDialog.tsx
-│   │   ├── FormActions.tsx        # rodapé "Cancelar" + ação do formulário
+│   │   ├── FileUpload.tsx         # seleção de arquivo para o upload de mídia
+│   │   ├── FormActions.tsx        # rodapé "Cancelar" + ação do formulário; `formId` opcional para rodapé fora do <form>
 │   │   ├── StatusNotice.tsx       # confirmação de sucesso (role="status")
 │   │   ├── AdminLayout.tsx        # Sidebar + Topbar + conteúdo + AppFooter
 │   │   ├── Sidebar.tsx
@@ -104,7 +106,7 @@ flowchart TB
 
 ## 11. Telas
 
-Três, e só.
+Quatro, e só.
 
 | Rota | Tela | Conteúdo |
 |---|---|---|
@@ -203,15 +205,27 @@ sequenceDiagram
 ### 12.4 Estado — TanStack Query
 
 ```ts
+const teachers = ["teachers"] as const
+const wellbeingModules = ["wellbeing", "modules"] as const
+
 export const queryKeys = {
 	me: ["auth", "me"] as const,
-	teachers: ["teachers"] as const,
-	wellbeingModules: ["wellbeing", "modules"] as const,
+	teachers,
+	teacherList: (params: { page: number; pageSize: number }) =>
+		[...teachers, params] as const,
+	institutions: ["institutions"] as const,
+	wellbeingCategories: ["wellbeing", "categories"] as const,
+	wellbeingModules,
+	wellbeingModuleList: (params: { page: number; pageSize: number }) =>
+		[...wellbeingModules, "list", params] as const,
+	wellbeingModuleDetail: (id: string) =>
+		[...wellbeingModules, "detail", id] as const,
 	reportSummary: ["reports", "summary"] as const,
 }
 ```
 
 - Uma chave por recurso, exportada de um lugar só — chave inline duplicada é cache que não invalida.
+- Chave com parâmetro deriva da base (`teacherList`, `wellbeingModuleList`, `wellbeingModuleDetail`): invalidar `teachers` ou `wellbeingModules` invalida todas as variações.
 - Toda mutação invalida a chave que afeta, no `onSuccess`.
 - `useState` só para o que é de fato local: modal aberto, campo de busca, passo do formulário.
 - **Retry** (`api/query-client.ts`): query não repete em erro 4xx (resposta definitiva do backend); em rede ou 5xx, até 2 tentativas. Mutation nunca repete.

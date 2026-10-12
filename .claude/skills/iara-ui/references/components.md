@@ -2,7 +2,7 @@
 
 Aparência de cada componente no design. Primitivos interativos vêm do shadcn, em `src/components/ui/`; componentes do painel ficam em `src/components/` (regras em `figma-to-code` e `frontend-design-guidelines.md` §3).
 
-O shadcn **ainda não está instalado** (sem `components.json`, `cva` nem biblioteca de ícones). Quando entrar, a aparência abaixo é aplicada no arquivo copiado, como `variant`.
+Os primitivos seguem o padrão shadcn, copiados à mão para `src/components/ui/` — não há `components.json` nem CLI do shadcn. As variantes usam `class-variance-authority` e os ícones vêm de `lucide-react`. A aparência abaixo é aplicada no arquivo copiado, como `variant`.
 
 Medidas ⚠️ são lidas de imagem (ver `tokens.md`).
 
