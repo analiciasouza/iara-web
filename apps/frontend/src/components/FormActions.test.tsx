@@ -28,6 +28,27 @@ describe("FormActions", () => {
 		expect(onSubmit).toHaveBeenCalledTimes(1);
 	});
 
+	it("com formId, submete o formulário mesmo estando fora dele", async () => {
+		const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+		const user = userEvent.setup();
+		render(
+			<>
+				<form id="module-form" onSubmit={onSubmit} />
+				<FormActions
+					formId="module-form"
+					submitLabel="Salvar"
+					pendingLabel="Salvando…"
+					isPending={false}
+					onCancel={() => {}}
+				/>
+			</>,
+		);
+
+		await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+		expect(onSubmit).toHaveBeenCalledTimes(1);
+	});
+
 	it("durante o envio, indica o progresso e trava os dois botões", () => {
 		render(
 			<FormActions

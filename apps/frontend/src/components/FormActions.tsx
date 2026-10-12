@@ -5,6 +5,8 @@ type FormActionsProps = {
 	pendingLabel: string;
 	isPending: boolean;
 	onCancel: () => void;
+	/** `id` do formulário, quando o rodapé fica fora do `<form>` que ele envia. */
+	formId?: string;
 };
 
 /** Par de ações do rodapé de formulário: "Cancelar" antes da ação principal, à direita. */
@@ -13,6 +15,7 @@ export default function FormActions({
 	pendingLabel,
 	isPending,
 	onCancel,
+	formId,
 }: FormActionsProps) {
 	return (
 		<div className="flex flex-wrap justify-end gap-4 pt-2">
@@ -23,7 +26,7 @@ export default function FormActions({
 			>
 				Cancelar
 			</Button>
-			<Button type="submit" disabled={isPending}>
+			<Button type="submit" form={formId} disabled={isPending}>
 				{isPending ? pendingLabel : submitLabel}
 			</Button>
 		</div>
