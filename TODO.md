@@ -197,7 +197,7 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [x] Skill `iara-ui` (`.claude/skills/iara-ui/`) — tokens, layout, componentes e as 4 telas, conferidos contra `types.gen.ts`
 - [x] Docs alinhados a "quatro telas": `prd.md` §5, `architecture-web.md` §9.1/§11 e `CLAUDE.md`
 
-**Decisões:** o nome do produto no painel é IARA; criar/editar professor em diálogo na própria `/teachers`, sem tela de perfil; categoria do módulo de bem-estar em select; sem tema escuro; rodapé com a marca CESMAC/CITEC. Pendências de design completas em `.claude/skills/iara-ui/references/screens.md`.
+**Decisões:** o nome do produto no painel é IARA; criar/editar professor em diálogo na própria `/teachers`, sem tela de perfil; categoria do módulo de bem-estar em select (trocada por botões de opção na Fase 4); sem tema escuro; rodapé com a marca CESMAC/CITEC. Pendências de design completas em `.claude/skills/iara-ui/references/screens.md`.
 
 ### Frontend Fase 2 — Dashboard (concluída, branch `feature/frontend-dashboard`, [PR #14](https://github.com/analiciasouza/iara-web/pull/14) — mesclada em `develop`)
 - [x] `src/api/reports.ts` — `useReportSummary` (`GET /reports/summary/`)
@@ -211,12 +211,12 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [ ] Conferência visual da tela contra o design — o dev server depende do mesmo binding bloqueado
 
 **Pendências de design sinalizadas na Fase 2 (não decididas sozinho):**
-- [ ] Valores provisórios de `foreground`, `input` e `muted` em `styles.css` — o design não traz o valor exato
+- [ ] Valor provisório de `muted` em `styles.css` — o design não traz o valor exato; `foreground` e `input` foram confirmados no Figma na Fase 4
 - [ ] Contraste de `#0D9488` com branco (~3,7:1, abaixo de 4,5:1) — implementado como no design
 - [ ] SVG do logotipo IARA e do logo CESMAC/CITEC — o layout usa o nome em texto
 - [ ] Nome do admin na `Topbar` — mantido da Fase 1, não está no design
 - [ ] Rótulos, descrições e ícones dos três números — não desenhados; "Planos de aula gerados" conta todos os planos solicitados, inclusive pendentes e com falha
-- [ ] Login ainda sem o `AuthLayout` do design (ilustração e campos lavanda)
+- [ ] Login ainda sem o `AuthLayout` do design (ilustração e ícones nos campos); os campos já são lavanda, pelos primitivos da Fase 4
 
 ### Frontend Fase 3 — Professores (concluída, branch `feature/frontend-teachers`, [PR #16](https://github.com/analiciasouza/iara-web/pull/16) — mesclada em `develop`)
 - [x] `src/api/teachers.ts` e `src/api/institutions.ts` — listar, criar, editar/desativar, vincular por e-mail; chaves `teacherList(params)` e `institutions` em `queryKeys`
@@ -239,24 +239,31 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [ ] `?page=` além do total cai no estado de erro (404 do backend), não volta sozinha à página 1
 - [ ] `testTimeout` de 20 s e `asyncUtilTimeout` de 10 s: a bateria passou a estourar o limite padrão de forma intermitente nesta máquina; alternativa é limitar workers
 
-### Frontend Fase 4 — Bem-estar (implementada, branch `feature/frontend-wellbeing`, [PR #17](https://github.com/analiciasouza/iara-web/pull/17) em revisão)
-- [x] `src/api/wellbeing.ts` — hooks de categorias, lista paginada e detalhe de módulo (`GET /wellbeing/modules/{id}/`), criar, editar, excluir, enviar mídia (`multipart`: `kind`, `file`, `caption` opcional; sem `position`) e remover mídia; chaves `wellbeingCategories`, `wellbeingModuleList(params)` e `wellbeingModuleDetail(id)` em `queryKeys`, as duas últimas derivadas de `wellbeingModules`. `client.ts` não mudou — já aceitava `FormData`
-- [x] Rota `/wellbeing` no lugar do placeholder — tabela paginada no servidor (`?page=`), colunas Título / Categoria / Publicação / Ações; criar e editar em diálogo (`title`, `summary`, `body` em markdown como texto puro, `category`, `is_published`, `position`); excluir com `ConfirmDestructiveDialog`
-- [x] `FileUpload`, primitivo `textarea` em `src/components/ui/` e `src/components/wellbeing/` (`ModuleDialog`, `ModuleMediaSection`, `DeleteModuleDialog`, `module-labels.ts`); `FormActions` ganhou a prop opcional `formId` (rodapé fora do `<form>`). Nenhuma dependência nova
-- [x] `tsc --noEmit` e `vitest run --coverage` verdes — 256 testes em 36 arquivos, 99,85% das linhas e 99,44% dos branches; todos os arquivos novos ou alterados em 100%
-- [x] `architecture-web-frontend.md` §10 e §12.4 com os arquivos e as chaves novas; "Estado atual" do `CLAUDE.md`
-- [ ] `biome ci` e `bun run build` — não rodaram na máquina de desenvolvimento (Device Guard); ficam para o CI do PR
-- [ ] Conferência visual contra o design — tela feita pela transcrição da skill `iara-ui` (`docs/design/iara-design.pdf` não está no repositório)
-- [x] PR `feature/frontend-wellbeing` → `develop` aberto — [PR #17](https://github.com/analiciasouza/iara-web/pull/17), aguardando revisão e merge
+### Frontend Fase 4 — Bem-estar (implementada e ajustada ao Figma, branch `feature/frontend-wellbeing`, [PR #17](https://github.com/analiciasouza/iara-web/pull/17) em revisão)
+A primeira versão saiu da transcrição da skill `iara-ui`; depois a usuária forneceu o Figma ("Modelo base p/ gerenciador web", frames "Contúdo", "adc conteudo", "editar", "Excluir conteúdo") e decidiu os ajustes abaixo. Detalhe visual em `.claude/skills/iara-ui/references/`.
 
-**Pendências sinalizadas na Fase 4 (não decididas sozinho):**
-- [ ] Campos do formulário no estilo "contorno" com rótulo visível (primitivos existentes), não o campo lavanda de `screens.md` — depende da decisão aberta sobre o rótulo do campo lavanda
-- [ ] `kind` e `caption` do upload não desenhados: select "Tipo" (Imagem/PDF/Vídeo) explícito e "Legenda (opcional)"; envio em dois passos (escolher arquivo, depois "Enviar anexo")
-- [ ] Depois de cadastrar, o diálogo continua aberto como "Editar módulo" para liberar os anexos — o upload exige módulo criado
-- [ ] Lista de anexos mostra legenda (ou tipo) como link + data de envio; link em `foreground` sublinhado, não `primary`, pelo contraste pendente (Fase 2)
-- [ ] Select e coluna de categoria limitados às 100 primeiras (teto de `page_size`); categorias inativas aparecem; não há endpoint para criar categoria pelo painel
-- [ ] Excluir a única linha de uma página > 1 volta para a página anterior — o backend devolve 404 para página que deixou de existir
-- [ ] Não desenhados, feitos no padrão do projeto: textos (descrição da página e dos diálogos, "Conteúdo (Markdown)", "Posição", mensagens de vazio/validação/confirmação), progresso indeterminado do upload e ícones
+- [x] `src/api/wellbeing.ts` — categorias, lista paginada e detalhe de módulo, criar, editar, excluir, enviar mídia (`multipart` só com `kind` e `file`) e remover mídia; chaves `wellbeingCategories`, `wellbeingModuleList(params)` e `wellbeingModuleDetail(id)` em `queryKeys`
+- [x] Rota `/wellbeing` — "Lista de conteúdo" paginada no servidor (`?page=`), colunas Título / Categoria / Visibilidade / Ações, células com o rótulo em negrito antes do valor; botão "Cadastrar conteúdo" com o ícone `UserPlus` do frame; excluir em `ConfirmDestructiveDialog` "Deletar conteúdo". Título da página e item de menu seguem "Bem-estar"
+- [x] Cadastro e edição em formulário dentro do cartão, no lugar da lista (`ModuleForm.tsx`; estado local da rota, sem rota nova; `ModuleDialog.tsx` removido). Depois de cadastrar, a tela fica no formulário em modo edição para liberar os anexos
+- [x] Campos do formulário: Título, Resumo, Conteúdo (Markdown), Categoria em botões de opção (`ui/radio-group.tsx` sobre `@radix-ui/react-radio-group` 1.5, dependência nova), Visibilidade em select de pílula ("Publicado"/"Rascunho", cinza no cadastro e verde na edição) e Posição — Resumo, Conteúdo e Posição não estão no Figma e foram mantidos
+- [x] Campo lavanda com rótulo visível acima como estilo único, nos primitivos `input`, `textarea` e gatilho do `select` — vale também para Login e Professores; o estilo "contorno" deixou de existir. O Figma põe o nome dentro do campo; o rótulo acima foi escolhido por acessibilidade
+- [x] Anexo com envio direto: o upload começa ao escolher ou soltar o arquivo, sem "Tipo", "Legenda" nem botão; `kind` deduzido do MIME em `media-file.ts` (outro tipo é recusado com mensagem). Lista com ícone do tipo (`src/assets/`), nome do arquivo (último segmento da URL de `file`) e "Enviado dia dd/mm/aaaa"
+- [x] Tokens confirmados no Figma em `src/styles.css`, com efeito no painel inteiro: `--foreground` `#1e1e1e`, `--destructive` `#e00808`, `--input` `#d3d3d3`, `--muted-foreground` `#8b8b8b`; novos `--secondary`, `--label`, `--text-field` e as duas sombras de campo (tabela em `tokens.md`)
+- [x] Variantes novas: `select` (`field`, `filled-secondary`, `filled-primary`), `Label` (`field`, `option`), `Button` (`wide`, `icon-lg`), `FormActions` (`variant="page"`, além do `formId`); `getApiErrorSummary` em `lib/form-errors.ts`; `cn()` com `extendTailwindMerge` para as escalas novas
+- [x] `tsc --noEmit` e `vitest run --coverage` verdes — 277 testes em 38 arquivos, 99,85% das linhas e 99,46% dos branches; arquivos novos e alterados em 100%, exceto `LinkInstitutionDialog.tsx` (96% de branches, lacuna anterior)
+- [x] `biome ci` e `bun run build` da primeira versão verdes no CI do PR #17
+- [ ] `biome ci` e `bun run build` do ajuste ao Figma — dependem do próximo CI do PR (não rodam localmente, Device Guard)
+- [ ] Conferência da tela rodando no navegador contra os frames — a comparação foi feita pelo código e pelas imagens exportadas do Figma
+- [x] `architecture-web-frontend.md` §9–§11 e a skill `iara-ui` (`tokens.md`, `components.md`, `screens.md`) atualizados; PR `feature/frontend-wellbeing` → `develop` aberto, aguardando revisão e merge
+
+**Pendências abertas na Fase 4 (não decididas sozinho):**
+- [ ] Ícone de vídeo na lista de anexos: o Figma não tem; usa `Video` do lucide
+- [ ] "Texto claro" `#fbfbfb` do Figma não aplicado; `--primary-foreground` segue `#ffffff`, a confirmar
+- [ ] Contraste abaixo do WCAG AA seguindo o Figma: borda do campo `#d3d3d3` (~1,5:1), `#8b8b8b` sobre branco (~3,4:1), `surface` sobre `primaria` na pílula verde (~3,4:1)
+- [ ] Diferenças que restaram do frame: diálogo de exclusão sem o "×" e sem senha; linhas da tabela em 16px (frame ~14px; tabela compartilhada com Professores); "Cancelar" do rodapé em semibold
+- [ ] Não desenhados, feitos no padrão do projeto: "Voltar para a lista" nos estados sem categoria/carregando/erro do formulário, confirmação "Remover anexo", estados vazio/carregando/erro, paginação e progresso do upload
+- [ ] Ícone `UserPlus` de "Cadastrar conteúdo" parece sobra da tela de usuários no protótipo — confirmar com o design
+- [ ] Continuam da primeira versão: categorias limitadas às 100 primeiras (teto de `page_size`) e sem endpoint para criá-las pelo painel; excluir a única linha de uma página > 1 volta para a página anterior (o backend devolve 404 para página que deixou de existir)
 
 ### Frontend Fase 5 — Fechamento (branch `chore/frontend-wrap-up`)
 - [ ] Teste manual ponta a ponta contra o backend local (login, refresh expirado, as 4 telas)

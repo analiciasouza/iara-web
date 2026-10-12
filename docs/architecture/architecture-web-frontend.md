@@ -14,7 +14,7 @@ O projeto já está scaffoldado. Esta é a stack em uso:
 | Estado de servidor | `@tanstack/react-query` 5. Sem Redux |
 | Tabelas | `@tanstack/react-table` **9** — a API difere da v8; não copiar exemplo da v8 |
 | Formulários | `react-hook-form` 7 + `zod` 4 + `@hookform/resolvers` |
-| Primitivos de UI | Padrão shadcn em `src/components/ui/`, sobre `@radix-ui/react-slot`, `react-label`, `react-dialog`, `react-alert-dialog` e `react-select`; variantes com `class-variance-authority`, classes combinadas por `cn()` (`clsx` + `tailwind-merge`, em `lib/utils.ts`) |
+| Primitivos de UI | Padrão shadcn em `src/components/ui/`, sobre `@radix-ui/react-slot`, `react-label`, `react-dialog`, `react-alert-dialog`, `react-select` e `react-radio-group`; variantes com `class-variance-authority`, classes combinadas por `cn()` (`clsx` + `tailwind-merge`, em `lib/utils.ts`) |
 | Ícones | `lucide-react` 1 — única biblioteca de ícones |
 | Tokens e tema | Tokens semânticos do design em `src/styles.css`, fonte Inter; só tema claro (o design não tem tema escuro) |
 | Tipos da API | `openapi-typescript` 7 (`bun run gen:api`) |
@@ -61,14 +61,15 @@ apps/frontend/
 │   │   ├── storage.ts             # localStorage + sync de logout entre abas
 │   │   ├── refresh.ts             # fila de refresh
 │   │   └── session.ts             # ensureAdminSession, endSession
+│   ├── assets/                    # imagens exportadas do Figma (ícones de tipo de arquivo)
 │   ├── components/
-│   │   ├── ui/                    # primitivos shadcn (button, input, label, form, skeleton, dialog, alert-dialog, select, table, textarea)
+│   │   ├── ui/                    # primitivos shadcn (button, input, label, form, skeleton, dialog, alert-dialog, select, radio-group, table, textarea)
 │   │   ├── teachers/              # diálogos da tela Professores (criar, editar, desativar, vincular)
-│   │   ├── wellbeing/             # diálogos da tela Bem-estar (criar/editar módulo, anexos, excluir) e module-labels.ts
+│   │   ├── wellbeing/             # ModuleForm.tsx (cadastro/edição no cartão), anexos, diálogo de exclusão, media-file.ts e module-labels.ts
 │   │   ├── DataTable.tsx          # tabela paginada no servidor, com os quatro estados
 │   │   ├── ConfirmDestructiveDialog.tsx
-│   │   ├── FileUpload.tsx         # seleção de arquivo para o upload de mídia
-│   │   ├── FormActions.tsx        # rodapé "Cancelar" + ação do formulário; `formId` opcional para rodapé fora do <form>
+│   │   ├── FileUpload.tsx         # área de arrastar/selecionar arquivo; quem usa inicia o envio
+│   │   ├── FormActions.tsx        # rodapé "Cancelar" + ação do formulário; `formId` para rodapé fora do <form>, `variant="page"` no cartão
 │   │   ├── StatusNotice.tsx       # confirmação de sucesso (role="status")
 │   │   ├── AdminLayout.tsx        # Sidebar + Topbar + conteúdo + AppFooter
 │   │   ├── Sidebar.tsx
@@ -113,11 +114,13 @@ Quatro, e só.
 | `/login` | Login | E-mail + senha |
 | `/` | Dashboard | Os três números de `/reports/summary/` |
 | `/teachers` | Professores | Tabela + criar/editar + vincular a instituição |
-| `/wellbeing` | Bem-estar | Tabela de módulos + CRUD + upload de mídia |
+| `/wellbeing` | Bem-estar | Tabela de conteúdos + CRUD + upload de mídia |
 
 > Nenhuma tela nova sem tirar outra. O painel é o único item cujo escopo cresce sem ninguém autorizar.
 
 **Layout.** `_authenticated.tsx` aplica o `AdminLayout` uma vez; cada tela interna renderiza só `PageHeader` + `ContentCard`. O Login fica fora desse layout.
+
+**Bem-estar.** Cadastro e edição são um formulário dentro do `ContentCard`, no lugar da lista — não diálogo nem rota nova: quem decide o que o cartão mostra é estado local de `wellbeing.tsx`. Depois de cadastrar, a tela fica no formulário em modo edição, porque o upload de mídia exige o módulo já criado.
 
 **Dashboard.** `success_rate` chega do backend já em percentual (0–100, uma casa decimal); a tela só formata em pt-BR.
 

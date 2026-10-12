@@ -13,30 +13,36 @@ Todos em pílula, altura ⚠️ ~44px.
 | `variant` | Visual | Uso no painel |
 |---|---|---|
 | `default` | `bg-primary text-primary-foreground` | Entrar, Salvar, Salvar alterações |
-| `outline` | borda e texto `primary`, fundo branco, ícone à esquerda | Cadastrar professor, Cadastrar módulo |
+| `outline` | borda e texto `primary`, fundo branco, ícone à esquerda | Cadastrar professor, Cadastrar conteúdo, Voltar para a lista |
 | `outline-destructive` | borda e texto `destructive`, fundo branco | Cancelar em formulário |
 | `destructive` | `bg-destructive text-destructive-foreground` | ação do modal de confirmação (Desativar, Excluir) |
 | `ghost-destructive` | só texto `destructive` | Cancelar dentro do modal de confirmação |
 | `ghost` + `size="icon"` | só ícone, sem fundo | ações de linha da tabela, fechar modal, mostrar senha |
 
-- Par de ações do formulário: alinhado à direita, "Cancelar" (`outline-destructive`) antes da ação principal (`default`).
+Tamanhos além de `default` e `icon`: `wide` (largura fixa, par de ações do formulário no cartão) e `icon-lg` (ícone maior, lixeira da lista de anexos).
+
+- Par de ações do formulário (`FormActions`): alinhado à direita, "Cancelar" (`outline-destructive`) antes da ação principal (`default`). `variant="dialog"` (padrão) no rodapé de diálogo; `variant="page"` no formulário dentro do cartão, com botões `wide` e mais espaço entre eles.
 - Contraste do texto em `default` e `outline`: ver "Contraste" em `tokens.md`.
 
 ## Campos
 
-O design tem **dois estilos**:
+**Estilo único: campo lavanda com rótulo visível acima.** Vale para o painel inteiro (Login, Professores, Bem-estar) e mora nos primitivos `input`, `textarea` e no gatilho do `select` — não se estiliza campo na tela. O estilo "contorno" (fundo branco) deixou de existir.
 
-| Estilo | Visual | Onde o design usa |
-|---|---|---|
-| Lavanda | fundo `background`, sem borda marcada, sombra curta para baixo, texto de dica dentro do campo, ícone opcional à esquerda | Login, modal de confirmação, formulário de conteúdo |
-| Contorno | fundo branco, borda `input`, rótulo acima | formulário de usuário |
+- Caixa: fundo `background`, borda `input`, sombra `shadow-field`, texto `text-field`, altura 48px; textarea com altura mínima ⚠️ ~154px.
+- Rótulo: `Label` acima do campo. Variantes: `default` (16px), `field` (18px medium em `label`, formulário de conteúdo) e `option` (texto ao lado de um botão de opção).
+- **Decisão da usuária:** o Figma põe o nome dentro do campo, sem rótulo; o rótulo visível acima foi escolhido por acessibilidade (`ui-accessibility` passo 3). Não voltar ao texto de dica como único nome do campo.
+- Select — variantes do gatilho:
 
-- Altura ⚠️ ~44px, raio de campo.
+  | `variant` | Visual | Uso |
+  |---|---|---|
+  | `field` (padrão) | mesma caixa lavanda do `input`, chevron à direita | selects de Professores |
+  | `filled-secondary` | pílula `bg-secondary`, sombra `shadow-select-filled` | "Visibilidade" no cadastro de conteúdo |
+  | `filled-primary` | pílula `bg-primary` com texto `background` | "Visibilidade" na edição de conteúdo |
+
+- RadioGroup (`ui/radio-group.tsx`, sobre `@radix-ui/react-radio-group`): botões de opção em linha, quatro por linha no frame, quebrando com mais opções; cada opção tem um `Label` `option`. Uso: categoria do conteúdo. O nome do grupo é um `Label` `field` ligado por `aria-labelledby`.
 - Campo de senha: ícone de cadeado à esquerda e botão de olho à direita.
-- Select: chevron à direita. No formulário de conteúdo o select aparece **preenchido** (`bg-primary text-primary-foreground` com valor escolhido, cinza sem valor).
-- Textarea: estilo lavanda, altura ⚠️ ~150px.
-- **Divergência a sinalizar:** o estilo lavanda foi desenhado sem rótulo visível, só com a dica dentro do campo. `ui-accessibility` passo 3 exige `label` associado. Não resolver sozinho — avisar a usuária com as opções (rótulo visível acima, ou rótulo só para leitor de tela).
 - Estado de erro e de foco não foram desenhados: padrão de `ui-accessibility` e `backend-form-errors`.
+- Contraste da borda e do placeholder: ver "Contraste" em `tokens.md`.
 
 ## Formulário
 
@@ -46,8 +52,9 @@ O design tem **dois estilos**:
 ## DataTable
 
 - Título de seção acima, à esquerda; na lista de conteúdo, o botão `outline` de cadastro fica à direita dele.
+- Na lista de conteúdo, a célula repete o nome da coluna em negrito antes do valor ("Categoria: …", "Visibilidade: …") e o título vai em negrito, como no frame.
 - Cabeçalho: faixa `bg-primary-strong text-primary-strong-foreground`, **reta e de ponta a ponta do cartão** (sem cantos arredondados), altura ⚠️ ~76px.
-- Linhas: fundo branco, divisória `border`, altura ⚠️ ~58px.
+- Linhas: fundo branco, divisória `border`, altura ⚠️ ~58px, texto em 16px (no frame de conteúdo ~14px; a tabela é a mesma de Professores — pendência).
 - Última coluna "Ações": botões de ícone — lápis (editar) em `foreground`, lixeira em `destructive`.
 - Paginação: **não foi desenhada**. É obrigatória (server-side); usar padrão do projeto abaixo da tabela e listar no relatório.
 - Do protótipo, **não entram** — a API não tem o parâmetro ou a ação:
@@ -63,11 +70,12 @@ Texto simples na célula ("Ativo", "Inativo"), sem chip nem cor — é assim no 
 ## Dialog
 
 - Cartão branco, raio de cartão, largura ⚠️ ~590px; título à esquerda e botão de fechar ("×") à direita.
+- Uso atual: criar, editar e vincular professor. O cadastro e a edição de conteúdo **não** são diálogo (ver `screens.md` §4).
 - Fundo `overlay` com desfoque. Nos frames internos o escurecimento cobre só o cartão de conteúdo; no Login, a tela inteira. Padrão do projeto: cobrir a tela inteira (comportamento do primitivo).
 
 ## ConfirmDestructiveDialog
 
-Um componente só para desativar professor, excluir módulo e remover mídia.
+Um componente só para desativar professor, deletar conteúdo e remover anexo. Não tem o botão "×" do frame "Excluir conteúdo" — fecha por "Cancelar" (pendência).
 
 - Título com a ação ("Desativar professor").
 - Ícone de escudo com "!" em `destructive`, centralizado.
@@ -77,12 +85,16 @@ Um componente só para desativar professor, excluir módulo e remover mídia.
 
 ## FileUpload
 
-- Área com fundo `background`, borda **contínua** fina em `primary`, raio de campo, altura ⚠️ ~170px.
+- Área com fundo `background`, borda **contínua** fina em `primary`, altura mínima ⚠️ ~175px.
 - Centro: ícone de upload em `primary` e o texto "Envie o documento arrastando para esta área ou selecionando no seu dispositivo."
+- **Envio direto:** escolher ou soltar o arquivo chama `onFileChange` e quem usa o componente inicia o upload. Não há campo "Tipo", "Legenda" nem botão de enviar; o componente não conhece `kind` nem `caption`.
+- `kind` é deduzido do tipo MIME em `components/wellbeing/media-file.ts`: `image/*` → `IMAGE`, `application/pdf` → `PDF`, `video/*` → `VIDEO`. Outro tipo é recusado com mensagem abaixo da área. `caption` não é enviada.
 - O protótipo mostra "Máximo de 500 MB por arquivo". **Não entra:** o backend não define limite de tamanho. Pendência.
-- O endpoint exige `kind` (`IMAGE`, `PDF`, `VIDEO`) e aceita `caption`; o protótipo não desenhou esses dois campos — padrão do projeto, avisar no relatório.
-- Lista de anexos abaixo, uma linha por mídia com divisória `border`: ícone do tipo à esquerda, texto principal, linha auxiliar em `muted-foreground` e lixeira em `destructive` à direita.
-  - O protótipo mostra nome do arquivo, tamanho e "Enviado dia…". A API devolve `kind`, `file` (URL), `caption` e `created_at`: mostrar legenda (ou tipo), e a data de envio. Tamanho não existe.
+- Lista de anexos abaixo, uma linha por mídia com divisória `border`:
+  - ícone do tipo (72px) à esquerda — imagem e PDF vêm do Figma (`src/assets/file-image.png`, `file-pdf.png`); vídeo não tem ícone no design e usa `Video` do lucide (pendência);
+  - nome do arquivo como link (último segmento da URL de `file` — a API não tem campo de nome) e "Enviado dia dd/mm/aaaa" em `muted-foreground`;
+  - lixeira em `destructive` à direita (`icon-lg`).
+  - Tamanho do arquivo, que o protótipo mostra, não existe na API.
 - Progresso de envio não foi desenhado e o `fetch` não informa percentual: indicação indeterminada (`ui-states`).
 
 ## StatCard (Dashboard)
@@ -93,4 +105,4 @@ Um componente só para desativar professor, excluir módulo e remover mídia.
 
 ## Fora do painel
 
-Desenhados no protótipo, sem uso no escopo atual: cartão de perfil verde com foto e botões (Editar, Bloquear, Resetar Senha), modal de sucesso com avião de papel, grupo de botões de opção em linha (Categoria) e os cartões médios e grandes do Dashboard.
+Desenhados no protótipo, sem uso no escopo atual: cartão de perfil verde com foto e botões (Editar, Bloquear, Resetar Senha), modal de sucesso com avião de papel e os cartões médios e grandes do Dashboard.

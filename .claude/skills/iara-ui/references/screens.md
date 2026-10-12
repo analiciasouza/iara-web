@@ -9,7 +9,7 @@ Estados de tela e de mutação seguem `ui-states`; abaixo só o que é específi
 Frame: PDF §2.3, "Login".
 
 - `AuthLayout`. Na coluna direita, de cima para baixo: logotipo IARA, título "Entrar", subtítulo "Acesse o painel de gestão do IARA".
-- Campos no estilo lavanda: e-mail (ícone de envelope) e senha (ícone de cadeado + olho).
+- Campos lavanda com rótulo acima (`components.md`): e-mail (ícone de envelope) e senha (ícone de cadeado + olho).
 - Botão `default` de largura total: "Entrar".
 - Texto final: "Não tem conta? Entre em contato com o desenvolvedor" — o trecho depois da pergunta aparece em `primary`. Texto como está no Figma, a confirmar.
 - Dados: `POST /auth/token/` (`email`, `password`); depois `GET /auth/me/` para conferir `role`.
@@ -75,30 +75,33 @@ Não entra:
 
 ## 4. Bem-estar — `/wellbeing` (Fase 4)
 
-Frames: PDF §2.6, "Gerenciador de conteúdo".
+Frames: Figma "Modelo base p/ gerenciador web" — "Contúdo" (lista), "adc conteudo" (cadastro), "editar" e "Excluir conteúdo"; no PDF, §2.6 "Gerenciador de conteúdo".
+
+Título da página e item de menu são "Bem-estar"; dentro da tela os textos seguem o Figma, com "conteúdo": "Lista de conteúdo", "Cadastrar conteúdo", "Cadastro de conteúdo", "Editar conteúdo", "Deletar conteúdo".
 
 **Lista**
 
 - `PageHeader`: "Bem-estar", descrição.
-- Cartão com título "Lista de módulos", botão `outline` "Cadastrar módulo" à direita do título (posição do frame) e `DataTable` paginada (`GET /wellbeing/modules/`).
-- Colunas: Título (`title`), Categoria (`category`, pelo nome), Publicação (`is_published`, em texto: "Publicado" ou "Rascunho"), Ações.
-- Ações de linha: editar e excluir.
+- Cartão com título "Lista de conteúdo", botão `outline` "Cadastrar conteúdo" à direita do título, com o ícone de pessoa com "+" do frame (`UserPlus`), e `DataTable` paginada (`GET /wellbeing/modules/`).
+- Colunas: Título (`title`, em negrito), Categoria (`category`, pelo nome), Visibilidade (`is_published`: "Publicado" ou "Rascunho"), Ações. As células de Categoria e Visibilidade repetem o rótulo em negrito antes do valor ("Categoria: …").
+- Ações de linha: editar (lápis) e deletar (lixeira).
 
-**Criar e editar**
+**Cadastro e edição** — formulário **dentro do cartão, no lugar da lista**; não é diálogo nem rota nova (estado local da rota). Título do cartão: "Cadastro de conteúdo" ou "Editar conteúdo".
 
-| Campo | Controle | Origem |
-|---|---|---|
-| `title` | campo lavanda | — |
-| `summary` | campo lavanda | o protótipo tem só "Descrição" |
-| `body` | textarea lavanda (markdown como texto puro) | — |
-| `category` | Select com `GET /wellbeing/categories/` | o protótipo usa botões de opção em linha |
-| `is_published` | Select "Publicado" / "Rascunho", no estilo do select "Visibilidade" | padrão do projeto |
-| `position` | campo numérico | não desenhado |
+| Campo | Rótulo | Controle | Origem |
+|---|---|---|---|
+| `title` | Título | campo lavanda | Figma |
+| `summary` | Resumo | campo lavanda | além do Figma, mantido |
+| `body` | Conteúdo (Markdown) | textarea lavanda (markdown como texto puro) | além do Figma, mantido |
+| `category` | Categoria | botões de opção em linha, com `GET /wellbeing/categories/` | Figma |
+| `is_published` | Visibilidade | select em pílula, "Publicado" / "Rascunho": cinza (`filled-secondary`) no cadastro, verde (`filled-primary`) na edição | Figma |
+| `position` | Posição | campo numérico | além do Figma, mantido |
 
 - Endpoints: `POST /wellbeing/modules/`, `PATCH` e `DELETE /wellbeing/modules/{id}/`.
-- `FileUpload` com rótulo "Adicionar anexo" e a lista de mídias do módulo. O upload (`POST /wellbeing/modules/{id}/media/`, `multipart`) exige o módulo já criado: no cadastro, a área de upload só aparece depois de salvar. Remoção: `DELETE /wellbeing/modules/{id}/media/{media_id}/`.
-- Rodapé: "Cancelar" + "Salvar".
-- Excluir: `ConfirmDestructiveDialog` "Excluir módulo".
+- Anexos: rótulo "Adicionar anexo/imagem", `FileUpload` com envio direto e a lista de anexos por nome de arquivo (`components.md`). O upload (`POST /wellbeing/modules/{id}/media/`, `multipart` com `kind` e `file`) exige o conteúdo já criado: depois de cadastrar, a tela fica no formulário em modo edição, com a área de anexos. Remoção: `DELETE /wellbeing/modules/{id}/media/{media_id}/`, com confirmação "Remover anexo".
+- Rodapé do cartão: "Cancelar" (volta para a lista) + "Salvar", em `FormActions` `variant="page"`.
+- Sem categoria cadastrada, carregando ou com erro ao carregar categorias, o formulário não aparece: fica o estado e o botão "Voltar para a lista" (não desenhado).
+- Deletar: `ConfirmDestructiveDialog` "Deletar conteúdo".
 
 Não entra:
 
@@ -107,6 +110,7 @@ Não entra:
 | Visibilidade "Público / Privado / Restrito" | Só existe `is_published` |
 | Ação "visualizar" (olho) | Não há tela de visualização no escopo |
 | Tamanho do arquivo na lista de anexos, "Máximo de 500 MB" | A API não devolve tamanho nem define limite |
+| Senha do administrador e "×" no diálogo "Excluir conteúdo" | Nenhum endpoint aceita a senha; o "×" é pendência |
 
 ## Fora de escopo
 
@@ -119,17 +123,20 @@ Relatórios, Cadastros, Notificações, Configurações, Logs e Suporte, Minha C
 - "Pesquisar usuário" na tela de conteúdo.
 - Lorem ipsum nas descrições de página e nos cartões — escrever o texto real em pt-BR.
 - "SVG" no lugar do ícone em itens do menu.
-- "Usuários" e "Conteúdo" como nome de tela — no painel são "Professores" e "Bem-estar".
+- "Usuários" e "Conteúdo" como nome de tela e item de menu — no painel são "Professores" e "Bem-estar" (os textos internos de Bem-estar usam "conteúdo", §4).
 
 ## Pendências de design (registrar no relatório, não decidir sozinho)
 
-- Todo valor ⚠️ de `tokens.md`, incluindo a família da fonte e os valores de `foreground` e `input`.
-- Contraste dos pares com `#0D9488` (`tokens.md`).
-- Campo lavanda sem rótulo visível (`components.md`).
+- Todo valor ⚠️ de `tokens.md`, incluindo a família da fonte; "Texto claro" `#FBFBFB` do Figma não aplicado.
+- Contraste: pares com `#0D9488`, borda `#D3D3D3` do campo e `#8B8B8B` como texto (`tokens.md`).
 - Tema escuro e larguras além de 1440 px — não desenhados.
-- Biblioteca de ícones e os ícones dos três itens do menu.
+- Ícones dos três itens do menu; ícone de vídeo da lista de anexos (usa `Video` do lucide); o `UserPlus` de "Cadastrar conteúdo" parece sobra da tela de usuários — confirmar.
 - SVG do logotipo IARA, do logo CESMAC/CITEC e da ilustração do Login.
 - Rótulo, ícone e formato dos três números do Dashboard.
-- Paginação da tabela e os campos `kind` e `caption` do upload — não desenhados.
-- Dependem de backend: pesquisa, filtro e ordenação nas listas; senha do administrador na confirmação; limite de tamanho do upload.
+- Bem-estar, diferenças do frame: diálogo de exclusão sem o "×"; linhas da tabela em 16px (frame ~14px); "Cancelar" do rodapé em semibold.
+- Bem-estar, não desenhados: "Voltar para a lista", confirmação "Remover anexo", estados vazio/carregando/erro, progresso do upload; paginação das tabelas.
+- Conferência das telas rodando no navegador contra os frames — a de Bem-estar foi feita pelo código e pelas imagens exportadas.
+- Dependem de backend: pesquisa, filtro e ordenação nas listas; senha do administrador na confirmação; limite de tamanho do upload; criação de categoria de bem-estar.
 - Onde fica o cadastro de instituição (`POST /institutions/`) — sem tela própria (`TODO.md`, Fase 3).
+
+Resolvido na Fase 4: campo lavanda com rótulo visível acima (decisão da usuária); valores de `foreground`, `input`, `destructive` e `muted-foreground`; `kind` deduzido do arquivo e `caption` fora do upload.
