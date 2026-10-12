@@ -6,12 +6,13 @@ type FileUploadProps = Omit<
 	ComponentProps<"input">,
 	"type" | "value" | "onChange" | "multiple"
 > & {
-	/** Arquivo escolhido e ainda não enviado; `null` quando não há. */
-	file: File | null;
+	/** Recebe o arquivo escolhido ou solto; quem usa o componente inicia o envio. */
 	onFileChange: (file: File) => void;
 	/** Envio em andamento: o `fetch` não informa percentual, então é indeterminado. */
 	isUploading?: boolean;
 };
+
+const UPLOADING_LABEL = "Enviando arquivo…";
 
 /**
  * Área de envio de um arquivo, por arrastar ou pelo seletor do dispositivo.
@@ -19,7 +20,6 @@ type FileUploadProps = Omit<
  * arquivo chegam a ele, sem reimplementar o controle.
  */
 export default function FileUpload({
-	file,
 	onFileChange,
 	isUploading = false,
 	className,
@@ -45,23 +45,20 @@ export default function FileUpload({
 			data-dragging={isDraggingOver}
 			className={cn(
 				// O input é invisível: o foco dele aparece na borda da área.
-				"relative flex min-h-42 flex-col items-center justify-center gap-2 rounded-lg border border-primary bg-background p-6 text-center transition-[color,box-shadow] has-focus-visible:ring-3 has-focus-visible:ring-ring/40 has-disabled:opacity-50 has-aria-invalid:border-destructive data-[dragging=true]:ring-3 data-[dragging=true]:ring-ring/40",
+				"relative flex min-h-43.75 flex-col items-center justify-center gap-4 rounded-2xl border border-primary bg-background p-6 text-center transition-[color,box-shadow] has-focus-visible:ring-3 has-focus-visible:ring-ring/40 has-disabled:opacity-50 has-aria-invalid:border-destructive data-[dragging=true]:ring-3 data-[dragging=true]:ring-ring/40",
 				className,
 			)}
 		>
-			<Upload aria-hidden="true" className="size-8 text-primary" />
-			<p id={hintId} className="text-sm text-foreground">
+			<Upload aria-hidden="true" className="size-15 text-primary" />
+			<p id={hintId} className="text-xl text-foreground">
 				Envie o documento arrastando para esta área ou selecionando no seu
 				dispositivo.
 			</p>
-			{file && (
-				<p className="text-sm font-medium text-foreground">
-					Arquivo selecionado: {file.name}
-				</p>
-			)}
+			{/* A região existe antes do envio: só assim o início dele é anunciado. */}
+			<output className="sr-only">{isUploading ? UPLOADING_LABEL : ""}</output>
 			{isUploading && (
 				<progress
-					aria-label="Enviando arquivo…"
+					aria-label={UPLOADING_LABEL}
 					className="h-2 w-full max-w-xs accent-primary"
 				/>
 			)}

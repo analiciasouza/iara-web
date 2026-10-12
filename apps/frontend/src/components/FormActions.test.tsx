@@ -62,4 +62,20 @@ describe("FormActions", () => {
 		expect(screen.getByRole("button", { name: "Salvando…" })).toBeDisabled();
 		expect(screen.getByRole("button", { name: "Cancelar" })).toBeDisabled();
 	});
+
+	it("no rodapé de página, os dois botões têm a largura fixa do design", () => {
+		render(
+			<FormActions
+				variant="page"
+				submitLabel="Salvar"
+				pendingLabel="Salvando…"
+				isPending={false}
+				onCancel={() => {}}
+			/>,
+		);
+
+		for (const name of ["Cancelar", "Salvar"]) {
+			expect(screen.getByRole("button", { name })).toHaveClass("w-44");
+		}
+	});
 });

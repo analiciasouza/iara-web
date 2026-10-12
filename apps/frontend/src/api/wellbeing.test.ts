@@ -290,7 +290,7 @@ describe("useUploadWellbeingMedia", () => {
 		type: "application/pdf",
 	});
 
-	it("envia kind, file e caption em multipart, sem Content-Type fixo, e invalida os módulos", async () => {
+	it("envia só kind e file em multipart, sem Content-Type fixo, e invalida os módulos", async () => {
 		startSession();
 		const fetchMock = mockFetch(() => jsonResponse(201, PDF_MEDIA));
 		const { invalidate, Wrapper } = createSpiedWrapper();
@@ -298,46 +298,20 @@ describe("useUploadWellbeingMedia", () => {
 		const { result } = renderHook(() => useUploadWellbeingMedia(), {
 			wrapper: Wrapper,
 		});
-		result.current.mutate({
-			moduleId: MODULE_ID,
-			kind: "PDF",
-			file,
-			caption: "Guia do sono",
-		});
+		result.current.mutate({ moduleId: MODULE_ID, kind: "PDF", file });
 
 		await waitFor(() => expect(result.current.isSuccess).toBe(true));
 		const [request] = requestsTo(fetchMock, uploadMediaRoute(MODULE_ID));
 		const body = request.body as FormData;
 		expect(body).toBeInstanceOf(FormData);
-		// `position` da mídia não é enviado: vale o padrão do backend.
-		expect([...body.keys()]).toEqual(["kind", "file", "caption"]);
+		// `caption` e `position` da mídia não são enviados: vale o padrão do backend.
+		expect([...body.keys()]).toEqual(["kind", "file"]);
 		expect(body.get("kind")).toBe("PDF");
-		expect(body.get("caption")).toBe("Guia do sono");
 		expect((body.get("file") as File).name).toBe("guia-do-sono.pdf");
 		// O browser define o multipart com o boundary.
 		expect(request.headers.has("Content-Type")).toBe(false);
 		expect(result.current.data).toEqual(PDF_MEDIA);
 		expect(invalidate).toHaveBeenCalledWith(MODULES_INVALIDATION);
-	});
-
-	it("omite a legenda vazia", async () => {
-		startSession();
-		const fetchMock = mockFetch(() => jsonResponse(201, PDF_MEDIA));
-		const { Wrapper } = createSpiedWrapper();
-
-		const { result } = renderHook(() => useUploadWellbeingMedia(), {
-			wrapper: Wrapper,
-		});
-		result.current.mutate({
-			moduleId: MODULE_ID,
-			kind: "IMAGE",
-			file,
-			caption: "",
-		});
-
-		await waitFor(() => expect(result.current.isSuccess).toBe(true));
-		const [request] = requestsTo(fetchMock, uploadMediaRoute(MODULE_ID));
-		expect([...(request.body as FormData).keys()]).toEqual(["kind", "file"]);
 	});
 
 	it("expõe o erro de validação do backend sem invalidar", async () => {

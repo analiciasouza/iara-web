@@ -22,22 +22,22 @@ export default function DeleteModuleDialog({
 
 	return (
 		<ConfirmDestructiveDialog
-			title="Excluir módulo"
+			title="Deletar conteúdo"
 			description={
 				<>
-					O módulo "{module.title}" e os anexos dele serão excluídos. Esta ação
-					não pode ser desfeita.
+					O conteúdo "{module.title}" e os anexos dele serão deletados. Esta
+					ação não pode ser desfeita.
 				</>
 			}
-			confirmLabel="Excluir"
-			pendingLabel="Excluindo…"
+			confirmLabel="Deletar"
+			pendingLabel="Deletando…"
 			isPending={deleteModule.isPending}
 			errorMessage={
 				deleteModule.isError ? getErrorMessage(deleteModule.error) : undefined
 			}
 			onConfirm={() =>
 				deleteModule.mutate(module.id, {
-					onSuccess: () => onSuccess(`Módulo ${module.title} excluído.`),
+					onSuccess: () => onSuccess(`Conteúdo ${module.title} deletado.`),
 				})
 			}
 			onClose={onClose}

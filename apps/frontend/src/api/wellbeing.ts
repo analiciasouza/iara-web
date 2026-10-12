@@ -18,10 +18,10 @@ export type WellbeingModuleCreateInput =
 export type WellbeingModuleUpdateInput =
 	components["schemas"]["PatchedWellbeingModuleUpdate"];
 
-// O select de categoria mostra todas de uma vez; 100 é o teto de `page_size` do backend.
+// O formulário mostra todas as categorias de uma vez; 100 é o teto de `page_size` do backend.
 const CATEGORY_LIST_PAGE_SIZE = 100;
 
-/** `GET /wellbeing/categories/` — categorias para a coluna e o select do módulo. */
+/** `GET /wellbeing/categories/` — categorias para a coluna e as opções do formulário. */
 export function useWellbeingCategories() {
 	return useQuery({
 		queryKey: queryKeys.wellbeingCategories,
@@ -49,7 +49,7 @@ export function useWellbeingModules({ page, pageSize }: ModuleListParams) {
 	});
 }
 
-/** `GET /wellbeing/modules/{id}/` — o módulo aberto no diálogo, com as mídias. */
+/** `GET /wellbeing/modules/{id}/` — o módulo aberto no formulário, com as mídias. */
 export function useWellbeingModule(id: string) {
 	return useQuery({
 		queryKey: queryKeys.wellbeingModuleDetail(id),
@@ -111,20 +111,16 @@ type MediaUploadVariables = {
 	moduleId: string;
 	kind: WellbeingMediaKind;
 	file: File;
-	caption?: string;
 };
 
 /** `POST /wellbeing/modules/{id}/media/` — envia um arquivo em `multipart/form-data`. */
 export function useUploadWellbeingMedia() {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: ({ moduleId, kind, file, caption }: MediaUploadVariables) => {
+		mutationFn: ({ moduleId, kind, file }: MediaUploadVariables) => {
 			const formData = new FormData();
 			formData.append("kind", kind);
 			formData.append("file", file);
-			if (caption) {
-				formData.append("caption", caption);
-			}
 			return apiClient.post("/api/v1/wellbeing/modules/{id}/media/", {
 				params: { id: moduleId },
 				body: formData,

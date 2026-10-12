@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "#/api/errors";
-import { applyApiErrorToForm } from "./form-errors";
+import { applyApiErrorToForm, getApiErrorSummary } from "./form-errors";
 
 type Values = { email: string; password: string };
 const FIELDS = ["email", "password"] as const;
@@ -97,5 +97,35 @@ describe("applyApiErrorToForm", () => {
 			message:
 				"Não foi possível concluir a operação. Verifique sua conexão e tente novamente.",
 		});
+	});
+});
+
+describe("getApiErrorSummary", () => {
+	it("junta as mensagens de details de um erro de validação", () => {
+		expect(
+			getApiErrorSummary(
+				validationError({
+					file: ["O arquivo enviado está vazio."],
+					kind: "Tipo inválido.",
+				}),
+			),
+		).toBe("O arquivo enviado está vazio. Tipo inválido.");
+	});
+
+	it("sem mensagem aproveitável em details, usa a mensagem do erro", () => {
+		expect(getApiErrorSummary(validationError({ file: [] }))).toBe(
+			"Dados inválidos.",
+		);
+	});
+
+	it("outros códigos e erro de rede usam a mensagem geral", () => {
+		expect(
+			getApiErrorSummary(
+				new ApiError(500, "INTERNAL_ERROR", "Erro interno do servidor."),
+			),
+		).toBe("Erro interno do servidor.");
+		expect(getApiErrorSummary(new TypeError("Failed to fetch"))).toBe(
+			"Não foi possível concluir a operação. Verifique sua conexão e tente novamente.",
+		);
 	});
 });

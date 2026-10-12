@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Pencil, Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Pencil, Trash2, UserPlus } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { getErrorMessage } from "#/api/errors";
 import {
@@ -14,7 +14,7 @@ import PageHeader from "#/components/PageHeader";
 import StatusNotice from "#/components/StatusNotice";
 import { Button } from "#/components/ui/button";
 import DeleteModuleDialog from "#/components/wellbeing/DeleteModuleDialog";
-import ModuleDialog from "#/components/wellbeing/ModuleDialog";
+import ModuleForm from "#/components/wellbeing/ModuleForm";
 import { modulePublicationLabel } from "#/components/wellbeing/module-labels";
 
 const wellbeingSearchSchema = z.object({
@@ -31,31 +31,53 @@ export const Route = createFileRoute("/_authenticated/wellbeing")({
 // Mesmo tamanho de página padrão do backend.
 const PAGE_SIZE = 20;
 
-// Módulo cuja categoria não veio na listagem de categorias.
+// Conteúdo cuja categoria não veio na listagem de categorias.
 const UNKNOWN_CATEGORY = "—";
 
 type ModuleAction = "edit" | "delete";
 
-type OpenDialog =
-	| { type: "create" }
-	| { type: ModuleAction; module: WellbeingModule }
-	| null;
+// O formulário ocupa o cartão no lugar da lista; `module` ausente é cadastro.
+type OpenForm = { module?: WellbeingModule } | null;
 
 const columnHelper = createDataTableColumnHelper<WellbeingModule>();
+
+/** Célula no formato do design: o nome da coluna em destaque antes do valor. */
+function LabeledValue({ label, value }: { label: string; value: string }) {
+	return (
+		<>
+			<span className="font-semibold">{label}:</span> {value}
+		</>
+	);
+}
 
 function buildColumns(
 	categoryNames: ReadonlyMap<string, string>,
 	onAction: (type: ModuleAction, module: WellbeingModule) => void,
 ) {
 	return columnHelper.columns([
-		columnHelper.accessor("title", { header: "Título" }),
+		columnHelper.accessor("title", {
+			header: "Título",
+			cell: ({ getValue }) => (
+				<span className="font-semibold">{getValue()}</span>
+			),
+		}),
 		columnHelper.accessor("category", {
 			header: "Categoria",
-			cell: ({ getValue }) => categoryNames.get(getValue()) ?? UNKNOWN_CATEGORY,
+			cell: ({ getValue }) => (
+				<LabeledValue
+					label="Categoria"
+					value={categoryNames.get(getValue()) ?? UNKNOWN_CATEGORY}
+				/>
+			),
 		}),
 		columnHelper.accessor("is_published", {
-			header: "Publicação",
-			cell: ({ getValue }) => modulePublicationLabel(getValue()),
+			header: "Visibilidade",
+			cell: ({ getValue }) => (
+				<LabeledValue
+					label="Visibilidade"
+					value={modulePublicationLabel(getValue())}
+				/>
+			),
 		}),
 		columnHelper.display({
 			id: "actions",
@@ -73,7 +95,7 @@ function buildColumns(
 					<Button
 						variant="ghost-destructive"
 						size="icon"
-						aria-label={`Excluir ${module.title}`}
+						aria-label={`Deletar ${module.title}`}
 						onClick={() => onAction("delete", module)}
 					>
 						<Trash2 aria-hidden="true" />
@@ -88,19 +110,29 @@ function WellbeingPage() {
 	const { page = 1 } = Route.useSearch();
 	const navigate = Route.useNavigate();
 	const modules = useWellbeingModules({ page, pageSize: PAGE_SIZE });
-	// A coluna "Categoria" mostra o nome; a listagem de módulos só traz o id.
+	// A coluna "Categoria" mostra o nome; a listagem de conteúdos só traz o id.
 	const categories = useWellbeingCategories();
-	const [openDialog, setOpenDialog] = useState<OpenDialog>(null);
+	const [openForm, setOpenForm] = useState<OpenForm>(null);
+	const [moduleToDelete, setModuleToDelete] = useState<WellbeingModule | null>(
+		null,
+	);
 	const [notice, setNotice] = useState<string | null>(null);
 
-	const showDialog = (dialog: OpenDialog) => {
+	const isFormOpen = openForm !== null;
+	const cardContentRef = useRef<HTMLDivElement>(null);
+	const wasFormOpen = useRef(isFormOpen);
+	useEffect(() => {
+		// A troca entre lista e formulário tira da tela o botão que tinha o foco:
+		// ele vai para o conteúdo novo do cartão, em vez de se perder no <body>.
+		if (wasFormOpen.current !== isFormOpen) {
+			wasFormOpen.current = isFormOpen;
+			cardContentRef.current?.focus();
+		}
+	}, [isFormOpen]);
+
+	const showForm = (form: OpenForm) => {
 		setNotice(null);
-		setOpenDialog(dialog);
-	};
-	const closeDialog = () => setOpenDialog(null);
-	const finishDialog = (message: string) => {
-		setNotice(message);
-		setOpenDialog(null);
+		setOpenForm(form);
 	};
 	const goToPage = (nextPage: number) =>
 		void navigate({
@@ -115,7 +147,11 @@ function WellbeingPage() {
 				new Map(categoryList?.map(({ id, name }) => [id, name])),
 				(type, module) => {
 					setNotice(null);
-					setOpenDialog({ type, module });
+					if (type === "edit") {
+						setOpenForm({ module });
+					} else {
+						setModuleToDelete(module);
+					}
 				},
 			),
 		[categoryList],
@@ -128,58 +164,65 @@ function WellbeingPage() {
 		<>
 			<PageHeader
 				title="Bem-estar"
-				description="Cadastre e gerencie os módulos de bem-estar disponíveis para os professores."
+				description="Cadastre e gerencie os conteúdos de bem-estar disponíveis para os professores."
 			/>
 			<ContentCard>
-				<StatusNotice message={notice} />
-				<DataTable
-					title="Lista de módulos"
-					action={
-						<Button
-							variant="outline"
-							onClick={() => showDialog({ type: "create" })}
-						>
-							<Plus aria-hidden="true" />
-							Cadastrar módulo
-						</Button>
-					}
-					columns={columns}
-					data={modules.data?.results}
-					rowCount={modules.data?.count}
-					pagination={{ pageIndex: page - 1, pageSize: PAGE_SIZE }}
-					onPaginationChange={({ pageIndex }) => goToPage(pageIndex + 1)}
-					getRowId={(module) => module.id}
-					isPending={modules.isPending || categories.isPending}
-					isUpdating={modules.isFetching && !modules.isPending}
-					error={
-						failedQuery
-							? {
-									message: getErrorMessage(failedQuery.error),
-									onRetry: () => void failedQuery.refetch(),
+				<div
+					ref={cardContentRef}
+					tabIndex={-1}
+					className="rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+				>
+					{openForm ? (
+						<ModuleForm
+							module={openForm.module}
+							onClose={() => setOpenForm(null)}
+							onSuccess={(message) => {
+								setNotice(message);
+								setOpenForm(null);
+							}}
+						/>
+					) : (
+						<>
+							<StatusNotice message={notice} />
+							<DataTable
+								title="Lista de conteúdo"
+								action={
+									<Button variant="outline" onClick={() => showForm({})}>
+										<UserPlus aria-hidden="true" className="text-foreground" />
+										Cadastrar conteúdo
+									</Button>
 								}
-							: undefined
-					}
-					loadingLabel="Carregando módulos…"
-					emptyMessage='Nenhum módulo cadastrado ainda. Use "Cadastrar módulo" para criar o primeiro.'
-				/>
+								columns={columns}
+								data={modules.data?.results}
+								rowCount={modules.data?.count}
+								pagination={{ pageIndex: page - 1, pageSize: PAGE_SIZE }}
+								onPaginationChange={({ pageIndex }) => goToPage(pageIndex + 1)}
+								getRowId={(module) => module.id}
+								isPending={modules.isPending || categories.isPending}
+								isUpdating={modules.isFetching && !modules.isPending}
+								error={
+									failedQuery
+										? {
+												message: getErrorMessage(failedQuery.error),
+												onRetry: () => void failedQuery.refetch(),
+											}
+										: undefined
+								}
+								loadingLabel="Carregando conteúdos…"
+								emptyMessage='Nenhum conteúdo cadastrado ainda. Use "Cadastrar conteúdo" para criar o primeiro.'
+							/>
+						</>
+					)}
+				</div>
 			</ContentCard>
 
-			{openDialog?.type === "create" && (
-				<ModuleDialog onClose={closeDialog} onSuccess={finishDialog} />
-			)}
-			{openDialog?.type === "edit" && (
-				<ModuleDialog
-					module={openDialog.module}
-					onClose={closeDialog}
-					onSuccess={finishDialog}
-				/>
-			)}
-			{openDialog?.type === "delete" && (
+			{moduleToDelete && (
 				<DeleteModuleDialog
-					module={openDialog.module}
-					onClose={closeDialog}
+					module={moduleToDelete}
+					onClose={() => setModuleToDelete(null)}
 					onSuccess={(message) => {
-						finishDialog(message);
+						setNotice(message);
+						setModuleToDelete(null);
 						// A página que ficou sem linhas deixou de existir no backend.
 						if (rowsOnPage === 1 && page > 1) {
 							goToPage(page - 1);

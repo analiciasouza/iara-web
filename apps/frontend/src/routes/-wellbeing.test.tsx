@@ -57,6 +57,10 @@ const publishedDetail = {
 	[GET_PUBLISHED]: () => jsonResponse(200, PUBLISHED_MODULE),
 };
 
+function listRegion() {
+	return screen.findByRole("region", { name: "Lista de conteúdo" });
+}
+
 describe("rota /wellbeing — lista", () => {
 	it("mostra o cabeçalho e o cartão da lista com o botão de cadastro", async () => {
 		openWellbeingPage(listOf());
@@ -67,36 +71,45 @@ describe("rota /wellbeing — lista", () => {
 		).toBeInTheDocument();
 		expect(
 			within(main).getByText(
-				"Cadastre e gerencie os módulos de bem-estar disponíveis para os professores.",
+				"Cadastre e gerencie os conteúdos de bem-estar disponíveis para os professores.",
 			),
 		).toBeInTheDocument();
-		const list = await within(main).findByRole("region", {
-			name: "Lista de módulos",
-		});
+		const list = await listRegion();
 		expect(
-			within(list).getByRole("heading", { level: 2, name: "Lista de módulos" }),
+			within(list).getByRole("heading", {
+				level: 2,
+				name: "Lista de conteúdo",
+			}),
 		).toBeInTheDocument();
 		expect(
-			within(list).getByRole("button", { name: "Cadastrar módulo" }),
+			within(list).getByRole("button", { name: "Cadastrar conteúdo" }),
 		).toBeInTheDocument();
 	});
 
-	it("lista os módulos com a categoria pelo nome, a publicação em texto e as ações", async () => {
+	it("lista os conteúdos com o rótulo antes da categoria e da visibilidade, e as ações", async () => {
 		const { fetchMock } = openWellbeingPage(listOf());
 
 		const table = await screen.findByRole("table", {
-			name: "Lista de módulos",
+			name: "Lista de conteúdo",
 		});
 		expect(
 			within(table)
 				.getAllByRole("columnheader")
 				.map((header) => header.textContent),
-		).toEqual(["Título", "Categoria", "Publicação", "Ações"]);
+		).toEqual(["Título", "Categoria", "Visibilidade", "Ações"]);
 
 		const publishedRow = await moduleRow("Higiene do sono");
-		expect(within(publishedRow).getByText("Sono")).toBeInTheDocument();
-		expect(within(publishedRow).getByText("Publicado")).toBeInTheDocument();
-		for (const name of ["Editar Higiene do sono", "Excluir Higiene do sono"]) {
+		expect(
+			within(publishedRow)
+				.getAllByRole("cell")
+				.slice(0, 3)
+				.map((cell) => cell.textContent),
+		).toEqual([
+			"Higiene do sono",
+			"Categoria: Sono",
+			"Visibilidade: Publicado",
+		]);
+		for (const name of ["Editar Higiene do sono", "Deletar Higiene do sono"]) {
 			expect(within(publishedRow).getByRole("button", { name })).toBeEnabled();
 		}
 
@@ -111,7 +124,7 @@ describe("rota /wellbeing — lista", () => {
 		expect(request.url.searchParams.get("page_size")).toBe("20");
 	});
 
-	it("módulo de categoria que não veio na listagem mostra um traço", async () => {
+	it("conteúdo de categoria que não veio na listagem mostra um traço", async () => {
 		openWellbeingPage(
 			listOf(pageOf([{ ...PUBLISHED_MODULE, category: "outra-categoria" }])),
 		);
@@ -127,7 +140,9 @@ describe("rota /wellbeing — lista", () => {
 			[MODULES_ROUTE]: () => pendingList.promise,
 		});
 
-		expect(await screen.findByText("Carregando módulos…")).toBeInTheDocument();
+		expect(
+			await screen.findByText("Carregando conteúdos…"),
+		).toBeInTheDocument();
 		const main = screen.getByRole("main");
 		// Cinco linhas de quatro colunas.
 		expect(main.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(20);
@@ -137,7 +152,7 @@ describe("rota /wellbeing — lista", () => {
 
 		await moduleRow("Higiene do sono");
 		expect(main.querySelector('[data-slot="skeleton"]')).toBeNull();
-		expect(screen.queryByText("Carregando módulos…")).toBeNull();
+		expect(screen.queryByText("Carregando conteúdos…")).toBeNull();
 	});
 
 	it("segue no skeleton até as categorias chegarem, para não mostrar id no lugar do nome", async () => {
@@ -147,7 +162,9 @@ describe("rota /wellbeing — lista", () => {
 			[MODULES_ROUTE]: () => jsonResponse(200, TWO_MODULES),
 		});
 
-		expect(await screen.findByText("Carregando módulos…")).toBeInTheDocument();
+		expect(
+			await screen.findByText("Carregando conteúdos…"),
+		).toBeInTheDocument();
 		await waitFor(() =>
 			expect(requestsTo(fetchMock, MODULES_ROUTE)).toHaveLength(1),
 		);
@@ -161,12 +178,12 @@ describe("rota /wellbeing — lista", () => {
 		expect(within(row).getByText("Sono")).toBeInTheDocument();
 	});
 
-	it("sem módulos, diz o que não existe e como criar", async () => {
+	it("sem conteúdos, diz o que não existe e como criar", async () => {
 		openWellbeingPage(listOf(pageOf([])));
 
 		expect(
 			await screen.findByText(
-				'Nenhum módulo cadastrado ainda. Use "Cadastrar módulo" para criar o primeiro.',
+				'Nenhum conteúdo cadastrado ainda. Use "Cadastrar conteúdo" para criar o primeiro.',
 			),
 		).toBeInTheDocument();
 		expect(screen.queryByRole("navigation", { name: "Paginação" })).toBeNull();
@@ -189,7 +206,7 @@ describe("rota /wellbeing — lista", () => {
 			"Você não tem permissão.",
 		);
 		expect(
-			screen.getByRole("heading", { name: "Lista de módulos" }),
+			screen.getByRole("heading", { name: "Lista de conteúdo" }),
 		).toBeInTheDocument();
 		expect(screen.queryByRole("table")).not.toBeInTheDocument();
 
@@ -293,130 +310,167 @@ describe("rota /wellbeing — paginação no servidor", () => {
 			requestsTo(fetchMock, MODULES_ROUTE)[0].url.searchParams.get("page"),
 		).toBe("1");
 	});
+
+	it("editar a partir de outra página volta para a mesma página da lista", async () => {
+		const { router } = openWellbeingPage(
+			{ ...listOf(pageOf([PUBLISHED_MODULE], 45)), ...publishedDetail },
+			"/wellbeing?page=2",
+		);
+		const { user, form } = await openEditForm();
+
+		await user.click(within(form).getByRole("button", { name: "Cancelar" }));
+
+		expect(await screen.findByText("Página 2 de 3")).toBeInTheDocument();
+		expect(router.state.location.search).toEqual({ page: 2 });
+	});
 });
 
 type User = ReturnType<typeof userEvent.setup>;
 
-async function openCreateDialog() {
+async function openCreateForm() {
 	const user = userEvent.setup();
 	await user.click(
-		await screen.findByRole("button", { name: "Cadastrar módulo" }),
+		await screen.findByRole("button", { name: "Cadastrar conteúdo" }),
 	);
-	const dialog = await screen.findByRole("dialog", {
-		name: "Cadastrar módulo",
+	const form = await screen.findByRole("region", {
+		name: "Cadastro de conteúdo",
 	});
-	return { user, dialog };
+	return { user, form };
 }
 
-async function chooseOption(
-	user: User,
-	dialog: HTMLElement,
-	label: string,
-	option: string,
-) {
-	await user.click(within(dialog).getByRole("combobox", { name: label }));
+async function openEditForm() {
+	const user = userEvent.setup();
+	await user.click(
+		await screen.findByRole("button", { name: "Editar Higiene do sono" }),
+	);
+	const form = await screen.findByRole("region", { name: "Editar conteúdo" });
+	return { user, form };
+}
+
+function visibilitySelect(form: HTMLElement) {
+	return within(form).getByRole("combobox", { name: "Visibilidade" });
+}
+
+async function chooseVisibility(user: User, form: HTMLElement, option: string) {
+	await user.click(visibilitySelect(form));
 	await user.click(await screen.findByRole("option", { name: option }));
 }
 
-function saveButton(dialog: HTMLElement) {
-	return within(dialog).getByRole("button", { name: "Salvar" });
+function categoryOption(form: HTMLElement, name: string) {
+	return within(form).getByRole("radio", { name });
 }
 
-async function fillRequiredFields(user: User, dialog: HTMLElement) {
+function saveButton(form: HTMLElement) {
+	return within(form).getByRole("button", { name: "Salvar" });
+}
+
+async function fillRequiredFields(user: User, form: HTMLElement) {
 	await user.type(
-		await within(dialog).findByLabelText("Título"),
+		await within(form).findByLabelText("Título"),
 		"Respiração guiada",
 	);
-	await chooseOption(user, dialog, "Categoria", "Respiração");
+	await user.click(categoryOption(form, "Respiração"));
 }
 
 describe("rota /wellbeing — cadastrar", () => {
-	it("abre com os padrões do backend e sem a área de anexos", async () => {
+	it("abre o formulário no cartão, no lugar da lista, com os padrões do backend e sem anexos", async () => {
 		openWellbeingPage(listOf());
-		const { dialog } = await openCreateDialog();
+		const { form } = await openCreateForm();
 
-		expect(dialog).toHaveAccessibleDescription(
-			"Informe os dados do módulo. Os anexos são enviados depois de salvar.",
-		);
-		expect(await within(dialog).findByLabelText("Título")).toHaveValue("");
-		expect(within(dialog).getByLabelText("Resumo")).toHaveValue("");
-		expect(within(dialog).getByLabelText("Conteúdo (Markdown)")).toHaveValue(
-			"",
-		);
 		expect(
-			within(dialog).getByRole("combobox", { name: "Categoria" }),
-		).toHaveTextContent("Selecione uma categoria");
+			within(form).getByRole("heading", {
+				level: 2,
+				name: "Cadastro de conteúdo",
+			}),
+		).toBeInTheDocument();
 		expect(
-			within(dialog).getByRole("combobox", { name: "Publicação" }),
-		).toHaveTextContent("Rascunho");
-		expect(within(dialog).getByLabelText("Posição")).toHaveValue(0);
-		// O upload exige o módulo já criado.
-		expect(
-			within(dialog).queryByRole("heading", { name: "Anexos" }),
+			screen.queryByRole("region", { name: "Lista de conteúdo" }),
 		).not.toBeInTheDocument();
+		// O botão que abriu saiu da tela: o foco vai para o conteúdo novo do cartão.
+		expect(form.parentElement).toHaveFocus();
+
+		expect(await within(form).findByLabelText("Título")).toHaveValue("");
+		expect(within(form).getByLabelText("Resumo")).toHaveValue("");
+		expect(within(form).getByLabelText("Conteúdo (Markdown)")).toHaveValue("");
+		const categoryGroup = within(form).getByRole("radiogroup", {
+			name: "Categoria",
+		});
 		expect(
-			within(dialog).queryByLabelText("Adicionar anexo"),
+			within(categoryGroup)
+				.getAllByRole("radio")
+				.map((radio) => radio.getAttribute("aria-checked")),
+		).toEqual(["false", "false"]);
+		expect(categoryOption(form, "Sono")).toBeInTheDocument();
+		expect(categoryOption(form, "Respiração")).toBeInTheDocument();
+		expect(visibilitySelect(form)).toHaveTextContent("Rascunho");
+		// Cinza no cadastro, como no frame.
+		expect(visibilitySelect(form)).toHaveClass("bg-secondary");
+		expect(within(form).getByLabelText("Posição")).toHaveValue(0);
+		// O upload exige o conteúdo já criado.
+		expect(
+			within(form).queryByLabelText("Adicionar anexo/imagem"),
 		).not.toBeInTheDocument();
 	});
 
 	it("valida o óbvio no cliente sem chamar o backend", async () => {
 		const { fetchMock } = openWellbeingPage(listOf());
-		const { user, dialog } = await openCreateDialog();
-		const titleInput = await within(dialog).findByLabelText("Título");
+		const { user, form } = await openCreateForm();
+		const titleInput = await within(form).findByLabelText("Título");
 
-		await user.click(saveButton(dialog));
+		await user.click(saveButton(form));
 
-		const titleMessage = await within(dialog).findByText("Informe o título.");
+		const titleMessage = await within(form).findByText("Informe o título.");
 		expect(titleInput).toHaveAttribute("aria-invalid", "true");
 		expect(titleInput).toHaveAttribute("aria-describedby", titleMessage.id);
-		const categoryMessage = within(dialog).getByText(
-			"Selecione uma categoria.",
+		const categoryMessage = within(form).getByText("Selecione uma categoria.");
+		const categoryGroup = within(form).getByRole("radiogroup", {
+			name: "Categoria",
+		});
+		expect(categoryGroup).toHaveAttribute("aria-invalid", "true");
+		expect(categoryGroup).toHaveAttribute(
+			"aria-describedby",
+			categoryMessage.id,
 		);
-		expect(
-			within(dialog).getByRole("combobox", { name: "Categoria" }),
-		).toHaveAttribute("aria-describedby", categoryMessage.id);
 		expect(requestsTo(fetchMock, CREATE_MODULE_ROUTE)).toHaveLength(0);
 	});
 
 	it("espelha os limites do backend: tamanho do título e do resumo, posição inteira e não negativa", async () => {
 		const { fetchMock } = openWellbeingPage(listOf());
-		const { user, dialog } = await openCreateDialog();
-		const positionInput = await within(dialog).findByLabelText("Posição");
+		const { user, form } = await openCreateForm();
+		const positionInput = await within(form).findByLabelText("Posição");
 
-		await user.click(within(dialog).getByLabelText("Título"));
+		await user.click(within(form).getByLabelText("Título"));
 		await user.paste("a".repeat(201));
-		await user.click(within(dialog).getByLabelText("Resumo"));
+		await user.click(within(form).getByLabelText("Resumo"));
 		await user.paste("b".repeat(501));
 		await user.clear(positionInput);
-		await user.click(saveButton(dialog));
+		await user.click(saveButton(form));
 
 		expect(
-			await within(dialog).findByText(
+			await within(form).findByText(
 				"O título deve ter no máximo 200 caracteres.",
 			),
 		).toBeVisible();
 		expect(
-			within(dialog).getByText("O resumo deve ter no máximo 500 caracteres."),
+			within(form).getByText("O resumo deve ter no máximo 500 caracteres."),
 		).toBeVisible();
-		expect(
-			within(dialog).getByText("Informe um número inteiro."),
-		).toBeVisible();
+		expect(within(form).getByText("Informe um número inteiro.")).toBeVisible();
 		expect(positionInput).toHaveValue(null);
 
 		await user.type(positionInput, "-1");
 		expect(
-			await within(dialog).findByText("A posição não pode ser negativa."),
+			await within(form).findByText("A posição não pode ser negativa."),
 		).toBeVisible();
 
 		await user.clear(positionInput);
 		await user.type(positionInput, "1.5");
 		expect(
-			await within(dialog).findByText("Informe um número inteiro."),
+			await within(form).findByText("Informe um número inteiro."),
 		).toBeVisible();
 		expect(requestsTo(fetchMock, CREATE_MODULE_ROUTE)).toHaveLength(0);
 	});
 
-	it("trava o envio enquanto salva e, depois de criado, segue aberto como edição com a área de anexos", async () => {
+	it("trava o envio enquanto salva e, depois de criado, segue no formulário como edição com a área de anexos", async () => {
 		const pendingCreate = deferredResponse();
 		let created = false;
 		const { fetchMock } = openWellbeingPage({
@@ -430,42 +484,41 @@ describe("rota /wellbeing — cadastrar", () => {
 			[GET_NEW]: () => jsonResponse(200, NEW_MODULE),
 			[UPDATE_NEW]: () => jsonResponse(200, NEW_MODULE),
 		});
-		const { user, dialog } = await openCreateDialog();
+		const { user, form } = await openCreateForm();
 
-		await fillRequiredFields(user, dialog);
+		await fillRequiredFields(user, form);
 		await user.type(
-			within(dialog).getByLabelText("Resumo"),
+			within(form).getByLabelText("Resumo"),
 			"Três minutos de pausa.",
 		);
 		await user.type(
-			within(dialog).getByLabelText("Conteúdo (Markdown)"),
+			within(form).getByLabelText("Conteúdo (Markdown)"),
 			"Inspire e expire.",
 		);
-		await chooseOption(user, dialog, "Publicação", "Publicado");
-		const positionInput = within(dialog).getByLabelText("Posição");
+		await chooseVisibility(user, form, "Publicado");
+		const positionInput = within(form).getByLabelText("Posição");
 		await user.clear(positionInput);
 		await user.type(positionInput, "2");
-		await user.click(saveButton(dialog));
+		await user.click(saveButton(form));
 
 		expect(
-			await within(dialog).findByRole("button", { name: "Salvando…" }),
+			await within(form).findByRole("button", { name: "Salvando…" }),
 		).toBeDisabled();
 		expect(
-			within(dialog).getByRole("button", { name: "Cancelar" }),
+			within(form).getByRole("button", { name: "Cancelar" }),
 		).toBeDisabled();
-		// Esc não fecha no meio do envio: o resultado ficaria sem ser visto.
-		await user.keyboard("{Escape}");
-		expect(dialog).toBeInTheDocument();
 
 		created = true;
 		pendingCreate.resolve(jsonResponse(201, NEW_MODULE));
 
 		expect(
-			await within(dialog).findByText(
-				"Módulo Respiração guiada cadastrado. Agora você pode adicionar anexos.",
+			await within(form).findByText(
+				"Conteúdo Respiração guiada cadastrado. Agora você pode adicionar anexos.",
 			),
 		).toBeInTheDocument();
-		expect(dialog).toHaveAccessibleName("Editar módulo");
+		expect(form).toHaveAccessibleName("Editar conteúdo");
+		// Verde na edição, como no frame.
+		expect(visibilitySelect(form)).toHaveClass("bg-primary");
 		expect(requestsTo(fetchMock, CREATE_MODULE_ROUTE)[0].body).toEqual({
 			title: "Respiração guiada",
 			summary: "Três minutos de pausa.",
@@ -474,27 +527,46 @@ describe("rota /wellbeing — cadastrar", () => {
 			is_published: true,
 			position: 2,
 		});
-		expect(requestsTo(fetchMock, MODULES_ROUTE)).toHaveLength(2);
+		expect(within(form).getByLabelText("Adicionar anexo/imagem")).toBeEnabled();
 		expect(
-			within(dialog).getByRole("heading", { level: 3, name: "Anexos" }),
-		).toBeInTheDocument();
-		expect(within(dialog).getByLabelText("Adicionar anexo")).toBeEnabled();
-		expect(
-			await within(dialog).findByText(
+			await within(form).findByText(
 				"Nenhum anexo enviado ainda. Use a área acima para enviar o primeiro.",
 			),
 		).toBeInTheDocument();
 
-		// Salvar de novo edita o módulo recém-criado em vez de criar outro.
-		await user.click(saveButton(dialog));
+		// Salvar de novo edita o conteúdo recém-criado em vez de criar outro.
+		await user.click(saveButton(form));
 
-		await waitFor(() => expect(dialog).not.toBeInTheDocument());
+		await waitFor(() => expect(form).not.toBeInTheDocument());
 		expect(requestsTo(fetchMock, CREATE_MODULE_ROUTE)).toHaveLength(1);
 		expect(requestsTo(fetchMock, UPDATE_NEW)).toHaveLength(1);
 		expect(await moduleRow("Respiração guiada")).toBeInTheDocument();
 		expect(
-			screen.getByText("Módulo Respiração guiada atualizado."),
+			screen.getByText("Conteúdo Respiração guiada atualizado."),
 		).toBeInTheDocument();
+	});
+
+	it("depois de cadastrar, cancelar volta para a lista já com o conteúdo novo", async () => {
+		let created = false;
+		const { fetchMock } = openWellbeingPage({
+			...categoriesList,
+			[MODULES_ROUTE]: () =>
+				jsonResponse(200, pageOf(created ? [NEW_MODULE] : [])),
+			[CREATE_MODULE_ROUTE]: () => {
+				created = true;
+				return jsonResponse(201, NEW_MODULE);
+			},
+			[GET_NEW]: () => jsonResponse(200, NEW_MODULE),
+		});
+		const { user, form } = await openCreateForm();
+
+		await fillRequiredFields(user, form);
+		await user.click(saveButton(form));
+		await within(form).findByText(/cadastrado/);
+		await user.click(within(form).getByRole("button", { name: "Cancelar" }));
+
+		expect(await moduleRow("Respiração guiada")).toBeInTheDocument();
+		expect(requestsTo(fetchMock, UPDATE_NEW)).toHaveLength(0);
 	});
 
 	it("leva o erro de details do backend para o campo certo", async () => {
@@ -507,21 +579,21 @@ describe("rota /wellbeing — cadastrar", () => {
 					],
 				}),
 		});
-		const { user, dialog } = await openCreateDialog();
+		const { user, form } = await openCreateForm();
 
-		await fillRequiredFields(user, dialog);
-		await user.click(saveButton(dialog));
+		await fillRequiredFields(user, form);
+		await user.click(saveButton(form));
 
-		const message = await within(dialog).findByText(
+		const message = await within(form).findByText(
 			"Certifique-se de que este campo não tenha mais de 200 caracteres.",
 		);
-		const titleInput = within(dialog).getByLabelText("Título");
+		const titleInput = within(form).getByLabelText("Título");
 		expect(titleInput).toHaveAttribute("aria-invalid", "true");
 		expect(titleInput).toHaveAttribute("aria-describedby", message.id);
-		expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
-		expect(saveButton(dialog)).toBeEnabled();
-		// Sem módulo salvo, a área de anexos continua fora.
-		expect(dialog).toHaveAccessibleName("Cadastrar módulo");
+		expect(within(form).queryByRole("alert")).not.toBeInTheDocument();
+		expect(saveButton(form)).toBeEnabled();
+		// Sem conteúdo salvo, o formulário continua sendo de cadastro.
+		expect(form).toHaveAccessibleName("Cadastro de conteúdo");
 	});
 
 	it("mostra erro sem details como alerta acima do formulário", async () => {
@@ -534,38 +606,47 @@ describe("rota /wellbeing — cadastrar", () => {
 					"Muitas requisições. Tente novamente mais tarde.",
 				),
 		});
-		const { user, dialog } = await openCreateDialog();
+		const { user, form } = await openCreateForm();
 
-		await fillRequiredFields(user, dialog);
-		await user.click(saveButton(dialog));
+		await fillRequiredFields(user, form);
+		await user.click(saveButton(form));
 
-		expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+		expect(await within(form).findByRole("alert")).toHaveTextContent(
 			"Muitas requisições. Tente novamente mais tarde.",
 		);
-		expect(within(dialog).getByLabelText("Título")).toHaveAttribute(
+		expect(within(form).getByLabelText("Título")).toHaveAttribute(
 			"aria-invalid",
 			"false",
 		);
 	});
 
-	it("enquanto as categorias carregam, mostra skeleton no lugar do formulário", async () => {
+	it("enquanto as categorias carregam, mostra skeleton no lugar dos campos e permite voltar", async () => {
 		const pendingCategories = deferredResponse();
 		openWellbeingPage({
 			[MODULES_ROUTE]: () => jsonResponse(200, TWO_MODULES),
 			[CATEGORIES_ROUTE]: () => pendingCategories.promise,
 		});
-		const { dialog } = await openCreateDialog();
+		const { user, form } = await openCreateForm();
 
 		expect(
-			within(dialog).getByText("Carregando categorias…"),
+			within(form).getByText("Carregando categorias…"),
 		).toBeInTheDocument();
-		expect(dialog.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2);
-		expect(within(dialog).queryByLabelText("Título")).not.toBeInTheDocument();
+		expect(form.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2);
+		expect(within(form).queryByLabelText("Título")).not.toBeInTheDocument();
+		expect(
+			within(form).getByRole("button", { name: "Voltar para a lista" }),
+		).toBeEnabled();
 
 		pendingCategories.resolve(jsonResponse(200, pageOf([CATEGORY_SLEEP])));
 
-		expect(await within(dialog).findByLabelText("Título")).toBeInTheDocument();
-		expect(dialog.querySelector('[data-slot="skeleton"]')).toBeNull();
+		expect(await within(form).findByLabelText("Título")).toBeInTheDocument();
+		expect(form.querySelector('[data-slot="skeleton"]')).toBeNull();
+		expect(
+			within(form).queryByRole("button", { name: "Voltar para a lista" }),
+		).not.toBeInTheDocument();
+
+		await user.click(within(form).getByRole("button", { name: "Cancelar" }));
+		expect(await listRegion()).toBeInTheDocument();
 	});
 
 	it("em erro ao carregar as categorias, permite tentar novamente", async () => {
@@ -574,115 +655,98 @@ describe("rota /wellbeing — cadastrar", () => {
 			[MODULES_ROUTE]: () => jsonResponse(200, TWO_MODULES),
 			[CATEGORIES_ROUTE]: () => {
 				attempts += 1;
-				// Falham a busca da tela e a que o diálogo refaz ao abrir.
+				// Falham a busca da tela e a que o formulário refaz ao abrir.
 				return attempts <= 2
 					? errorResponse(403, "FORBIDDEN", "Você não tem permissão.")
 					: jsonResponse(200, pageOf([CATEGORY_SLEEP]));
 			},
 		});
 		await screen.findByRole("alert");
-		const { user, dialog } = await openCreateDialog();
+		const { user, form } = await openCreateForm();
 
-		expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+		expect(await within(form).findByRole("alert")).toHaveTextContent(
 			"Você não tem permissão.",
 		);
-		expect(within(dialog).queryByLabelText("Título")).not.toBeInTheDocument();
+		expect(within(form).queryByLabelText("Título")).not.toBeInTheDocument();
 
 		await user.click(
-			within(dialog).getByRole("button", { name: "Tentar novamente" }),
+			within(form).getByRole("button", { name: "Tentar novamente" }),
 		);
 
-		expect(await within(dialog).findByLabelText("Título")).toBeInTheDocument();
-		expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+		expect(await within(form).findByLabelText("Título")).toBeInTheDocument();
+		expect(within(form).queryByRole("alert")).not.toBeInTheDocument();
 	});
 
-	it("sem nenhuma categoria, explica por que não dá para cadastrar", async () => {
+	it("sem nenhuma categoria, explica por que não dá para cadastrar e deixa voltar para a lista", async () => {
 		openWellbeingPage({
 			[MODULES_ROUTE]: () => jsonResponse(200, pageOf([])),
 			[CATEGORIES_ROUTE]: () => jsonResponse(200, pageOf([])),
 		});
-		const { dialog } = await openCreateDialog();
+		const { user, form } = await openCreateForm();
 
 		expect(
-			await within(dialog).findByText(
-				"Nenhuma categoria de bem-estar cadastrada. O módulo precisa de uma categoria para ser salvo.",
+			await within(form).findByText(
+				"Nenhuma categoria de bem-estar cadastrada. O conteúdo precisa de uma categoria para ser salvo.",
 			),
 		).toBeInTheDocument();
-		expect(within(dialog).queryByLabelText("Título")).not.toBeInTheDocument();
+		expect(within(form).queryByLabelText("Título")).not.toBeInTheDocument();
 		expect(
-			within(dialog).queryByRole("button", { name: "Salvar" }),
+			within(form).queryByRole("button", { name: "Salvar" }),
 		).not.toBeInTheDocument();
-	});
 
-	it("cancelar fecha sem salvar e devolve o foco a quem abriu", async () => {
-		const { fetchMock } = openWellbeingPage(listOf());
-		const { user, dialog } = await openCreateDialog();
-
-		await user.type(await within(dialog).findByLabelText("Título"), "Teste");
-		await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
-
-		await waitFor(() => expect(dialog).not.toBeInTheDocument());
-		expect(requestsTo(fetchMock, CREATE_MODULE_ROUTE)).toHaveLength(0);
-		await waitFor(() =>
-			expect(
-				screen.getByRole("button", { name: "Cadastrar módulo" }),
-			).toHaveFocus(),
+		await user.click(
+			within(form).getByRole("button", { name: "Voltar para a lista" }),
 		);
 
-		await user.click(screen.getByRole("button", { name: "Cadastrar módulo" }));
+		expect(await listRegion()).toBeInTheDocument();
+	});
+
+	it("cancelar volta para a lista sem salvar e leva o foco para ela", async () => {
+		const { fetchMock } = openWellbeingPage(listOf());
+		const { user, form } = await openCreateForm();
+
+		await user.type(await within(form).findByLabelText("Título"), "Teste");
+		await user.click(within(form).getByRole("button", { name: "Cancelar" }));
+
+		const list = await listRegion();
+		expect(form).not.toBeInTheDocument();
+		expect(requestsTo(fetchMock, CREATE_MODULE_ROUTE)).toHaveLength(0);
+		expect(list.parentElement).toHaveFocus();
+
+		await user.click(
+			screen.getByRole("button", { name: "Cadastrar conteúdo" }),
+		);
 		expect(await screen.findByLabelText("Título")).toHaveValue("");
 	});
 });
 
-async function openRowDialog(buttonName: string, dialogName: string) {
-	const user = userEvent.setup();
-	await user.click(await screen.findByRole("button", { name: buttonName }));
-	const dialog = await screen.findByRole(
-		dialogName === "Excluir módulo" ? "alertdialog" : "dialog",
-		{ name: dialogName },
-	);
-	return { user, dialog };
-}
-
-function openEditDialog() {
-	return openRowDialog("Editar Higiene do sono", "Editar módulo");
-}
-
-function openDeleteDialog(title = "Higiene do sono") {
-	return openRowDialog(`Excluir ${title}`, "Excluir módulo");
-}
-
 describe("rota /wellbeing — editar", () => {
-	it("abre com os dados atuais do módulo e a área de anexos", async () => {
+	it("abre com os dados atuais do conteúdo e a área de anexos", async () => {
 		openWellbeingPage({ ...listOf(), ...publishedDetail });
 
-		const { dialog } = await openEditDialog();
+		const { form } = await openEditForm();
 
-		expect(dialog).toHaveAccessibleDescription(
-			"Altere os dados do módulo e gerencie os anexos.",
-		);
-		expect(within(dialog).getByLabelText("Título")).toHaveValue(
+		expect(
+			screen.queryByRole("region", { name: "Lista de conteúdo" }),
+		).not.toBeInTheDocument();
+		expect(within(form).getByLabelText("Título")).toHaveValue(
 			"Higiene do sono",
 		);
-		expect(within(dialog).getByLabelText("Resumo")).toHaveValue(
+		expect(within(form).getByLabelText("Resumo")).toHaveValue(
 			"Hábitos para dormir melhor.",
 		);
-		expect(within(dialog).getByLabelText("Conteúdo (Markdown)")).toHaveValue(
+		expect(within(form).getByLabelText("Conteúdo (Markdown)")).toHaveValue(
 			"# Higiene do sono\n\nDurma bem.",
 		);
-		expect(
-			within(dialog).getByRole("combobox", { name: "Categoria" }),
-		).toHaveTextContent("Sono");
-		expect(
-			within(dialog).getByRole("combobox", { name: "Publicação" }),
-		).toHaveTextContent("Publicado");
-		expect(within(dialog).getByLabelText("Posição")).toHaveValue(0);
-		expect(
-			within(dialog).getByRole("heading", { level: 3, name: "Anexos" }),
-		).toBeInTheDocument();
+		expect(categoryOption(form, "Sono")).toBeChecked();
+		expect(categoryOption(form, "Respiração")).not.toBeChecked();
+		expect(visibilitySelect(form)).toHaveTextContent("Publicado");
+		expect(visibilitySelect(form)).toHaveClass("bg-primary");
+		expect(within(form).getByLabelText("Posição")).toHaveValue(0);
+		expect(within(form).getByLabelText("Adicionar anexo/imagem")).toBeEnabled();
 	});
 
-	it("salva as alterações, fecha o diálogo e mostra a lista atualizada", async () => {
+	it("salva as alterações, volta para a lista atualizada e confirma", async () => {
 		let saved = false;
 		const updated = {
 			...PUBLISHED_MODULE,
@@ -700,16 +764,16 @@ describe("rota /wellbeing — editar", () => {
 				return jsonResponse(200, updated);
 			},
 		});
-		const { user, dialog } = await openEditDialog();
+		const { user, form } = await openEditForm();
 
-		const titleInput = within(dialog).getByLabelText("Título");
+		const titleInput = within(form).getByLabelText("Título");
 		await user.clear(titleInput);
 		await user.type(titleInput, "Sono reparador");
-		await chooseOption(user, dialog, "Categoria", "Respiração");
-		await chooseOption(user, dialog, "Publicação", "Rascunho");
-		await user.click(saveButton(dialog));
+		await user.click(categoryOption(form, "Respiração"));
+		await chooseVisibility(user, form, "Rascunho");
+		await user.click(saveButton(form));
 
-		await waitFor(() => expect(dialog).not.toBeInTheDocument());
+		await waitFor(() => expect(form).not.toBeInTheDocument());
 		expect(requestsTo(fetchMock, UPDATE_PUBLISHED)[0].body).toEqual({
 			title: "Sono reparador",
 			summary: "Hábitos para dormir melhor.",
@@ -722,11 +786,34 @@ describe("rota /wellbeing — editar", () => {
 		expect(within(row).getByText("Respiração")).toBeInTheDocument();
 		expect(within(row).getByText("Rascunho")).toBeInTheDocument();
 		expect(
-			screen.getByText("Módulo Sono reparador atualizado."),
+			screen.getByText("Conteúdo Sono reparador atualizado."),
 		).toBeInTheDocument();
 	});
 
-	it("leva o erro de details para o campo e não fecha", async () => {
+	it("a categoria também é escolhida só pelo teclado", async () => {
+		const { fetchMock } = openWellbeingPage({
+			...listOf(),
+			...publishedDetail,
+			[UPDATE_PUBLISHED]: () => jsonResponse(200, PUBLISHED_MODULE),
+		});
+		const { user, form } = await openEditForm();
+
+		categoryOption(form, "Sono").focus();
+		// A seta fica pressionada até a opção mudar, como num teclado de verdade.
+		await user.keyboard("{ArrowRight>}");
+		await waitFor(() =>
+			expect(categoryOption(form, "Respiração")).toBeChecked(),
+		);
+		await user.keyboard("{/ArrowRight}");
+		await user.click(saveButton(form));
+
+		await waitFor(() => expect(form).not.toBeInTheDocument());
+		expect(requestsTo(fetchMock, UPDATE_PUBLISHED)[0].body).toMatchObject({
+			category: CATEGORY_BREATHING.id,
+		});
+	});
+
+	it("leva o erro de details para o campo e não sai do formulário", async () => {
 		openWellbeingPage({
 			...listOf(),
 			...publishedDetail,
@@ -737,14 +824,14 @@ describe("rota /wellbeing — editar", () => {
 					],
 				}),
 		});
-		const { user, dialog } = await openEditDialog();
+		const { user, form } = await openEditForm();
 
-		await user.click(saveButton(dialog));
+		await user.click(saveButton(form));
 
-		const message = await within(dialog).findByText(
+		const message = await within(form).findByText(
 			"Certifique-se de que este valor seja maior ou igual a 0.",
 		);
-		const positionInput = within(dialog).getByLabelText("Posição");
+		const positionInput = within(form).getByLabelText("Posição");
 		expect(positionInput).toHaveAttribute("aria-invalid", "true");
 		expect(positionInput).toHaveAttribute("aria-describedby", message.id);
 	});
@@ -755,62 +842,75 @@ describe("rota /wellbeing — editar", () => {
 			...publishedDetail,
 			[UPDATE_PUBLISHED]: () =>
 				errorResponse(400, "VALIDATION", "Dados inválidos.", {
-					non_field_errors: ["Não foi possível salvar o módulo."],
+					non_field_errors: ["Não foi possível salvar o conteúdo."],
 				}),
 		});
-		const { user, dialog } = await openEditDialog();
+		const { user, form } = await openEditForm();
 
-		await user.click(saveButton(dialog));
+		await user.click(saveButton(form));
 
-		expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-			"Não foi possível salvar o módulo.",
+		expect(await within(form).findByRole("alert")).toHaveTextContent(
+			"Não foi possível salvar o conteúdo.",
 		);
 	});
 
-	it("módulo que deixou de existir vira alerta de não encontrado", async () => {
+	it("conteúdo que deixou de existir vira alerta de não encontrado", async () => {
 		openWellbeingPage({
 			...listOf(),
 			...publishedDetail,
 			[UPDATE_PUBLISHED]: () =>
 				errorResponse(404, "NOT_FOUND", "Recurso não encontrado."),
 		});
-		const { user, dialog } = await openEditDialog();
+		const { user, form } = await openEditForm();
 
-		await user.click(saveButton(dialog));
+		await user.click(saveButton(form));
 
-		expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+		expect(await within(form).findByRole("alert")).toHaveTextContent(
 			"Recurso não encontrado.",
 		);
 	});
 
-	it("Esc fecha sem salvar e devolve o foco à ação da linha", async () => {
+	it("cancelar volta para a lista sem salvar", async () => {
 		const { fetchMock } = openWellbeingPage({
 			...listOf(),
 			...publishedDetail,
 		});
-		const { user, dialog } = await openEditDialog();
+		const { user, form } = await openEditForm();
 
-		await user.keyboard("{Escape}");
+		await user.click(within(form).getByRole("button", { name: "Cancelar" }));
 
-		await waitFor(() => expect(dialog).not.toBeInTheDocument());
-		await waitFor(() =>
-			expect(
-				screen.getByRole("button", { name: "Editar Higiene do sono" }),
-			).toHaveFocus(),
-		);
+		expect(await moduleRow("Higiene do sono")).toBeInTheDocument();
+		expect(form).not.toBeInTheDocument();
 		expect(requestsTo(fetchMock, UPDATE_PUBLISHED)).toHaveLength(0);
 	});
 });
 
-describe("rota /wellbeing — excluir", () => {
-	it("pede confirmação com o título do módulo antes de excluir", async () => {
+async function openDeleteDialog(title = "Higiene do sono") {
+	const user = userEvent.setup();
+	await user.click(
+		await screen.findByRole("button", { name: `Deletar ${title}` }),
+	);
+	const dialog = await screen.findByRole("alertdialog", {
+		name: "Deletar conteúdo",
+	});
+	return { user, dialog };
+}
+
+describe("rota /wellbeing — deletar", () => {
+	it("pede confirmação com o título do conteúdo antes de deletar, sem pedir senha", async () => {
 		const { fetchMock } = openWellbeingPage(listOf());
 
 		const { user, dialog } = await openDeleteDialog();
 
 		expect(dialog).toHaveAccessibleDescription(
-			'O módulo "Higiene do sono" e os anexos dele serão excluídos. Esta ação não pode ser desfeita.',
+			'O conteúdo "Higiene do sono" e os anexos dele serão deletados. Esta ação não pode ser desfeita.',
 		);
+		expect(within(dialog).queryByLabelText(/senha/i)).not.toBeInTheDocument();
+		const buttons = within(dialog).getAllByRole("button");
+		expect(buttons.map((button) => button.textContent)).toEqual([
+			"Cancelar",
+			"Deletar",
+		]);
 		expect(requestsTo(fetchMock, DELETE_PUBLISHED)).toHaveLength(0);
 
 		await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
@@ -819,7 +919,7 @@ describe("rota /wellbeing — excluir", () => {
 		expect(requestsTo(fetchMock, DELETE_PUBLISHED)).toHaveLength(0);
 	});
 
-	it("exclui, trava o botão durante o envio e atualiza a lista", async () => {
+	it("deleta, trava o botão durante o envio e atualiza a lista", async () => {
 		const pendingDelete = deferredResponse();
 		let deleted = false;
 		const { fetchMock } = openWellbeingPage({
@@ -833,10 +933,10 @@ describe("rota /wellbeing — excluir", () => {
 		});
 		const { user, dialog } = await openDeleteDialog();
 
-		await user.click(within(dialog).getByRole("button", { name: "Excluir" }));
+		await user.click(within(dialog).getByRole("button", { name: "Deletar" }));
 
 		expect(
-			await within(dialog).findByRole("button", { name: "Excluindo…" }),
+			await within(dialog).findByRole("button", { name: "Deletando…" }),
 		).toBeDisabled();
 		expect(
 			within(dialog).getByRole("button", { name: "Cancelar" }),
@@ -852,7 +952,7 @@ describe("rota /wellbeing — excluir", () => {
 		);
 		expect(await moduleRow("Pausa para respirar")).toBeInTheDocument();
 		expect(
-			screen.getByText("Módulo Higiene do sono excluído."),
+			screen.getByText("Conteúdo Higiene do sono deletado."),
 		).toBeInTheDocument();
 	});
 
@@ -864,17 +964,17 @@ describe("rota /wellbeing — excluir", () => {
 		});
 		const { user, dialog } = await openDeleteDialog();
 
-		await user.click(within(dialog).getByRole("button", { name: "Excluir" }));
+		await user.click(within(dialog).getByRole("button", { name: "Deletar" }));
 
 		expect(await within(dialog).findByRole("alert")).toHaveTextContent(
 			"Erro interno do servidor.",
 		);
 		expect(
-			within(dialog).getByRole("button", { name: "Excluir" }),
+			within(dialog).getByRole("button", { name: "Deletar" }),
 		).toBeEnabled();
 	});
 
-	it("ao excluir a única linha de uma página, volta para a página anterior", async () => {
+	it("ao deletar a única linha de uma página, volta para a página anterior", async () => {
 		let deleted = false;
 		const { router } = openWellbeingPage(
 			{
@@ -897,31 +997,37 @@ describe("rota /wellbeing — excluir", () => {
 		);
 		const { user, dialog } = await openDeleteDialog("Pausa para respirar");
 
-		await user.click(within(dialog).getByRole("button", { name: "Excluir" }));
+		await user.click(within(dialog).getByRole("button", { name: "Deletar" }));
 
 		await waitFor(() => expect(dialog).not.toBeInTheDocument());
 		expect(await moduleRow("Higiene do sono")).toBeInTheDocument();
 		expect(router.state.location.search).toEqual({});
 		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 		expect(
-			screen.getByText("Módulo Pausa para respirar excluído."),
+			screen.getByText("Conteúdo Pausa para respirar deletado."),
 		).toBeInTheDocument();
 	});
 
-	it("a confirmação de uma ação some ao abrir o próximo diálogo", async () => {
+	it("a confirmação de uma ação some ao abrir o formulário e não volta com a lista", async () => {
 		openWellbeingPage({
 			...listOf(),
 			[DELETE_PUBLISHED]: () => new Response(null, { status: 204 }),
 		});
 		const { user, dialog } = await openDeleteDialog();
-		await user.click(within(dialog).getByRole("button", { name: "Excluir" }));
-		await screen.findByText("Módulo Higiene do sono excluído.");
+		await user.click(within(dialog).getByRole("button", { name: "Deletar" }));
+		await screen.findByText("Conteúdo Higiene do sono deletado.");
 
-		await user.click(screen.getByRole("button", { name: "Cadastrar módulo" }));
-		await screen.findByRole("dialog", { name: "Cadastrar módulo" });
+		await user.click(
+			screen.getByRole("button", { name: "Cadastrar conteúdo" }),
+		);
+		const form = await screen.findByRole("region", {
+			name: "Cadastro de conteúdo",
+		});
+		await user.click(within(form).getByRole("button", { name: "Cancelar" }));
 
+		await listRegion();
 		expect(
-			screen.queryByText("Módulo Higiene do sono excluído."),
+			screen.queryByText("Conteúdo Higiene do sono deletado."),
 		).not.toBeInTheDocument();
 	});
 });

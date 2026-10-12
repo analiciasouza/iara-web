@@ -16,12 +16,7 @@ function renderUpload(
 	const view = render(
 		<>
 			<Label htmlFor="attachment">Adicionar anexo</Label>
-			<FileUpload
-				id="attachment"
-				file={null}
-				onFileChange={onFileChange}
-				{...overrides}
-			/>
+			<FileUpload id="attachment" onFileChange={onFileChange} {...overrides} />
 		</>,
 	);
 	return {
@@ -38,8 +33,9 @@ describe("FileUpload", () => {
 		expect(input).toHaveAttribute("type", "file");
 		expect(input).toHaveAccessibleDescription(HINT);
 		expect(input).not.toHaveAttribute("multiple");
-		expect(screen.queryByText(/Arquivo selecionado/)).not.toBeInTheDocument();
 		expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+		// A região de anúncio já existe, vazia, antes de qualquer envio.
+		expect(screen.getByRole("status")).toBeEmptyDOMElement();
 	});
 
 	it("avisa o arquivo escolhido pelo seletor do dispositivo", async () => {
@@ -95,26 +91,15 @@ describe("FileUpload", () => {
 		expect(onFileChange).not.toHaveBeenCalled();
 	});
 
-	it("mostra o nome do arquivo escolhido", () => {
-		renderUpload({ file: PDF_FILE });
-
-		expect(
-			screen.getByText("Arquivo selecionado: guia.pdf"),
-		).toBeInTheDocument();
-	});
-
-	it("durante o envio, mostra progresso indeterminado e trava o campo", () => {
-		const { input } = renderUpload({
-			file: PDF_FILE,
-			isUploading: true,
-			disabled: true,
-		});
+	it("durante o envio, mostra progresso indeterminado, anuncia e trava o campo", () => {
+		const { input } = renderUpload({ isUploading: true, disabled: true });
 
 		const progress = screen.getByRole("progressbar", {
 			name: "Enviando arquivo…",
 		});
 		// Sem `value`: o fetch não informa percentual.
 		expect(progress).not.toHaveAttribute("value");
+		expect(screen.getByRole("status")).toHaveTextContent("Enviando arquivo…");
 		expect(input).toBeDisabled();
 	});
 
@@ -125,15 +110,14 @@ describe("FileUpload", () => {
 					aria-label="Adicionar anexo"
 					aria-invalid="true"
 					aria-describedby="file-error"
-					file={null}
 					onFileChange={() => {}}
 				/>
-				<p id="file-error">Selecione um arquivo.</p>
+				<p id="file-error">Tipo de arquivo não suportado.</p>
 			</>,
 		);
 
 		expect(
 			screen.getByLabelText("Adicionar anexo"),
-		).toHaveAccessibleDescription(`${HINT} Selecione um arquivo.`);
+		).toHaveAccessibleDescription(`${HINT} Tipo de arquivo não suportado.`);
 	});
 });
