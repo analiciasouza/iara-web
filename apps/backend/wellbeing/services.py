@@ -1,5 +1,7 @@
 """Regra de negócio de `wellbeing` — sem `rest_framework`, sem `Request`/`Response`."""
 
+from django.core.exceptions import ValidationError
+
 from .models import WellbeingCategory, WellbeingMedia, WellbeingModule
 
 
@@ -63,6 +65,8 @@ def add_media(
 def remove_media(*, module: WellbeingModule, media_id) -> None:
     try:
         media = WellbeingMedia.objects.get(id=media_id, module=module)
-    except WellbeingMedia.DoesNotExist as exc:
+    # `ValidationError`: a rota aceita qualquer texto como `media_id`, e um valor
+    # que não é UUID falha na conversão do campo antes de chegar ao banco.
+    except (WellbeingMedia.DoesNotExist, ValidationError) as exc:
         raise MediaNotFoundError("Mídia não encontrada.") from exc
     media.delete()

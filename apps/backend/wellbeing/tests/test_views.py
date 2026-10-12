@@ -181,3 +181,12 @@ class TestWellbeingModuleMediaSubRoute:
         response = client.delete(f"/api/v1/wellbeing/modules/{module.id}/media/{media.id}/")
 
         assert response.status_code == 404
+
+    def test_removing_media_with_non_uuid_id_returns_404(self) -> None:
+        module = WellbeingModuleFactory()
+        client = authenticated_client(AdminUserFactory())
+
+        response = client.delete(f"/api/v1/wellbeing/modules/{module.id}/media/nao-e-uuid/")
+
+        assert response.status_code == 404
+        assert response.data["error"]["code"] == "NOT_FOUND"

@@ -94,3 +94,9 @@ class TestRemoveMedia:
 
         with pytest.raises(services.MediaNotFoundError):
             services.remove_media(module=module, media_id="00000000-0000-0000-0000-000000000000")
+
+    def test_raises_when_media_id_is_not_a_uuid(self) -> None:
+        module = WellbeingModuleFactory()
+
+        with pytest.raises(services.MediaNotFoundError):
+            services.remove_media(module=module, media_id="nao-e-uuid")
