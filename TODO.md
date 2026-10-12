@@ -146,7 +146,7 @@ Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia
 - [x] `ruff check` limpo; `pytest --cov` — **8 testes** novos, **100% de cobertura** em todos os módulos de `reports`; suíte inteira do repo em **213 testes passando**, sem regressão nas fases anteriores
 - [x] Commit `caf83b4`, push e [PR #9](https://github.com/analiciasouza/professores-ia-web/pull/9) (base `develop`) — mesclada
 
-## Frontend — painel administrativo (Fases 0–3 e o design do painel mesclados em `develop`; Fase 4 implementada na branch, sem PR; Fase 5 planejada)
+## Frontend — painel administrativo (Fases 0–3 e o design do painel mesclados em `develop`; Fase 4 no PR #17; Fase 5 planejada)
 
 Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do backend acima. Uma fase = uma branch `feature/*` a partir de `develop` = um PR. Cada fase só começa com a anterior mesclada. Toda fase termina com `biome ci`, `tsc --noEmit`, `bun run build` e `vitest run --coverage` (≥ 90% no código novo) verdes. Referência: `architecture-web-frontend.md` (§9–§12) e `architecture-web-backend-api.md` §6.1, `docs/frontend-engineering-guidelines.md`.
 
@@ -239,7 +239,7 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [ ] `?page=` além do total cai no estado de erro (404 do backend), não volta sozinha à página 1
 - [ ] `testTimeout` de 20 s e `asyncUtilTimeout` de 10 s: a bateria passou a estourar o limite padrão de forma intermitente nesta máquina; alternativa é limitar workers
 
-### Frontend Fase 4 — Bem-estar (implementada, branch `feature/frontend-wellbeing`, ainda sem commit e sem PR)
+### Frontend Fase 4 — Bem-estar (implementada, branch `feature/frontend-wellbeing`, [PR #17](https://github.com/analiciasouza/iara-web/pull/17) em revisão)
 - [x] `src/api/wellbeing.ts` — hooks de categorias, lista paginada e detalhe de módulo (`GET /wellbeing/modules/{id}/`), criar, editar, excluir, enviar mídia (`multipart`: `kind`, `file`, `caption` opcional; sem `position`) e remover mídia; chaves `wellbeingCategories`, `wellbeingModuleList(params)` e `wellbeingModuleDetail(id)` em `queryKeys`, as duas últimas derivadas de `wellbeingModules`. `client.ts` não mudou — já aceitava `FormData`
 - [x] Rota `/wellbeing` no lugar do placeholder — tabela paginada no servidor (`?page=`), colunas Título / Categoria / Publicação / Ações; criar e editar em diálogo (`title`, `summary`, `body` em markdown como texto puro, `category`, `is_published`, `position`); excluir com `ConfirmDestructiveDialog`
 - [x] `FileUpload`, primitivo `textarea` em `src/components/ui/` e `src/components/wellbeing/` (`ModuleDialog`, `ModuleMediaSection`, `DeleteModuleDialog`, `module-labels.ts`); `FormActions` ganhou a prop opcional `formId` (rodapé fora do `<form>`). Nenhuma dependência nova
@@ -247,7 +247,7 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [x] `architecture-web-frontend.md` §10 e §12.4 com os arquivos e as chaves novas; "Estado atual" do `CLAUDE.md`
 - [ ] `biome ci` e `bun run build` — não rodaram na máquina de desenvolvimento (Device Guard); ficam para o CI do PR
 - [ ] Conferência visual contra o design — tela feita pela transcrição da skill `iara-ui` (`docs/design/iara-design.pdf` não está no repositório)
-- [ ] Commit e PR `feature/frontend-wellbeing` → `develop`
+- [x] PR `feature/frontend-wellbeing` → `develop` aberto — [PR #17](https://github.com/analiciasouza/iara-web/pull/17), aguardando revisão e merge
 
 **Pendências sinalizadas na Fase 4 (não decididas sozinho):**
 - [ ] Campos do formulário no estilo "contorno" com rótulo visível (primitivos existentes), não o campo lavanda de `screens.md` — depende da decisão aberta sobre o rótulo do campo lavanda
