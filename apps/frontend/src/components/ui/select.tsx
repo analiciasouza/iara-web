@@ -1,26 +1,49 @@
 import * as SelectPrimitive from "@radix-ui/react-select";
+import { cva, type VariantProps } from "class-variance-authority";
 import { Check, ChevronDown } from "lucide-react";
 import type { ComponentProps } from "react";
 import { cn } from "#/lib/utils";
 
-// Adaptado do `select` do shadcn/ui, no estilo "contorno" do design (mesma
-// caixa do Input). Teclado, foco e `role="combobox"`/`listbox` vêm do Radix.
+// Adaptado do `select` do shadcn/ui. Teclado, foco e `role="combobox"`/`listbox`
+// vêm do Radix.
 
 const Select = SelectPrimitive.Root;
 const SelectValue = SelectPrimitive.Value;
 
+// Pílula preenchida do select "Visibilidade" do formulário de conteúdo.
+const FILLED_TRIGGER =
+	"h-11 max-w-85.75 px-5 text-base font-semibold shadow-select-filled focus-visible:ring-ring/50 aria-invalid:ring-3 aria-invalid:ring-destructive/40";
+
+const selectTriggerVariants = cva(
+	"flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-2xl outline-none transition-[color,box-shadow] focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:truncate",
+	{
+		variants: {
+			variant: {
+				// Mesma caixa "lavanda" do Input.
+				field:
+					"h-12 border border-input bg-background p-3 text-field text-foreground shadow-field focus-visible:border-ring focus-visible:ring-ring/40 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground",
+				"filled-secondary": `${FILLED_TRIGGER} bg-secondary text-secondary-foreground`,
+				// No Figma o texto sobre o verde é `surface`, o token `background`.
+				"filled-primary": `${FILLED_TRIGGER} bg-primary text-background`,
+			},
+		},
+		defaultVariants: { variant: "field" },
+	},
+);
+
+type SelectTriggerProps = ComponentProps<typeof SelectPrimitive.Trigger> &
+	VariantProps<typeof selectTriggerVariants>;
+
 function SelectTrigger({
 	className,
+	variant,
 	children,
 	...props
-}: ComponentProps<typeof SelectPrimitive.Trigger>) {
+}: SelectTriggerProps) {
 	return (
 		<SelectPrimitive.Trigger
 			data-slot="select-trigger"
-			className={cn(
-				"flex h-11 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 text-base text-foreground outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground [&>span]:truncate",
-				className,
-			)}
+			className={cn(selectTriggerVariants({ variant }), className)}
 			{...props}
 		>
 			{children}

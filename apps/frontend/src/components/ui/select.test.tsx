@@ -64,4 +64,34 @@ describe("Select", () => {
 
 		expect(onValueChange).toHaveBeenCalledTimes(1);
 	});
+
+	it("tem a variante preenchida, em cinza ou na cor primária", () => {
+		render(
+			<>
+				<Select defaultValue="draft">
+					<SelectTrigger aria-label="Cadastro" variant="filled-secondary">
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectItem value="draft">Rascunho</SelectItem>
+					</SelectContent>
+				</Select>
+				<Select defaultValue="draft">
+					<SelectTrigger aria-label="Edição" variant="filled-primary">
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectItem value="draft">Rascunho</SelectItem>
+					</SelectContent>
+				</Select>
+			</>,
+		);
+
+		expect(screen.getByRole("combobox", { name: "Cadastro" })).toHaveClass(
+			"bg-secondary",
+		);
+		expect(screen.getByRole("combobox", { name: "Edição" })).toHaveClass(
+			"bg-primary",
+		);
+	});
 });

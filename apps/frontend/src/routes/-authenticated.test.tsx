@@ -14,18 +14,26 @@ import {
 	TEACHER_ME,
 } from "#/test/http";
 import { renderApp } from "#/test/render-app";
+import { pageOf, TEACHERS_ROUTE } from "#/test/teacher-fixtures";
+import { CATEGORIES_ROUTE, MODULES_ROUTE } from "#/test/wellbeing-fixtures";
 
 vi.mock("@tanstack/react-devtools", () => ({ TanStackDevtools: () => null }));
 
 const LOGOUT = "POST /api/v1/auth/logout/";
 
+// As listagens que as telas internas buscam ao abrir.
+const LIST_ROUTES = new Set([TEACHERS_ROUTE, MODULES_ROUTE, CATEGORIES_ROUTE]);
+
 function startAdminSession() {
 	setTokens({ access: "a-1", refresh: "r-1" });
-	return mockFetch(({ route }) =>
-		route === LOGOUT
-			? new Response(null, { status: 204 })
-			: sessionResponse(route),
-	);
+	return mockFetch(({ route }) => {
+		if (route === LOGOUT) {
+			return new Response(null, { status: 204 });
+		}
+		return LIST_ROUTES.has(route)
+			? jsonResponse(200, pageOf([]))
+			: sessionResponse(route);
+	});
 }
 
 async function expectLoginPage() {

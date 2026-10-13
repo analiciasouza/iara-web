@@ -90,7 +90,7 @@ export default function LinkInstitutionDialog({
 					<div className="grid gap-2">
 						<output className="sr-only">Carregando instituições…</output>
 						<Skeleton className="h-5 w-32" />
-						<Skeleton className="h-11 w-full" />
+						<Skeleton className="h-12 w-full" />
 					</div>
 				)}
 

@@ -20,7 +20,10 @@ const buttonVariants = cva(
 			},
 			size: {
 				default: "h-11 px-6",
+				// Largura fixa dos botões do rodapé de formulário em página.
+				wide: "h-11 w-44 px-6",
 				icon: "size-11",
+				"icon-lg": "size-11 [&_svg]:size-7",
 			},
 		},
 		defaultVariants: { variant: "default", size: "default" },

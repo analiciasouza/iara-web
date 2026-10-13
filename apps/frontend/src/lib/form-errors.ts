@@ -12,6 +12,22 @@ function firstMessage(value: unknown): string | undefined {
 }
 
 /**
+ * Erro do backend numa frase só, para um controle que envia sem formulário:
+ * as mensagens de `details` de um `VALIDATION`; nos demais, a mensagem do erro.
+ */
+export function getApiErrorSummary(error: unknown): string {
+	if (error instanceof ApiError && error.code === "VALIDATION") {
+		const messages = Object.values(error.details)
+			.map(firstMessage)
+			.filter((message) => message !== undefined);
+		if (messages.length > 0) {
+			return messages.join(" ");
+		}
+	}
+	return getErrorMessage(error);
+}
+
+/**
  * Leva o erro do backend para o formulário (architecture-web.md §12.6):
  * `VALIDATION` distribui `details` pelos campos; chave sem campo correspondente
  * (ex.: `non_field_errors`) e qualquer outro código viram erro geral (`root`).

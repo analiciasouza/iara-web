@@ -14,7 +14,7 @@ O projeto já está scaffoldado. Esta é a stack em uso:
 | Estado de servidor | `@tanstack/react-query` 5. Sem Redux |
 | Tabelas | `@tanstack/react-table` **9** — a API difere da v8; não copiar exemplo da v8 |
 | Formulários | `react-hook-form` 7 + `zod` 4 + `@hookform/resolvers` |
-| Primitivos de UI | Padrão shadcn em `src/components/ui/`, sobre `@radix-ui/react-slot`, `react-label`, `react-dialog`, `react-alert-dialog` e `react-select`; variantes com `class-variance-authority`, classes combinadas por `cn()` (`clsx` + `tailwind-merge`, em `lib/utils.ts`) |
+| Primitivos de UI | Padrão shadcn em `src/components/ui/`, sobre `@radix-ui/react-slot`, `react-label`, `react-dialog`, `react-alert-dialog`, `react-select` e `react-radio-group`; variantes com `class-variance-authority`, classes combinadas por `cn()` (`clsx` + `tailwind-merge`, em `lib/utils.ts`) |
 | Ícones | `lucide-react` 1 — única biblioteca de ícones |
 | Tokens e tema | Tokens semânticos do design em `src/styles.css`, fonte Inter; só tema claro (o design não tem tema escuro) |
 | Tipos da API | `openapi-typescript` 7 (`bun run gen:api`) |
@@ -28,7 +28,7 @@ O projeto já está scaffoldado. Esta é a stack em uso:
 
 A stack escolhida não traz biblioteca de componentes pronta — diferente de uma lib como Ant Design, tabela, modal e formulário são montados. Isso é mais trabalho.
 
-**Consequência assumida:** a disciplina de **três telas e nada mais** passa a ser ainda mais importante. Recomendação prática: usar primitivos acessíveis prontos (padrão Radix / shadcn, que são componentes copiados para o projeto e estilizados com Tailwind) em vez de escrever `<dialog>` e dropdown do zero. Acessibilidade de modal e menu é onde mais se perde tempo sem perceber.
+**Consequência assumida:** a disciplina de **quatro telas e nada mais** passa a ser ainda mais importante. Recomendação prática: usar primitivos acessíveis prontos (padrão Radix / shadcn, que são componentes copiados para o projeto e estilizados com Tailwind) em vez de escrever `<dialog>` e dropdown do zero. Acessibilidade de modal e menu é onde mais se perde tempo sem perceber.
 
 ## 10. Estrutura
 
@@ -55,18 +55,21 @@ apps/frontend/
 │   │   ├── reports.ts             # useReportSummary
 │   │   ├── teachers.ts            # listar, criar, editar/desativar
 │   │   ├── institutions.ts        # listar, criar, vincular professor
-│   │   └── wellbeing.ts           # Fase 4
+│   │   └── wellbeing.ts           # categorias, módulos (CRUD) e mídia (upload multipart, remoção)
 │   ├── auth/
 │   │   ├── auth-context.tsx
 │   │   ├── storage.ts             # localStorage + sync de logout entre abas
 │   │   ├── refresh.ts             # fila de refresh
 │   │   └── session.ts             # ensureAdminSession, endSession
+│   ├── assets/                    # imagens exportadas do Figma (ícones de tipo de arquivo)
 │   ├── components/
-│   │   ├── ui/                    # primitivos shadcn (button, input, label, form, skeleton, dialog, alert-dialog, select, table)
+│   │   ├── ui/                    # primitivos shadcn (button, input, label, form, skeleton, dialog, alert-dialog, select, radio-group, table, textarea)
 │   │   ├── teachers/              # diálogos da tela Professores (criar, editar, desativar, vincular)
+│   │   ├── wellbeing/             # ModuleForm.tsx (cadastro/edição no cartão), anexos, diálogo de exclusão, media-file.ts e module-labels.ts
 │   │   ├── DataTable.tsx          # tabela paginada no servidor, com os quatro estados
 │   │   ├── ConfirmDestructiveDialog.tsx
-│   │   ├── FormActions.tsx        # rodapé "Cancelar" + ação do formulário
+│   │   ├── FileUpload.tsx         # área de arrastar/selecionar arquivo; quem usa inicia o envio
+│   │   ├── FormActions.tsx        # rodapé "Cancelar" + ação do formulário; `formId` para rodapé fora do <form>, `variant="page"` no cartão
 │   │   ├── StatusNotice.tsx       # confirmação de sucesso (role="status")
 │   │   ├── AdminLayout.tsx        # Sidebar + Topbar + conteúdo + AppFooter
 │   │   ├── Sidebar.tsx
@@ -104,18 +107,20 @@ flowchart TB
 
 ## 11. Telas
 
-Três, e só.
+Quatro, e só.
 
 | Rota | Tela | Conteúdo |
 |---|---|---|
 | `/login` | Login | E-mail + senha |
 | `/` | Dashboard | Os três números de `/reports/summary/` |
 | `/teachers` | Professores | Tabela + criar/editar + vincular a instituição |
-| `/wellbeing` | Bem-estar | Tabela de módulos + CRUD + upload de mídia |
+| `/wellbeing` | Bem-estar | Tabela de conteúdos + CRUD + upload de mídia |
 
 > Nenhuma tela nova sem tirar outra. O painel é o único item cujo escopo cresce sem ninguém autorizar.
 
 **Layout.** `_authenticated.tsx` aplica o `AdminLayout` uma vez; cada tela interna renderiza só `PageHeader` + `ContentCard`. O Login fica fora desse layout.
+
+**Bem-estar.** Cadastro e edição são um formulário dentro do `ContentCard`, no lugar da lista — não diálogo nem rota nova: quem decide o que o cartão mostra é estado local de `wellbeing.tsx`. Depois de cadastrar, a tela fica no formulário em modo edição, porque o upload de mídia exige o módulo já criado.
 
 **Dashboard.** `success_rate` chega do backend já em percentual (0–100, uma casa decimal); a tela só formata em pt-BR.
 
@@ -203,15 +208,27 @@ sequenceDiagram
 ### 12.4 Estado — TanStack Query
 
 ```ts
+const teachers = ["teachers"] as const
+const wellbeingModules = ["wellbeing", "modules"] as const
+
 export const queryKeys = {
 	me: ["auth", "me"] as const,
-	teachers: ["teachers"] as const,
-	wellbeingModules: ["wellbeing", "modules"] as const,
+	teachers,
+	teacherList: (params: { page: number; pageSize: number }) =>
+		[...teachers, params] as const,
+	institutions: ["institutions"] as const,
+	wellbeingCategories: ["wellbeing", "categories"] as const,
+	wellbeingModules,
+	wellbeingModuleList: (params: { page: number; pageSize: number }) =>
+		[...wellbeingModules, "list", params] as const,
+	wellbeingModuleDetail: (id: string) =>
+		[...wellbeingModules, "detail", id] as const,
 	reportSummary: ["reports", "summary"] as const,
 }
 ```
 
 - Uma chave por recurso, exportada de um lugar só — chave inline duplicada é cache que não invalida.
+- Chave com parâmetro deriva da base (`teacherList`, `wellbeingModuleList`, `wellbeingModuleDetail`): invalidar `teachers` ou `wellbeingModules` invalida todas as variações.
 - Toda mutação invalida a chave que afeta, no `onSuccess`.
 - `useState` só para o que é de fato local: modal aberto, campo de busca, passo do formulário.
 - **Retry** (`api/query-client.ts`): query não repete em erro 4xx (resposta definitiva do backend); em rede ou 5xx, até 2 tentativas. Mutation nunca repete.
