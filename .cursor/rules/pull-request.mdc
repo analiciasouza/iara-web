@@ -1,0 +1,7 @@
+---
+description: Abre pull request seguindo o fluxo do projeto — base sempre develop, nunca homolog nem main. Use sempre que for abrir ou criar um PR neste repositório.
+alwaysApply: false
+---
+
+Guia completo: `.claude/skills/pull-request/SKILL.md` — mesmo procedimento vale para Cursor e
+Claude Code, não repita aqui. Fonte: `docs/git-workflow.md`.

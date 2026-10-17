@@ -12,6 +12,9 @@ Guia operacional para trabalhar neste repositório. Para profundidade, ver:
 - [`docs/frontend-engineering-guidelines.md`](docs/frontend-engineering-guidelines.md) — boas práticas de engenharia React/TanStack do painel; regras do subagente `frontend`
 - [`docs/frontend-design-guidelines.md`](docs/frontend-design-guidelines.md) — design de UI do painel: Figma como fonte da verdade, tokens, estados de tela e acessibilidade; regras do subagente `frontend`
 - [`docs/claude-code-agents-guide.md`](docs/claude-code-agents-guide.md) — como criar subagente e skill novos no Claude Code para este projeto
+- [`docs/cursor-agents-guide.md`](docs/cursor-agents-guide.md) — como criar rule, command e subagente novos no Cursor para este projeto
+
+O time usa Claude Code e Cursor neste repositório. `AGENTS.md` (raiz) é o espelho deste arquivo no formato que o Cursor carrega nativamente — mesmas regras não negociáveis; mantenha os dois em sincronia quando uma mudar.
 
 Este arquivo não repete o conteúdo dos documentos acima — ele resume o que muda o dia a dia de quem edita código aqui. Em caso de dúvida ou divergência, os documentos acima são a fonte da verdade; atualize-os junto com o código quando uma decisão mudar.
 

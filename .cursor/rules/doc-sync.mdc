@@ -1,0 +1,7 @@
+---
+description: Mantém a documentação em sincronia com o código — atualiza o documento-fonte certo quando uma decisão muda, e sinaliza quando algo é escopo novo ainda não descrito em nenhum documento. Use sempre que a tarefa envolver documentar uma mudança de código, decisão ou funcionalidade.
+alwaysApply: false
+---
+
+Guia completo: `.claude/skills/doc-sync/SKILL.md` — mesmo procedimento vale para Cursor e
+Claude Code, não repita aqui. Fonte: `docs/documentation-guidelines.md`.

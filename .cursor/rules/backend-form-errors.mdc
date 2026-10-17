@@ -1,0 +1,8 @@
+---
+description: Leva o erro de validação do backend (error.details) para os campos do formulário em vez de um toast genérico, e usa paginação server-side nas tabelas. Use sempre que for criar ou revisar um formulário ou tabela no apps/frontend.
+globs: apps/frontend/**
+alwaysApply: false
+---
+
+Guia completo: `.claude/skills/backend-form-errors/SKILL.md` — mesmo procedimento vale para
+Cursor e Claude Code, não repita aqui. Fonte: `docs/architecture/architecture-web.md` §5–§6.

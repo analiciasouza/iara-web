@@ -1,0 +1,9 @@
+---
+description: Estrutura endpoint novo com view fina, serializer e toda a regra de negócio em services.py. Use sempre que for implementar ou revisar um endpoint, ViewSet ou service no backend Django deste projeto.
+globs: apps/backend/**
+alwaysApply: false
+---
+
+Guia completo: `.claude/skills/django-service-layer/SKILL.md` — mesmo procedimento vale para
+Cursor e Claude Code, não repita aqui. Fonte: `docs/architecture/architecture-web.md`
+§3.2 e §3.3 (regras 1 e 2).

@@ -1,0 +1,9 @@
+---
+description: Aplica o estilo de escrita da documentação deste projeto — idioma pt-BR, tom direto, glossário de tradução fixo, sem duplicar conteúdo entre documentos. Use sempre que for escrever ou revisar texto de um arquivo .md de documentação neste repositório.
+globs: **/*.md
+alwaysApply: false
+---
+
+Guia completo: `.claude/skills/doc-style/SKILL.md` — mesmo procedimento vale para Cursor e
+Claude Code, não repita aqui. Fonte: `docs/documentation-guidelines.md` e
+`docs/architecture/architecture-web.md` §0.1 (glossário).
