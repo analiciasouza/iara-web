@@ -1,9 +1,18 @@
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
 from accounts.models import Role, User
+from accounts.serializers import absolute_file_url
 
 from .factories import AdminUserFactory, InstitutionFactory, MembershipFactory, UserFactory
+
+JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 12
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 12
+GIF = b"GIF89a" + b"\x00" * 12
+WEBP = b"RIFF" + b"\x00\x00\x00\x00" + b"WEBP" + b"\x00" * 4
+CURRENT_PASSWORD = "Senha-forte-1"
+NEW_PASSWORD = "Outra-senha-2"
 
 pytestmark = pytest.mark.django_db
 
@@ -51,9 +60,7 @@ class TestAuthFlow:
             "/api/v1/auth/token/", {"email": "prof@escola.com", "password": PASSWORD}
         )
 
-        response = client.post(
-            "/api/v1/auth/token/refresh/", {"refresh": login.data["refresh"]}
-        )
+        response = client.post("/api/v1/auth/token/refresh/", {"refresh": login.data["refresh"]})
 
         assert response.status_code == 200
         assert "access" in response.data
@@ -91,7 +98,17 @@ class TestAuthFlow:
         response = auth_client.get("/api/v1/auth/me/")
 
         assert response.status_code == 200
+        assert set(response.data) == {
+            "id",
+            "email",
+            "name",
+            "role",
+            "is_active",
+            "memberships",
+            "photo",
+        }
         assert response.data["email"] == membership.user.email
+        assert response.data["photo"] is None
         assert len(response.data["memberships"]) == 1
         assert response.data["memberships"][0]["institution"]["id"] == str(
             membership.institution.id
@@ -299,3 +316,280 @@ class TestMembershipCreationAction:
         )
 
         assert response.status_code == 403
+
+
+class TestAbsoluteFileUrl:
+    def test_returns_none_without_a_file(self) -> None:
+        assert absolute_file_url(request=None, file=None) is None
+
+    def test_keeps_an_absolute_storage_url(self) -> None:
+        class StoredFile:
+            url = "https://cdn.example/photo.jpg"
+
+        assert absolute_file_url(request=None, file=StoredFile()) == "https://cdn.example/photo.jpg"
+
+    def test_returns_the_storage_url_when_there_is_no_request(self) -> None:
+        class StoredFile:
+            url = "media/accounts/photos/foto.jpg"
+
+        assert (
+            absolute_file_url(request=None, file=StoredFile()) == "media/accounts/photos/foto.jpg"
+        )
+
+    def test_prefixes_a_relative_storage_url_before_resolving_it(self) -> None:
+        class Request:
+            def build_absolute_uri(self, url: str) -> str:
+                return f"http://testserver{url}"
+
+        class StoredFile:
+            url = "media/accounts/photos/foto.jpg"
+
+        assert (
+            absolute_file_url(request=Request(), file=StoredFile())
+            == "http://testserver/media/accounts/photos/foto.jpg"
+        )
+
+
+class TestMePhoto:
+    def test_get_returns_an_absolute_photo_url(self) -> None:
+        user = UserFactory()
+        user.photo.save("foto.jpg", SimpleUploadedFile("foto.jpg", JPEG), save=True)
+        auth_client = authenticated_client(user)
+
+        response = auth_client.get("/api/v1/auth/me/")
+
+        assert response.status_code == 200
+        assert response.data["photo"].startswith("http://testserver/media/")
+        assert "/api/v1/" not in response.data["photo"]
+
+    def test_patch_updates_name_and_photo(self) -> None:
+        user = UserFactory(name="Antigo")
+        auth_client = authenticated_client(user)
+        photo = SimpleUploadedFile("foto.jpg", JPEG, content_type="image/jpeg")
+
+        response = auth_client.patch(
+            "/api/v1/auth/me/",
+            {"name": "  Ana  ", "photo": photo},
+            format="multipart",
+        )
+
+        assert response.status_code == 200
+        assert response.data["name"] == "Ana"
+        assert response.data["photo"].startswith("http://testserver/media/")
+        user.refresh_from_db()
+        assert user.name == "Ana"
+        assert user.photo.name
+
+    @pytest.mark.parametrize(
+        ("filename", "content", "content_type"),
+        [
+            ("foto.png", PNG, "image/png"),
+            ("foto.gif", GIF, "image/gif"),
+            ("foto.webp", WEBP, "image/webp"),
+            ("foto.jpg", JPEG, "application/octet-stream"),
+        ],
+    )
+    def test_patch_accepts_supported_images(
+        self, filename: str, content: bytes, content_type: str
+    ) -> None:
+        user = UserFactory()
+        auth_client = authenticated_client(user)
+
+        response = auth_client.patch(
+            "/api/v1/auth/me/",
+            {"photo": SimpleUploadedFile(filename, content, content_type=content_type)},
+            format="multipart",
+        )
+
+        assert response.status_code == 200
+        assert response.data["photo"].startswith("http://testserver/media/")
+
+    def test_patch_without_photo_keeps_the_current_one(self) -> None:
+        user = UserFactory(name="Antigo")
+        user.photo.save("foto.jpg", SimpleUploadedFile("foto.jpg", JPEG), save=True)
+        previous_name = user.photo.name
+        auth_client = authenticated_client(user)
+
+        response = auth_client.patch("/api/v1/auth/me/", {"name": "Novo"}, format="json")
+
+        assert response.status_code == 200
+        assert response.data["name"] == "Novo"
+        user.refresh_from_db()
+        assert user.photo.name == previous_name
+        assert response.data["photo"].endswith(previous_name)
+
+    def test_patch_null_photo_removes_it(self) -> None:
+        user = UserFactory()
+        user.photo.save("foto.jpg", SimpleUploadedFile("foto.jpg", JPEG), save=True)
+        auth_client = authenticated_client(user)
+
+        response = auth_client.patch("/api/v1/auth/me/", {"photo": None}, format="json")
+
+        assert response.status_code == 200
+        assert response.data["photo"] is None
+        user.refresh_from_db()
+        assert not user.photo
+
+    def test_patch_empty_photo_removes_it(self) -> None:
+        user = UserFactory()
+        user.photo.save("foto.jpg", SimpleUploadedFile("foto.jpg", JPEG), save=True)
+        auth_client = authenticated_client(user)
+
+        response = auth_client.patch("/api/v1/auth/me/", {"photo": ""}, format="multipart")
+
+        assert response.status_code == 200
+        assert response.data["photo"] is None
+        user.refresh_from_db()
+        assert not user.photo
+
+    def test_patch_rejects_a_file_that_is_not_an_image(self) -> None:
+        user = UserFactory()
+        auth_client = authenticated_client(user)
+        upload = SimpleUploadedFile("notas.txt", b"texto", content_type="text/plain")
+
+        response = auth_client.patch("/api/v1/auth/me/", {"photo": upload}, format="multipart")
+
+        assert response.status_code == 400
+        assert response.data["error"]["code"] == "VALIDATION"
+        assert response.data["error"]["details"]["photo"] == [
+            "Envie uma imagem JPEG, PNG, WEBP ou GIF."
+        ]
+        user.refresh_from_db()
+        assert not user.photo
+
+    def test_patch_ignores_read_only_account_fields(self) -> None:
+        user = UserFactory(name="Ana", role=Role.TEACHER, is_active=True, is_staff=False)
+        auth_client = authenticated_client(user)
+
+        response = auth_client.patch(
+            "/api/v1/auth/me/",
+            {
+                "name": "Ana Maria",
+                "email": "outro@escola.com",
+                "role": Role.ADMIN,
+                "is_active": False,
+                "is_staff": True,
+            },
+            format="json",
+        )
+
+        assert response.status_code == 200
+        assert response.data["email"] == user.email
+        assert response.data["role"] == Role.TEACHER
+        assert response.data["is_active"] is True
+        user.refresh_from_db()
+        assert user.name == "Ana Maria"
+        assert user.email != "outro@escola.com"
+        assert user.role == Role.TEACHER
+        assert user.is_active is True
+        assert user.is_staff is False
+
+    def test_patch_rejects_a_blank_name(self) -> None:
+        user = UserFactory(name="Ana")
+        auth_client = authenticated_client(user)
+
+        response = auth_client.patch("/api/v1/auth/me/", {"name": "   "}, format="json")
+
+        assert response.status_code == 400
+        assert response.data["error"]["details"]["name"] == ["Informe o nome."]
+        user.refresh_from_db()
+        assert user.name == "Ana"
+
+    def test_patch_requires_authentication(self, client: APIClient) -> None:
+        response = client.patch("/api/v1/auth/me/", {"name": "Ana"}, format="json")
+
+        assert response.status_code == 401
+        assert response.data["error"]["code"] == "UNAUTHENTICATED"
+
+    def test_patch_does_not_change_another_user(self) -> None:
+        user = UserFactory(name="Ana")
+        other = UserFactory(name="Bruno")
+        auth_client = authenticated_client(user)
+
+        response = auth_client.patch("/api/v1/auth/me/", {"name": "Ana Maria"}, format="json")
+
+        assert response.status_code == 200
+        other.refresh_from_db()
+        assert other.name == "Bruno"
+
+
+class TestPasswordChange:
+    def test_changes_only_the_authenticated_user_password(self, client: APIClient) -> None:
+        user = UserFactory(password=CURRENT_PASSWORD)
+        other = UserFactory(password=CURRENT_PASSWORD)
+        auth_client = authenticated_client(user)
+
+        response = auth_client.post(
+            "/api/v1/auth/password/",
+            {
+                "current_password": CURRENT_PASSWORD,
+                "new_password": NEW_PASSWORD,
+                "email": other.email,
+            },
+            format="json",
+        )
+
+        assert response.status_code == 204
+        user.refresh_from_db()
+        other.refresh_from_db()
+        assert user.check_password(NEW_PASSWORD)
+        assert other.check_password(CURRENT_PASSWORD)
+        login = client.post("/api/v1/auth/token/", {"email": user.email, "password": NEW_PASSWORD})
+        assert login.status_code == 200
+
+    def test_wrong_current_password_is_a_validation_error_on_that_field(self) -> None:
+        user = UserFactory(password=CURRENT_PASSWORD)
+        auth_client = authenticated_client(user)
+
+        response = auth_client.post(
+            "/api/v1/auth/password/",
+            {"current_password": "errada", "new_password": NEW_PASSWORD},
+            format="json",
+        )
+
+        assert response.status_code == 400
+        assert response.data["error"]["code"] == "VALIDATION"
+        assert response.data["error"]["message"] == "Dados inválidos."
+        assert response.data["error"]["details"] == {"current_password": ["Senha atual incorreta."]}
+        user.refresh_from_db()
+        assert user.check_password(CURRENT_PASSWORD)
+
+    def test_new_password_outside_the_policy_names_the_field(self) -> None:
+        user = UserFactory(password=CURRENT_PASSWORD)
+        auth_client = authenticated_client(user)
+
+        response = auth_client.post(
+            "/api/v1/auth/password/",
+            {"current_password": CURRENT_PASSWORD, "new_password": "curta"},
+            format="json",
+        )
+
+        assert response.status_code == 400
+        assert response.data["error"]["code"] == "VALIDATION"
+        assert (
+            "A senha deve ter no mínimo 8 caracteres."
+            in response.data["error"]["details"]["new_password"]
+        )
+        user.refresh_from_db()
+        assert user.check_password(CURRENT_PASSWORD)
+
+    def test_missing_passwords_are_validation_errors(self) -> None:
+        user = UserFactory()
+        auth_client = authenticated_client(user)
+
+        response = auth_client.post("/api/v1/auth/password/", {}, format="json")
+
+        assert response.status_code == 400
+        assert response.data["error"]["code"] == "VALIDATION"
+        assert response.data["error"]["details"]["current_password"] == ["Informe a senha atual."]
+        assert response.data["error"]["details"]["new_password"] == ["Informe a nova senha."]
+
+    def test_requires_authentication(self, client: APIClient) -> None:
+        response = client.post(
+            "/api/v1/auth/password/",
+            {"current_password": CURRENT_PASSWORD, "new_password": NEW_PASSWORD},
+            format="json",
+        )
+
+        assert response.status_code == 401
+        assert response.data["error"]["code"] == "UNAUTHENTICATED"

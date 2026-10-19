@@ -104,6 +104,56 @@ def test_media_upload_is_multipart_only_with_a_binary_file(schema: dict) -> None
     assert sorted(component["required"]) == ["file", "kind"]
 
 
+def test_me_exposes_a_nullable_photo_url(schema: dict) -> None:
+    component = schema["components"]["schemas"]["Me"]
+
+    assert set(component["properties"]) == {
+        "id",
+        "email",
+        "name",
+        "role",
+        "is_active",
+        "memberships",
+        "photo",
+    }
+    assert component["properties"]["photo"] == {
+        "type": "string",
+        "format": "uri",
+        "nullable": True,
+        "readOnly": True,
+    }
+
+
+def test_me_patch_accepts_name_and_a_nullable_photo(schema: dict) -> None:
+    operation = schema["paths"]["/api/v1/auth/me/"]["patch"]
+    content = operation["requestBody"]["content"]
+    json_component = component_name(content, JSON)
+    multipart_component = component_name(content, MULTIPART)
+    component = schema["components"]["schemas"][json_component]
+
+    assert json_component == multipart_component
+    assert set(component["properties"]) == {"name", "photo"}
+    assert "required" not in component
+    assert component["properties"]["photo"] == {
+        "type": "string",
+        "format": "binary",
+        "nullable": True,
+    }
+    assert list(operation["responses"]) == ["200"]
+    assert component_name(operation["responses"]["200"]["content"], JSON) == "Me"
+
+
+def test_password_change_requires_both_passwords_and_returns_no_body(schema: dict) -> None:
+    operation = schema["paths"]["/api/v1/auth/password/"]["post"]
+    component = schema["components"]["schemas"]["PasswordChange"]
+
+    assert sorted(component["required"]) == ["current_password", "new_password"]
+    assert set(component["properties"]) == {"current_password", "new_password"}
+    assert list(operation["responses"]) == ["204"]
+    assert "content" not in operation["responses"]["204"]
+    assert "get" not in schema["paths"]["/api/v1/auth/password/"]
+
+
 def test_media_response_exposes_the_file_as_url(schema: dict) -> None:
     component = schema["components"]["schemas"]["WellbeingMedia"]
 

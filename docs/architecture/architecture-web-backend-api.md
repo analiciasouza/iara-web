@@ -46,7 +46,8 @@ class BaseModel(models.Model):
 | `POST` | `/auth/token/` | público | Login — devolve access + refresh |
 | `POST` | `/auth/token/refresh/` | público | Rotaciona o par |
 | `POST` | `/auth/logout/` | autenticado | Blacklist do refresh |
-| `GET` | `/auth/me/` | autenticado | Perfil + vínculos |
+| `GET` `PATCH` | `/auth/me/` | autenticado | Perfil + vínculos. `PATCH` altera só `name` e `photo` |
+| `POST` | `/auth/password/` | autenticado | Troca a própria senha (`current_password`, `new_password`) |
 | `GET` `POST` | `/teachers/` | admin | Listar, criar |
 | `GET` `PATCH` | `/teachers/{id}/` | admin | Detalhar, editar, desativar |
 | `GET` `POST` | `/institutions/` | admin | Listar, criar |
@@ -69,6 +70,12 @@ class BaseModel(models.Model):
 | `GET` | `/reports/summary/` | admin | Os três números |
 | `GET` | `/health/` | público | Postgres + Redis |
 | `GET` | `/schema/` | público em dev | OpenAPI 3 |
+
+`photo` em `GET /auth/me/` é a URL absoluta do storage (`null` sem foto). O app usa essa URL como veio.
+
+`PATCH /auth/me/` aceita `name` e `photo`. Sem `photo` no corpo, a atual permanece. `photo: null` no JSON, ou o campo vazio no `multipart/form-data`, remove. `email`, `role`, `is_active`, `is_staff` e `memberships` seguem somente leitura. A resposta é a do `GET`.
+
+`POST /auth/password/` responde `204`. Senha atual errada volta `VALIDATION` em `current_password`. A nova senha exige 8 caracteres, uma maiúscula, uma minúscula, um número e um caractere que não seja letra, número nem espaço.
 
 ### 6.2 Convenções
 

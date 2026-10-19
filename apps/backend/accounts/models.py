@@ -22,6 +22,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.TEACHER)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
+    # `FileField` (storage do Django), não `ImageField`: evita depender do Pillow.
+    # O que conta como imagem é conferido na entrada do perfil.
+    photo = models.FileField(upload_to="accounts/photos/%Y/%m/", null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     USERNAME_FIELD = "email"
