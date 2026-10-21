@@ -115,10 +115,13 @@ Fixadas por decisão de escopo (`architecture-core.md` §11.8) — três número
 - Criar, editar, apagar e marcar atividades como concluídas, associadas ou não a uma aula.
 - Consultar cronograma por período (obrigatoriamente filtrado por data — o app nunca baixa o histórico inteiro).
 - Receber notificação push entre 25 e 30 minutos antes do início de uma atividade pendente.
+- Ver no Início a "Atividade do dia": planos criados, aulas não canceladas e atividades do dia, no fuso do celular.
+- Consultar no sino os avisos recebidos: lembretes de atividade e fim da geração de plano de aula (pronto ou com erro), sem marcar como lido.
 
 **Critérios de aceite:**
 - [ ] Editar a data de uma atividade não exige nenhuma ação extra do professor para "reagendar" o lembrete — o sistema recalcula sozinho.
 - [ ] Uma atividade nunca gera notificação duplicada, mesmo se o sistema tiver ficado fora do ar temporariamente.
+- [ ] Cada lembrete enviado por push aparece uma vez só no sino.
 - [ ] Apagar um plano de aula não apaga aulas já cadastradas que o referenciam.
 - [ ] Cada aula tem horário de início antes do horário de término (validado).
 

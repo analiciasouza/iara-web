@@ -160,9 +160,11 @@ flowchart LR
     sch --> pln
     ntf --> acc
     ntf --> sch
+    ntf --> pln
     wbg --> acc
     rep --> acc
     rep --> pln
+    rep --> sch
 
     acc --> core
     pln --> core
@@ -180,7 +182,7 @@ flowchart LR
 
 - `core`, `integrations/push` e `apps/ia` **nunca** importam de um domínio.
 - Sem ciclos. Código compartilhado por dois domínios desce para `core`.
-- `notifications` conhece `schedule`; o contrário não. O cronograma não sabe que push existe.
+- `notifications` conhece `schedule` e `lesson_plans`; o contrário não. O cronograma não sabe que push existe, e o plano de aula só avisa que terminou pelo sinal `generation_finished`.
 - `reports` só lê. Não tem models próprios.
 
 ## 4. Domínios
@@ -580,8 +582,15 @@ def scan_upcoming_activities() -> int:
     sent = 0
     for activity in activities:
         if send_reminder(activity):
-            activity.notified_at = timezone.now()
-            activity.save(update_fields=["notified_at", "updated_at"])
+            with transaction.atomic():
+                activity.notified_at = timezone.now()
+                activity.save(update_fields=["notified_at", "updated_at"])
+                Notification.objects.create(
+                    user=activity.teacher,
+                    kind=NotificationKind.ACTIVITY_REMINDER,
+                    title=REMINDER_TITLE,
+                    message=activity.title,
+                )
             sent += 1
     return sent
 ```
@@ -590,9 +599,32 @@ def scan_upcoming_activities() -> int:
 
 **`notified_at` só é gravado após envio aceito.** Falha temporária deixa o campo nulo e a próxima varredura tenta de novo. Isso é a idempotência inteira.
 
+**O sino do app é a tabela `Notification`.** Cada item é gravado por quem gera o aviso, e o app só lê (`GET /notifications/`). Não há estado de lida.
+
+```python
+class NotificationKind(models.TextChoices):
+    ACTIVITY_REMINDER = "ACTIVITY_REMINDER", "Lembrete de atividade"
+    LESSON_PLAN_COMPLETED = "LESSON_PLAN_COMPLETED", "Plano de aula pronto"
+    LESSON_PLAN_FAILED = "LESSON_PLAN_FAILED", "Plano de aula não gerado"
+
+class Notification(BaseModel):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
+    kind = models.CharField(max_length=30, choices=NotificationKind.choices)
+    title = models.CharField(max_length=200)
+    message = models.CharField(max_length=500)
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "-created_at"])]
+```
+
+Duas origens:
+
+- **Lembrete de atividade:** gravado na varredura, na mesma transação de `notified_at`, só quando o push foi aceito. A mensagem é o título da atividade, igual ao corpo do push.
+- **Fim da geração do plano:** `lesson_plans.run_generation` envia o sinal `generation_finished` (`lesson_plans/signals.py`) ao terminar em `COMPLETED` ou `FAILED`, e `notifications/receivers.py` grava o item. O sinal mantém a dependência num sentido só: `lesson_plans` não importa `notifications`. Esse aviso só vai para o sino, não gera push.
+
 ### 4.7 `reports`
 
-Sem models. Um endpoint de leitura, três números:
+Sem models. Dois endpoints de leitura: os três números do painel e o resumo do dia do app.
 
 ```python
 # reports/services.py
@@ -605,6 +637,18 @@ def summary() -> dict:
         "success_rate": round(completed / total * 100, 1) if total else 0.0,
     }
 ```
+
+```python
+# reports/services.py — "Atividade do dia" do Início do app
+def daily_summary(*, teacher: User, starts_after, starts_before) -> dict:
+    return {
+        "lesson_plans": LessonPlan.objects.filter(teacher=teacher, created_at__gte=starts_after, created_at__lte=starts_before).count(),
+        "lessons": Lesson.objects.filter(teacher=teacher, is_canceled=False, starts_at__gte=starts_after, starts_at__lte=starts_before).count(),
+        "activities": Activity.objects.filter(teacher=teacher, starts_at__gte=starts_after, starts_at__lte=starts_before).count(),
+    }
+```
+
+**O intervalo do dia vem do app**, como em `/schedule/lessons/`: o "hoje" é o do fuso do celular, não o `TIME_ZONE` do servidor. Planos contam em qualquer status; atividades, concluídas ou não.
 
 **Existe como domínio separado por disciplina de escopo.** Enquanto relatório for um arquivo com uma função, ninguém transforma em dashboard sem perceber.
 
@@ -675,7 +719,9 @@ class BaseModel(models.Model):
 | `DELETE` | `/wellbeing/modules/{id}/media/{media_id}/` | admin | Remover mídia |
 | `POST` | `/notifications/devices/` | autenticado | Registra token Expo |
 | `DELETE` | `/notifications/devices/{id}/` | autenticado | Desativa |
+| `GET` | `/notifications/` | autenticado | Sino do app: as do próprio usuário, da mais recente à mais antiga |
 | `GET` | `/reports/summary/` | admin | Os três números |
+| `GET` | `/reports/daily-summary/` | autenticado | "Atividade do dia" do app · `?starts_after=&starts_before=` obrigatório |
 | `GET` | `/health/` | público | Postgres + Redis |
 | `GET` | `/schema/` | público em dev | OpenAPI 3 |
 
@@ -688,6 +734,10 @@ class BaseModel(models.Model):
 `POST /auth/password/reset/` recebe `email` e responde `204` exista a conta ou não — a resposta nunca revela quem é cadastrado. Conta ativa recebe o e-mail; pedir de novo é o "reenviar". O link é `PASSWORD_RESET_URL` com `uid` e `token` (padrão `iara://new-password?uid={uid}&token={token}`) e vale por 72 horas.
 
 `POST /auth/password/reset/confirm/` responde `204`. Link inválido, expirado ou já usado volta `VALIDATION` em `token`; senha fora da política, em `new_password`, com a mesma política da troca logada. O mesmo endpoint define a primeira senha do professor convidado. Ao definir a senha, todo refresh token aberto da conta vai para a blacklist.
+
+`GET /notifications/` devolve `id`, `kind` (`ACTIVITY_REMINDER`, `LESSON_PLAN_COMPLETED` ou `LESSON_PLAN_FAILED`), `title`, `message` e `created_at`, paginado. Não há lida/não lida.
+
+`GET /reports/daily-summary/` recebe o início e o fim do dia no fuso do app (UTC na query) e devolve `lesson_plans` (criados no intervalo, em qualquer status), `lessons` (que começam no intervalo, sem as canceladas) e `activities` (que começam no intervalo). `starts_before` antes de `starts_after` volta `VALIDATION`.
 
 Os dois endpoints de recuperação ignoram o header `Authorization` (`authentication_classes = []`): um access token vencido no app não pode virar `401` numa tela de quem está deslogado. Fluxo completo em `architecture-core.md` §5.3.
 

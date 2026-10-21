@@ -3,6 +3,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import LessonPlan, PlanStatus
+from .signals import generation_finished
 
 
 class InvalidRetryError(Exception):
@@ -55,6 +56,7 @@ def run_generation(lesson_plan_id: str) -> None:
         lesson_plan.status = PlanStatus.FAILED
         lesson_plan.error_message = str(exc)
         lesson_plan.save()
+        generation_finished.send(sender=LessonPlan, lesson_plan=lesson_plan)
         return
 
     lesson_plan.status = PlanStatus.COMPLETED
@@ -67,6 +69,7 @@ def run_generation(lesson_plan_id: str) -> None:
     lesson_plan.estimated_cost = result.cost
     lesson_plan.generated_at = timezone.now()
     lesson_plan.save()
+    generation_finished.send(sender=LessonPlan, lesson_plan=lesson_plan)
 
 
 def retry_generation(*, lesson_plan: LessonPlan) -> LessonPlan:

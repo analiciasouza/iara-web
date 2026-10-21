@@ -1,25 +1,42 @@
 """Regra de negócio de `notifications` — sem `rest_framework`, sem `Request`/`Response`.
 
-Importa `schedule.models.Activity` de propósito: `notifications` conhece `schedule`,
-o inverso não é permitido (architecture-web.md §3.4). O cronograma não sabe que push
-existe.
+Importa `schedule` e `lesson_plans` de propósito: `notifications` conhece os dois, o
+inverso não é permitido (architecture-web.md §3.4). O cronograma não sabe que push
+existe, e o plano de aula só avisa que terminou pelo sinal `generation_finished`.
 """
 
 from datetime import timedelta
 
+from django.db import transaction
 from django.utils import timezone
 
 import integrations.push as push
 from accounts.models import User
+from lesson_plans.models import LessonPlan, PlanStatus
 from schedule.models import Activity
 
-from .models import PushDevice
+from .models import Notification, NotificationKind, PushDevice
 
 # A janela (5 min) precisa ser >= o intervalo do beat (5 min, ver `CELERY_BEAT_SCHEDULE`)
 # — se o beat atrasar, a varredura seguinte ainda cobre o que ficou para trás
 # (architecture-web.md §4.6).
 WINDOW_START = timedelta(minutes=25)
 WINDOW_END = timedelta(minutes=30)
+
+REMINDER_TITLE = "Lembrete de atividade"
+
+_LESSON_PLAN_NOTIFICATIONS = {
+    PlanStatus.COMPLETED: (
+        NotificationKind.LESSON_PLAN_COMPLETED,
+        "Plano de aula pronto",
+        "{title} foi gerado e já pode ser consultado.",
+    ),
+    PlanStatus.FAILED: (
+        NotificationKind.LESSON_PLAN_FAILED,
+        "Plano de aula não gerado",
+        "Não foi possível gerar {title}. Tente de novo.",
+    ),
+}
 
 
 class DeviceNotFoundError(Exception):
@@ -61,9 +78,7 @@ def send_reminder(activity: Activity) -> bool:
         return False
 
     messages = [
-        push.PushMessage(
-            token=device.expo_token, title="Lembrete de atividade", body=activity.title
-        )
+        push.PushMessage(token=device.expo_token, title=REMINDER_TITLE, body=activity.title)
         for device in devices
     ]
     results = push.send_push_messages(messages)
@@ -100,7 +115,34 @@ def scan_upcoming_activities() -> int:
     sent = 0
     for activity in activities:
         if send_reminder(activity):
-            activity.notified_at = timezone.now()
-            activity.save(update_fields=["notified_at", "updated_at"])
+            # Gravado junto com `notified_at`: o sino mostra o lembrete uma vez só, mesmo
+            # que a varredura seguinte encontre a mesma atividade.
+            with transaction.atomic():
+                activity.notified_at = timezone.now()
+                activity.save(update_fields=["notified_at", "updated_at"])
+                Notification.objects.create(
+                    user=activity.teacher,
+                    kind=NotificationKind.ACTIVITY_REMINDER,
+                    title=REMINDER_TITLE,
+                    message=activity.title,
+                )
             sent += 1
     return sent
+
+
+def notify_lesson_plan_finished(lesson_plan: LessonPlan) -> Notification | None:
+    """Registra no sino o fim da geração. Outro status não gera notificação."""
+    template = _LESSON_PLAN_NOTIFICATIONS.get(lesson_plan.status)
+    if template is None:
+        return None
+    kind, title, message = template
+    return Notification.objects.create(
+        user=lesson_plan.teacher,
+        kind=kind,
+        title=title,
+        message=message.format(title=lesson_plan.title),
+    )
+
+
+def list_notifications(*, user: User):
+    return Notification.objects.filter(user=user).order_by("-created_at")

@@ -235,6 +235,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description `GET /notifications/` — o sino do app, do mais recente ao mais antigo. */
+        get: operations["notifications_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/devices/": {
         parameters: {
             query?: never;
@@ -264,6 +281,23 @@ export interface paths {
         post?: never;
         /** @description `POST /notifications/devices/`, `DELETE /notifications/devices/{id}/` (§6.1). */
         delete: operations["notifications_devices_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/daily-summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description `GET /reports/daily-summary/` — "Atividade do dia" do usuário autenticado. */
+        get: operations["reports_daily_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -602,6 +636,12 @@ export interface components {
             is_done?: boolean;
         };
         /** @description Só para documentação do schema (`drf-spectacular`) — não valida entrada. */
+        DailySummary: {
+            lesson_plans: number;
+            lessons: number;
+            activities: number;
+        };
+        /** @description Só para documentação do schema (`drf-spectacular`) — não valida entrada. */
         HealthCheck: {
             status: string;
             checks: {
@@ -740,6 +780,22 @@ export interface components {
             readonly institution: components["schemas"]["Institution"];
             readonly is_active: boolean;
         };
+        Notification: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["NotificationKindEnum"];
+            readonly title: string;
+            readonly message: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `ACTIVITY_REMINDER` - Lembrete de atividade
+         *     * `LESSON_PLAN_COMPLETED` - Plano de aula pronto
+         *     * `LESSON_PLAN_FAILED` - Plano de aula não gerado
+         * @enum {string}
+         */
+        NotificationKindEnum: "ACTIVITY_REMINDER" | "LESSON_PLAN_COMPLETED" | "LESSON_PLAN_FAILED";
         PaginatedActivityList: {
             /** @example 123 */
             count: number;
@@ -799,6 +855,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["LessonPlan"][];
+        };
+        PaginatedNotificationList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Notification"][];
         };
         PaginatedUserList: {
             /** @example 123 */
@@ -1427,6 +1498,30 @@ export interface operations {
             };
         };
     };
+    notifications_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedNotificationList"];
+                };
+            };
+        };
+    };
     notifications_devices_create: {
         parameters: {
             query?: never;
@@ -1469,6 +1564,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    reports_daily_summary_retrieve: {
+        parameters: {
+            query: {
+                starts_after: string;
+                starts_before: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailySummary"];
+                };
             };
         };
     };

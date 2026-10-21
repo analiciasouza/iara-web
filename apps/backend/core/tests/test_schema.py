@@ -168,3 +168,15 @@ def test_media_removal_has_no_body_and_a_uuid_media_id(schema: dict) -> None:
     assert list(operation["responses"]) == ["204"]
     assert "content" not in operation["responses"]["204"]
     assert media_id["schema"] == {"type": "string", "format": "uuid"}
+
+
+def test_enum_names_do_not_change_between_releases(schema) -> None:
+    """`ENUM_NAME_OVERRIDES`: um campo `kind` novo não pode renomear o enum já publicado."""
+    components = schema["components"]["schemas"]
+
+    assert components["KindEnum"]["enum"] == ["IMAGE", "PDF", "VIDEO"]
+    assert set(components["NotificationKindEnum"]["enum"]) == {
+        "ACTIVITY_REMINDER",
+        "LESSON_PLAN_COMPLETED",
+        "LESSON_PLAN_FAILED",
+    }

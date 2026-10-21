@@ -122,9 +122,11 @@ flowchart LR
     sch --> pln
     ntf --> acc
     ntf --> sch
+    ntf --> pln
     wbg --> acc
     rep --> acc
     rep --> pln
+    rep --> sch
 
     acc --> core
     pln --> core
@@ -142,5 +144,5 @@ flowchart LR
 
 - `core`, `integrations/push` e `apps/ia` **nunca** importam de um domínio.
 - Sem ciclos. Código compartilhado por dois domínios desce para `core`.
-- `notifications` conhece `schedule`; o contrário não. O cronograma não sabe que push existe.
+- `notifications` conhece `schedule` e `lesson_plans`; o contrário não. O cronograma não sabe que push existe, e o plano de aula só avisa que terminou pelo sinal `generation_finished`.
 - `reports` só lê. Não tem models próprios.

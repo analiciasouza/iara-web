@@ -122,6 +122,12 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "API do backend de professores-ia-web.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Dois campos `kind` (mídia e notificação) fariam o spectacular trocar o nome do enum
+    # por um hash, e o `types.gen.ts` dos clientes já publicados quebraria.
+    "ENUM_NAME_OVERRIDES": {
+        "KindEnum": "wellbeing.models.MediaKind",
+        "NotificationKindEnum": "notifications.models.NotificationKind",
+    },
 }
 
 SIMPLE_JWT = {
