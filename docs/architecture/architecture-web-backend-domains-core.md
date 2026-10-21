@@ -216,6 +216,8 @@ class LessonPlan(BaseModel):
 
 **`content` como `JSONField`, não tabelas normalizadas.** A estrutura do plano é definida pelo prompt e vai mudar durante o projeto. Normalizar agora significa migration a cada ajuste de prompt. `JSONB` com validação Pydantic na fronteira (§8) dá garantia de forma sem schema rígido.
 
+**O formato de `content` está no schema OpenAPI** (`PlanContent`, espelho de `ia.schemas.PlanContent` em `lesson_plans/serializers.py`), para os clientes gerarem o tipo. Mudar o prompt de forma que altere esse formato é mudança de contrato (`architecture-core.md` §7.4).
+
 **`raw_response` separado de `content`.** `content` é o JSON validado; `raw_response` é o que o modelo devolveu. Quando a saída vier malformada, é `raw_response` que responde por quê.
 
 ```python

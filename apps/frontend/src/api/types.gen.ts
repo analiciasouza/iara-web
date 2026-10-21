@@ -707,7 +707,7 @@ export interface components {
             readonly duration_minutes: number;
             readonly notes: string;
             readonly status: components["schemas"]["StatusEnum"];
-            readonly content: unknown;
+            readonly content: components["schemas"]["PlanContent"] | null;
             readonly error_message: string;
             readonly model_used: string;
             readonly prompt_version: string;
@@ -967,6 +967,19 @@ export interface components {
             body?: string;
             is_published?: boolean;
             position?: number;
+        };
+        /** @description Só para o schema: espelha `ia.schemas.PlanContent`, gravado em `LessonPlan.content`. */
+        PlanContent: {
+            objectives: string[];
+            steps: components["schemas"]["PlanStep"][];
+            resources: string[];
+            assessment: string;
+        };
+        /** @description Só para o schema: espelha `ia.schemas.PlanStep`. */
+        PlanStep: {
+            title: string;
+            duration_minutes: number;
+            description: string;
         };
         /**
          * @description * `IOS` - iOS
@@ -1388,6 +1401,8 @@ export interface operations {
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                search?: string;
+                subject?: string;
             };
             header?: never;
             path?: never;
@@ -1420,12 +1435,12 @@ export interface operations {
             };
         };
         responses: {
-            201: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LessonPlanCreate"];
+                    "application/json": components["schemas"]["LessonPlan"];
                 };
             };
         };
@@ -1480,13 +1495,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["LessonPlan"];
-                "application/x-www-form-urlencoded": components["schemas"]["LessonPlan"];
-                "multipart/form-data": components["schemas"]["LessonPlan"];
-            };
-        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

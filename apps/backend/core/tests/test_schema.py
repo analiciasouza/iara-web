@@ -30,6 +30,7 @@ def test_schema_endpoint_is_public_and_returns_openapi() -> None:
     ("path", "method", "request_type", "request_component", "status", "response_component"),
     [
         ("/api/v1/teachers/", "post", JSON, "TeacherCreate", "201", "User"),
+        ("/api/v1/lesson-plans/", "post", JSON, "LessonPlanCreate", "202", "LessonPlan"),
         ("/api/v1/teachers/{id}/", "patch", JSON, "PatchedTeacherUpdate", "200", "User"),
         ("/api/v1/institutions/", "post", JSON, "InstitutionCreate", "201", "Institution"),
         (
@@ -180,3 +181,30 @@ def test_enum_names_do_not_change_between_releases(schema) -> None:
         "LESSON_PLAN_COMPLETED",
         "LESSON_PLAN_FAILED",
     }
+
+
+def test_lesson_plan_retry_has_no_request_body(schema) -> None:
+    operation = schema["paths"]["/api/v1/lesson-plans/{id}/retry/"]["post"]
+
+    assert "requestBody" not in operation
+    assert component_name(operation["responses"]["200"]["content"], JSON) == "LessonPlan"
+
+
+def test_lesson_plan_content_documents_the_generated_format(schema) -> None:
+    components = schema["components"]["schemas"]
+    content = components["LessonPlan"]["properties"]["content"]
+
+    assert content["nullable"] is True
+    assert set(components["PlanContent"]["properties"]) == {
+        "objectives",
+        "steps",
+        "resources",
+        "assessment",
+    }
+    assert set(components["PlanStep"]["properties"]) == {"title", "duration_minutes", "description"}
+
+
+def test_lesson_plan_list_documents_its_filters(schema) -> None:
+    operation = schema["paths"]["/api/v1/lesson-plans/"]["get"]
+
+    assert {"search", "subject"} <= {parameter["name"] for parameter in operation["parameters"]}

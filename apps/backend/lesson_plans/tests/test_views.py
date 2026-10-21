@@ -181,3 +181,80 @@ class TestLessonPlanRetryAction:
         response = client.post(f"/api/v1/lesson-plans/{lesson_plan.id}/retry/")
 
         assert response.status_code == 404
+
+
+class TestLessonPlanListFilters:
+    def test_search_matches_part_of_the_title_ignoring_case(self) -> None:
+        teacher = UserFactory()
+        match = LessonPlanFactory(teacher=teacher, title="Frações equivalentes")
+        LessonPlanFactory(teacher=teacher, title="Revolução Industrial")
+
+        response = authenticated_client(teacher).get("/api/v1/lesson-plans/", {"search": "FRAÇ"})
+
+        assert [item["id"] for item in response.data["results"]] == [str(match.id)]
+
+    def test_subject_matches_exactly_ignoring_case(self) -> None:
+        teacher = UserFactory()
+        match = LessonPlanFactory(teacher=teacher, subject="Matemática")
+        LessonPlanFactory(teacher=teacher, subject="Matemática Financeira")
+
+        response = authenticated_client(teacher).get(
+            "/api/v1/lesson-plans/", {"subject": "matemática"}
+        )
+
+        assert [item["id"] for item in response.data["results"]] == [str(match.id)]
+
+    def test_filters_never_reach_another_teachers_plans(self) -> None:
+        teacher = UserFactory()
+        LessonPlanFactory(title="Frações", subject="Matemática")
+
+        response = authenticated_client(teacher).get(
+            "/api/v1/lesson-plans/", {"search": "Frações", "subject": "Matemática"}
+        )
+
+        assert response.data["count"] == 0
+
+    def test_empty_filters_list_everything(self) -> None:
+        teacher = UserFactory()
+        LessonPlanFactory.create_batch(2, teacher=teacher)
+
+        response = authenticated_client(teacher).get(
+            "/api/v1/lesson-plans/", {"search": "", "subject": ""}
+        )
+
+        assert response.data["count"] == 2
+
+    def test_too_long_search_is_validation_error(self) -> None:
+        response = authenticated_client(UserFactory()).get(
+            "/api/v1/lesson-plans/", {"search": "x" * 201}
+        )
+
+        assert response.status_code == 400
+        assert response.data["error"]["code"] == "VALIDATION"
+        assert "search" in response.data["error"]["details"]
+
+
+class TestLessonPlanContent:
+    def test_completed_plan_returns_content_as_stored(self) -> None:
+        teacher = UserFactory()
+        content = {
+            "objectives": ["Comparar frações"],
+            "steps": [{"title": "Introdução", "duration_minutes": 10, "description": "..."}],
+            "resources": ["Quadro"],
+            "assessment": "Exercícios",
+        }
+        lesson_plan = LessonPlanFactory(
+            teacher=teacher, status=PlanStatus.COMPLETED, content=content
+        )
+
+        response = authenticated_client(teacher).get(f"/api/v1/lesson-plans/{lesson_plan.id}/")
+
+        assert response.data["content"] == content
+
+    def test_pending_plan_has_null_content(self) -> None:
+        teacher = UserFactory()
+        lesson_plan = LessonPlanFactory(teacher=teacher)
+
+        response = authenticated_client(teacher).get(f"/api/v1/lesson-plans/{lesson_plan.id}/")
+
+        assert response.data["content"] is None
