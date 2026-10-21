@@ -14,6 +14,7 @@ class LessonSerializer(serializers.ModelSerializer):
             "starts_at",
             "ends_at",
             "location",
+            "class_group",
             "is_canceled",
             "created_at",
             "updated_at",
@@ -30,11 +31,15 @@ class LessonListQuerySerializer(serializers.Serializer):
 
 class LessonCreateSerializer(serializers.Serializer):
     lesson_plan_id = serializers.UUIDField(required=False, allow_null=True)
-    title = serializers.CharField(max_length=200)
+    # Opcional: sem título, a aula leva o nome da disciplina (`services.create_lesson`).
+    title = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
     subject = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
     starts_at = serializers.DateTimeField()
     ends_at = serializers.DateTimeField()
     location = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
+    class_group = serializers.CharField(
+        max_length=100, required=False, allow_blank=True, default=""
+    )
 
     def validate(self, attrs):
         # Não confiar só na `CheckConstraint` do banco: um `IntegrityError` estouraria
@@ -53,6 +58,7 @@ class LessonUpdateSerializer(serializers.Serializer):
     starts_at = serializers.DateTimeField(required=False)
     ends_at = serializers.DateTimeField(required=False)
     location = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    class_group = serializers.CharField(max_length=100, required=False, allow_blank=True)
     is_canceled = serializers.BooleanField(required=False)
 
     def validate(self, attrs):

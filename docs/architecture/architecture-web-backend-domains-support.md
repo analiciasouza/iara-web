@@ -15,6 +15,7 @@ class Lesson(BaseModel):
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
     location = models.CharField(max_length=200, blank=True)
+    class_group = models.CharField(max_length=100, blank=True)  # turma; `location` é a sala
     is_canceled = models.BooleanField(default=False)
 
     class Meta:

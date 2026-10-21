@@ -31,6 +31,15 @@ def test_schema_endpoint_is_public_and_returns_openapi() -> None:
     [
         ("/api/v1/teachers/", "post", JSON, "TeacherCreate", "201", "User"),
         ("/api/v1/lesson-plans/", "post", JSON, "LessonPlanCreate", "202", "LessonPlan"),
+        ("/api/v1/schedule/lessons/", "post", JSON, "LessonCreate", "201", "Lesson"),
+        (
+            "/api/v1/schedule/lessons/{id}/",
+            "patch",
+            JSON,
+            "PatchedLessonUpdate",
+            "200",
+            "Lesson",
+        ),
         ("/api/v1/teachers/{id}/", "patch", JSON, "PatchedTeacherUpdate", "200", "User"),
         ("/api/v1/institutions/", "post", JSON, "InstitutionCreate", "201", "Institution"),
         (
@@ -208,3 +217,10 @@ def test_lesson_plan_list_documents_its_filters(schema) -> None:
     operation = schema["paths"]["/api/v1/lesson-plans/"]["get"]
 
     assert {"search", "subject"} <= {parameter["name"] for parameter in operation["parameters"]}
+
+
+def test_lesson_list_documents_its_required_period(schema) -> None:
+    parameters = schema["paths"]["/api/v1/schedule/lessons/"]["get"]["parameters"]
+    required = {parameter["name"] for parameter in parameters if parameter.get("required")}
+
+    assert {"starts_after", "starts_before"} <= required

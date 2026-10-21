@@ -678,6 +678,7 @@ export interface components {
             /** Format: date-time */
             readonly ends_at: string;
             readonly location: string;
+            readonly class_group: string;
             readonly is_canceled: boolean;
             /** Format: date-time */
             readonly created_at: string;
@@ -687,6 +688,7 @@ export interface components {
         LessonCreate: {
             /** Format: uuid */
             lesson_plan_id?: string | null;
+            /** @default  */
             title: string;
             /** @default  */
             subject: string;
@@ -696,6 +698,8 @@ export interface components {
             ends_at: string;
             /** @default  */
             location: string;
+            /** @default  */
+            class_group: string;
         };
         LessonPlan: {
             /** Format: uuid */
@@ -731,18 +735,6 @@ export interface components {
             duration_minutes: number;
             /** @default  */
             notes: string;
-        };
-        LessonUpdate: {
-            /** Format: uuid */
-            lesson_plan_id?: string | null;
-            title?: string;
-            subject?: string;
-            /** Format: date-time */
-            starts_at?: string;
-            /** Format: date-time */
-            ends_at?: string;
-            location?: string;
-            is_canceled?: boolean;
         };
         Logout: {
             refresh: string;
@@ -948,6 +940,7 @@ export interface components {
             /** Format: date-time */
             ends_at?: string;
             location?: string;
+            class_group?: string;
             is_canceled?: boolean;
         };
         PatchedMeUpdate: {
@@ -1736,11 +1729,13 @@ export interface operations {
     };
     schedule_lessons_list: {
         parameters: {
-            query?: {
+            query: {
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                starts_after: string;
+                starts_before: string;
             };
             header?: never;
             path?: never;
@@ -1778,7 +1773,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LessonCreate"];
+                    "application/json": components["schemas"]["Lesson"];
                 };
             };
         };
@@ -1846,7 +1841,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LessonUpdate"];
+                    "application/json": components["schemas"]["Lesson"];
                 };
             };
         };

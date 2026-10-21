@@ -21,6 +21,8 @@ class Lesson(BaseModel):
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
     location = models.CharField(max_length=200, blank=True)
+    # turma ("3º Médio B"); `location` fica só com a sala
+    class_group = models.CharField(max_length=100, blank=True)
     is_canceled = models.BooleanField(default=False)
 
     class Meta:
