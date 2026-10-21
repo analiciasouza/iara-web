@@ -235,7 +235,16 @@ def test_lesson_list_documents_its_required_period(schema) -> None:
     assert {"starts_after", "starts_before"} <= required
 
 
-@pytest.mark.parametrize("component", ["LessonPlanCreate", "LessonCreate", "ActivityCreate"])
+@pytest.mark.parametrize(
+    "component",
+    [
+        "LessonPlanCreate",
+        "LessonCreate",
+        "ActivityCreate",
+        "WellbeingModuleCreate",
+        "WellbeingMediaCreate",
+    ],
+)
 def test_optional_create_fields_have_no_default(schema, component) -> None:
     """O `openapi-typescript` trata campo com `default` como obrigatório no tipo gerado."""
     definition = schema["components"]["schemas"][component]
@@ -254,3 +263,9 @@ def test_activity_list_documents_the_lesson_filter(schema) -> None:
     operation = schema["paths"]["/api/v1/schedule/activities/"]["get"]
 
     assert "has_lesson" in {parameter["name"] for parameter in operation["parameters"]}
+
+
+def test_wellbeing_module_body_is_documented_as_markdown(schema) -> None:
+    body = schema["components"]["schemas"]["WellbeingModule"]["properties"]["body"]
+
+    assert body["description"] == "Markdown."

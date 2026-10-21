@@ -61,8 +61,8 @@ class BaseModel(models.Model):
 | `GET` `PATCH` `DELETE` | `/schedule/lessons/{id}/` | professor | — |
 | `GET` `POST` | `/schedule/activities/` | professor | `?has_lesson=true\|false` opcional |
 | `GET` `PATCH` `DELETE` | `/schedule/activities/{id}/` | professor | Detalhar, concluir, editar, ligar/desligar lembrete, apagar |
-| `GET` | `/wellbeing/categories/` | autenticado | — |
-| `GET` | `/wellbeing/modules/` | autenticado | Professor vê só `is_published=True` |
+| `GET` | `/wellbeing/categories/` | autenticado | Professor vê só `is_active=True` |
+| `GET` | `/wellbeing/modules/` | autenticado | Professor vê só `is_published=True` · `?category=` opcional |
 | `POST` | `/wellbeing/modules/` | admin | Criar |
 | `GET` `PATCH` `DELETE` | `/wellbeing/modules/{id}/` | autenticado (leitura) · admin (escrita) | Detalhar, editar, apagar |
 | `POST` | `/wellbeing/modules/{id}/media/` | admin | Upload de mídia (`multipart/form-data`) |
@@ -92,6 +92,8 @@ class BaseModel(models.Model):
 `POST /schedule/activities/` responde `201` com a atividade inteira, `id` incluído; o `PATCH` devolve o mesmo formato. Só `title` e `starts_at` são obrigatórios. `reminder_enabled` (padrão `true`) liga ou desliga o lembrete push daquela atividade. Na listagem, `has_lesson=true` traz só as atividades com aula e `false`, só as avulsas.
 
 **Campo opcional de entrada não declara `default` no serializer.** O `openapi-typescript` trata campo com `default` como obrigatório no tipo gerado. O valor padrão fica no service ou no model, e `core/tests/test_schema.py` impede que isso volte.
+
+Na mídia de bem-estar, `size_bytes` vale para todo tipo e `page_count` só para PDF; os dois são `null` na mídia enviada antes de existirem. `body` do módulo é markdown, e o schema diz isso.
 
 `GET /notifications/` devolve `id`, `kind` (`ACTIVITY_REMINDER`, `LESSON_PLAN_COMPLETED` ou `LESSON_PLAN_FAILED`), `title`, `message` e `created_at`, paginado. Não há lida/não lida.
 

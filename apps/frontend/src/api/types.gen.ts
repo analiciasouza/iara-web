@@ -944,6 +944,7 @@ export interface components {
             category?: string;
             title?: string;
             summary?: string;
+            /** @description Markdown. */
             body?: string;
             is_published?: boolean;
             position?: number;
@@ -1037,6 +1038,8 @@ export interface components {
             readonly file: string;
             readonly caption: string;
             readonly position: number;
+            readonly size_bytes: number | null;
+            readonly page_count: number | null;
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
@@ -1046,10 +1049,8 @@ export interface components {
             kind: components["schemas"]["KindEnum"];
             /** Format: binary */
             file: string;
-            /** @default  */
-            caption: string;
-            /** @default 0 */
-            position: number;
+            caption?: string;
+            position?: number;
         };
         WellbeingModule: {
             /** Format: uuid */
@@ -1058,6 +1059,7 @@ export interface components {
             readonly category: string;
             readonly title: string;
             readonly summary: string;
+            /** @description Markdown. */
             readonly body: string;
             readonly is_published: boolean;
             readonly position: number;
@@ -1071,14 +1073,11 @@ export interface components {
             /** Format: uuid */
             category: string;
             title: string;
-            /** @default  */
-            summary: string;
-            /** @default  */
-            body: string;
-            /** @default false */
-            is_published: boolean;
-            /** @default 0 */
-            position: number;
+            summary?: string;
+            /** @description Markdown. */
+            body?: string;
+            is_published?: boolean;
+            position?: number;
         };
     };
     responses: never;
@@ -1962,7 +1961,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this wellbeing category. */
                 id: string;
             };
             cookie?: never;
@@ -1982,6 +1980,7 @@ export interface operations {
     wellbeing_modules_list: {
         parameters: {
             query?: {
+                category?: string;
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */

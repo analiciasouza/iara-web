@@ -532,9 +532,13 @@ class WellbeingMedia(BaseModel):
     file = models.FileField(upload_to="wellbeing/%Y/%m/")
     caption = models.CharField(max_length=300, blank=True)
     position = models.PositiveIntegerField(default=0)
+    size_bytes = models.PositiveBigIntegerField(null=True, blank=True)
+    page_count = models.PositiveIntegerField(null=True, blank=True)  # só PDF
 ```
 
-**`is_published` separa rascunho de conteúdo visível.** O mobile só recebe `is_published=True`; o painel enxerga tudo. Sem esse campo, o admin edita conteúdo ao vivo na frente dos professores.
+**`is_published` separa rascunho de conteúdo visível.** O mobile só recebe `is_published=True`; o painel enxerga tudo. Do mesmo jeito, o professor só recebe categoria com `is_active=True`.
+
+**`size_bytes` e `page_count` são calculados no upload** (`services.add_media`). As páginas do PDF vêm do `pypdf`, Python puro, sem dependência de sistema. PDF ilegível é gravado com `page_count` `null`, sem bloquear o upload. A duração de vídeo não é guardada: o app a lê do player, para não trazer `ffprobe` para o servidor. Sem esse campo, o admin edita conteúdo ao vivo na frente dos professores.
 
 **Nunca montar URL de arquivo à mão.** Sempre `media.file.url` — é isso que permite trocar disco local por S3 sem tocar em código.
 
@@ -716,8 +720,8 @@ class BaseModel(models.Model):
 | `GET` `PATCH` `DELETE` | `/schedule/lessons/{id}/` | professor | — |
 | `GET` `POST` | `/schedule/activities/` | professor | `?has_lesson=true\|false` opcional |
 | `GET` `PATCH` `DELETE` | `/schedule/activities/{id}/` | professor | Detalhar, concluir, editar, ligar/desligar lembrete, apagar |
-| `GET` | `/wellbeing/categories/` | autenticado | — |
-| `GET` | `/wellbeing/modules/` | autenticado | Professor vê só `is_published=True` |
+| `GET` | `/wellbeing/categories/` | autenticado | Professor vê só `is_active=True` |
+| `GET` | `/wellbeing/modules/` | autenticado | Professor vê só `is_published=True` · `?category=` opcional |
 | `POST` | `/wellbeing/modules/` | admin | Criar |
 | `GET` `PATCH` `DELETE` | `/wellbeing/modules/{id}/` | autenticado (leitura) · admin (escrita) | Detalhar, editar, apagar |
 | `POST` | `/wellbeing/modules/{id}/media/` | admin | Upload de mídia (`multipart/form-data`) |
@@ -747,6 +751,8 @@ class BaseModel(models.Model):
 `POST /schedule/activities/` responde `201` com a atividade inteira, `id` incluído; o `PATCH` devolve o mesmo formato. Só `title` e `starts_at` são obrigatórios. `reminder_enabled` (padrão `true`) liga ou desliga o lembrete push daquela atividade. Na listagem, `has_lesson=true` traz só as atividades com aula e `false`, só as avulsas.
 
 **Campo opcional de entrada não declara `default` no serializer.** O `openapi-typescript` trata campo com `default` como obrigatório no tipo gerado. O valor padrão fica no service ou no model, e `core/tests/test_schema.py` impede que isso volte.
+
+Na mídia de bem-estar, `size_bytes` vale para todo tipo e `page_count` só para PDF; os dois são `null` na mídia enviada antes de existirem. `body` do módulo é markdown, e o schema diz isso.
 
 `GET /notifications/` devolve `id`, `kind` (`ACTIVITY_REMINDER`, `LESSON_PLAN_COMPLETED` ou `LESSON_PLAN_FAILED`), `title`, `message` e `created_at`, paginado. Não há lida/não lida.
 

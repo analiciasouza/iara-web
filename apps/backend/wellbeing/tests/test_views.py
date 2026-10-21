@@ -41,6 +41,43 @@ class TestWellbeingCategoryViewSet:
         names = [item["name"] for item in response.data["results"]]
         assert category.name in names
 
+    def test_teacher_does_not_get_inactive_categories(self) -> None:
+        inactive = WellbeingCategoryFactory(is_active=False)
+
+        response = authenticated_client(UserFactory()).get("/api/v1/wellbeing/categories/")
+
+        names = [item["name"] for item in response.data["results"]]
+        assert inactive.name not in names
+
+    def test_admin_gets_inactive_categories(self) -> None:
+        inactive = WellbeingCategoryFactory(is_active=False)
+
+        response = authenticated_client(AdminUserFactory()).get("/api/v1/wellbeing/categories/")
+
+        names = [item["name"] for item in response.data["results"]]
+        assert inactive.name in names
+
+
+class TestWellbeingModuleCategoryFilter:
+    def test_teacher_filters_published_modules_by_category(self) -> None:
+        wanted = WellbeingModuleFactory(is_published=True)
+        WellbeingModuleFactory(is_published=True)
+        WellbeingModuleFactory(category=wanted.category, is_published=False)
+
+        response = authenticated_client(UserFactory()).get(
+            "/api/v1/wellbeing/modules/", {"category": str(wanted.category_id)}
+        )
+
+        assert [item["id"] for item in response.data["results"]] == [str(wanted.id)]
+
+    def test_invalid_category_is_validation_error(self) -> None:
+        response = authenticated_client(UserFactory()).get(
+            "/api/v1/wellbeing/modules/", {"category": "nao-e-uuid"}
+        )
+
+        assert response.status_code == 400
+        assert "category" in response.data["error"]["details"]
+
 
 class TestWellbeingModuleViewSetPublicationFilter:
     def test_teacher_only_sees_published_modules(self) -> None:
@@ -161,6 +198,8 @@ class TestWellbeingModuleMediaSubRoute:
         assert response.status_code == 201
         assert response.data["caption"] == "Foto"
         assert module.media.count() == 1
+        assert response.data["size_bytes"] == len(b"conteudo")
+        assert response.data["page_count"] is None
 
     def test_admin_removes_media(self) -> None:
         module = WellbeingModuleFactory()

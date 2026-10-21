@@ -48,6 +48,8 @@ export const PDF_MEDIA: WellbeingMedia = {
 	file: "http://api.test/media/wellbeing/2026/03/guia-do-sono.pdf",
 	caption: "Guia do sono",
 	position: 0,
+	size_bytes: 2_516_582,
+	page_count: 8,
 	// Meio-dia UTC: a data exibida é a mesma em qualquer fuso.
 	created_at: "2026-03-05T12:00:00Z",
 	updated_at: "2026-03-05T12:00:00Z",
@@ -59,6 +61,8 @@ export const IMAGE_MEDIA: WellbeingMedia = {
 	file: "http://api.test/media/wellbeing/2026/03/quarto.png",
 	caption: "",
 	position: 0,
+	size_bytes: 348_160,
+	page_count: null,
 	created_at: "2026-03-06T12:00:00Z",
 	updated_at: "2026-03-06T12:00:00Z",
 };
@@ -69,6 +73,8 @@ export const VIDEO_MEDIA: WellbeingMedia = {
 	file: "http://api.test/media/wellbeing/2026/03/alongamento.mp4",
 	caption: "Alongamento guiado",
 	position: 0,
+	size_bytes: 15_728_640,
+	page_count: null,
 	created_at: "2026-03-07T12:00:00Z",
 	updated_at: "2026-03-07T12:00:00Z",
 };
