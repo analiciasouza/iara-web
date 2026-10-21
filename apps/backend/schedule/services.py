@@ -70,6 +70,14 @@ def list_lessons(*, teacher: User, starts_after, starts_before):
     ).order_by("starts_at")
 
 
+def list_activities(*, teacher: User, has_lesson: bool | None = None):
+    """`has_lesson` `None` não filtra; `True` só com aula; `False` só avulsas."""
+    activities = Activity.objects.filter(teacher=teacher)
+    if has_lesson is not None:
+        activities = activities.filter(lesson__isnull=not has_lesson)
+    return activities.order_by("starts_at")
+
+
 def create_activity(*, teacher: User, lesson_id=None, **data) -> Activity:
     lesson = _resolve_lesson(teacher=teacher, lesson_id=lesson_id)
     return Activity.objects.create(teacher=teacher, lesson=lesson, **data)

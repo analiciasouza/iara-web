@@ -1,6 +1,14 @@
 from rest_framework import serializers
+from rest_framework.fields import empty
 
 from .models import Activity, Lesson
+
+
+class OmittableBooleanField(serializers.BooleanField):
+    """Em form/multipart o DRF lê o booleano ausente como `False`; aqui ausente é ausente,
+    e o padrão do model vale."""
+
+    default_empty_html = empty
 
 
 class LessonSerializer(serializers.ModelSerializer):
@@ -32,14 +40,14 @@ class LessonListQuerySerializer(serializers.Serializer):
 class LessonCreateSerializer(serializers.Serializer):
     lesson_plan_id = serializers.UUIDField(required=False, allow_null=True)
     # Opcional: sem título, a aula leva o nome da disciplina (`services.create_lesson`).
-    title = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
-    subject = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    # Nenhum campo de entrada tem `default`: o `openapi-typescript` trata campo com `default`
+    # como obrigatório. O vazio vem do service e do model.
+    title = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    subject = serializers.CharField(max_length=100, required=False, allow_blank=True)
     starts_at = serializers.DateTimeField()
     ends_at = serializers.DateTimeField()
-    location = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
-    class_group = serializers.CharField(
-        max_length=100, required=False, allow_blank=True, default=""
-    )
+    location = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    class_group = serializers.CharField(max_length=100, required=False, allow_blank=True)
 
     def validate(self, attrs):
         # Não confiar só na `CheckConstraint` do banco: um `IntegrityError` estouraria
@@ -83,6 +91,7 @@ class ActivitySerializer(serializers.ModelSerializer):
             "description",
             "starts_at",
             "is_done",
+            "reminder_enabled",
             "created_at",
             "updated_at",
         ]
@@ -92,8 +101,17 @@ class ActivitySerializer(serializers.ModelSerializer):
 class ActivityCreateSerializer(serializers.Serializer):
     lesson_id = serializers.UUIDField(required=False, allow_null=True)
     title = serializers.CharField(max_length=200)
-    description = serializers.CharField(required=False, allow_blank=True, default="")
+    # Sem `default`, como em `LessonCreateSerializer`: o vazio vem do model.
+    description = serializers.CharField(required=False, allow_blank=True)
     starts_at = serializers.DateTimeField()
+    reminder_enabled = OmittableBooleanField(required=False)
+
+
+class ActivityListQuerySerializer(serializers.Serializer):
+    """`?has_lesson=true` (com aula) ou `false` (avulsas); ausente lista todas."""
+
+    # `allow_null`: sem ele, o DRF lê o parâmetro ausente na query como `False`.
+    has_lesson = serializers.BooleanField(required=False, allow_null=True)
 
 
 class ActivityUpdateSerializer(serializers.Serializer):
@@ -102,3 +120,4 @@ class ActivityUpdateSerializer(serializers.Serializer):
     description = serializers.CharField(required=False, allow_blank=True)
     starts_at = serializers.DateTimeField(required=False)
     is_done = serializers.BooleanField(required=False)
+    reminder_enabled = serializers.BooleanField(required=False)

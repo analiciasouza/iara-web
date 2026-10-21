@@ -48,6 +48,8 @@ class Activity(BaseModel):
     description = models.TextField(blank=True)
     starts_at = models.DateTimeField()
     is_done = models.BooleanField(default=False)
+    # Desligado, a varredura de `notifications` não avisa esta atividade.
+    reminder_enabled = models.BooleanField(default=True)
     # usados só pela varredura de notificação (Fase 5) — não expostos em serializer ainda.
     notified_at = models.DateTimeField(null=True, blank=True)
     # `null=True` explícito por spec (architecture-web.md §4.4): "nunca sincronizado" (None)

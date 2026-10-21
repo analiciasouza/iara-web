@@ -85,6 +85,16 @@ class TestLessonPlanCreate:
         assert response.status_code == 202
         assert response.data["status"] == PlanStatus.PENDING
 
+    def test_create_without_duration_and_notes_uses_the_defaults(self) -> None:
+        response = authenticated_client(UserFactory()).post(
+            "/api/v1/lesson-plans/",
+            {"title": "Frações", "subject": "Matemática", "grade": "7º ano", "topic": "Frações"},
+        )
+
+        assert response.status_code == 202
+        assert response.data["duration_minutes"] == 50
+        assert response.data["notes"] == ""
+
     def test_create_with_missing_fields_returns_validation_contract(self) -> None:
         teacher = UserFactory()
         client = authenticated_client(teacher)

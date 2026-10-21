@@ -110,6 +110,7 @@ def scan_upcoming_activities() -> int:
         starts_at__lt=now + WINDOW_END,
         notified_at__isnull=True,
         is_done=False,
+        reminder_enabled=True,
     ).select_related("teacher")
 
     sent = 0

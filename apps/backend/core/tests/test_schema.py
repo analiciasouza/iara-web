@@ -32,6 +32,15 @@ def test_schema_endpoint_is_public_and_returns_openapi() -> None:
         ("/api/v1/teachers/", "post", JSON, "TeacherCreate", "201", "User"),
         ("/api/v1/lesson-plans/", "post", JSON, "LessonPlanCreate", "202", "LessonPlan"),
         ("/api/v1/schedule/lessons/", "post", JSON, "LessonCreate", "201", "Lesson"),
+        ("/api/v1/schedule/activities/", "post", JSON, "ActivityCreate", "201", "Activity"),
+        (
+            "/api/v1/schedule/activities/{id}/",
+            "patch",
+            JSON,
+            "PatchedActivityUpdate",
+            "200",
+            "Activity",
+        ),
         (
             "/api/v1/schedule/lessons/{id}/",
             "patch",
@@ -224,3 +233,24 @@ def test_lesson_list_documents_its_required_period(schema) -> None:
     required = {parameter["name"] for parameter in parameters if parameter.get("required")}
 
     assert {"starts_after", "starts_before"} <= required
+
+
+@pytest.mark.parametrize("component", ["LessonPlanCreate", "LessonCreate", "ActivityCreate"])
+def test_optional_create_fields_have_no_default(schema, component) -> None:
+    """O `openapi-typescript` trata campo com `default` como obrigatório no tipo gerado."""
+    definition = schema["components"]["schemas"][component]
+    required = set(definition.get("required", []))
+
+    with_default = {
+        name
+        for name, field in definition["properties"].items()
+        if name not in required and "default" in field
+    }
+
+    assert with_default == set()
+
+
+def test_activity_list_documents_the_lesson_filter(schema) -> None:
+    operation = schema["paths"]["/api/v1/schedule/activities/"]["get"]
+
+    assert "has_lesson" in {parameter["name"] for parameter in operation["parameters"]}

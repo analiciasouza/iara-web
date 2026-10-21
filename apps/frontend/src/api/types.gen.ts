@@ -612,6 +612,7 @@ export interface components {
             /** Format: date-time */
             readonly starts_at: string;
             readonly is_done: boolean;
+            readonly reminder_enabled: boolean;
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
@@ -621,19 +622,10 @@ export interface components {
             /** Format: uuid */
             lesson_id?: string | null;
             title: string;
-            /** @default  */
-            description: string;
-            /** Format: date-time */
-            starts_at: string;
-        };
-        ActivityUpdate: {
-            /** Format: uuid */
-            lesson_id?: string | null;
-            title?: string;
             description?: string;
             /** Format: date-time */
-            starts_at?: string;
-            is_done?: boolean;
+            starts_at: string;
+            reminder_enabled?: boolean;
         };
         /** @description Só para documentação do schema (`drf-spectacular`) — não valida entrada. */
         DailySummary: {
@@ -688,18 +680,14 @@ export interface components {
         LessonCreate: {
             /** Format: uuid */
             lesson_plan_id?: string | null;
-            /** @default  */
-            title: string;
-            /** @default  */
-            subject: string;
+            title?: string;
+            subject?: string;
             /** Format: date-time */
             starts_at: string;
             /** Format: date-time */
             ends_at: string;
-            /** @default  */
-            location: string;
-            /** @default  */
-            class_group: string;
+            location?: string;
+            class_group?: string;
         };
         LessonPlan: {
             /** Format: uuid */
@@ -731,10 +719,8 @@ export interface components {
             subject: string;
             grade: string;
             topic: string;
-            /** @default 50 */
-            duration_minutes: number;
-            /** @default  */
-            notes: string;
+            duration_minutes?: number;
+            notes?: string;
         };
         Logout: {
             refresh: string;
@@ -929,6 +915,7 @@ export interface components {
             /** Format: date-time */
             starts_at?: string;
             is_done?: boolean;
+            reminder_enabled?: boolean;
         };
         PatchedLessonUpdate: {
             /** Format: uuid */
@@ -1613,6 +1600,7 @@ export interface operations {
     schedule_activities_list: {
         parameters: {
             query?: {
+                has_lesson?: boolean | null;
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
@@ -1654,7 +1642,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ActivityCreate"];
+                    "application/json": components["schemas"]["Activity"];
                 };
             };
         };
@@ -1722,7 +1710,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ActivityUpdate"];
+                    "application/json": components["schemas"]["Activity"];
                 };
             };
         };

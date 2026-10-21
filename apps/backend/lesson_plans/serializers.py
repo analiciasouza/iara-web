@@ -67,5 +67,7 @@ class LessonPlanCreateSerializer(serializers.Serializer):
     subject = serializers.CharField(max_length=100)
     grade = serializers.CharField(max_length=50)
     topic = serializers.CharField()
-    duration_minutes = serializers.IntegerField(min_value=1, default=50)
-    notes = serializers.CharField(required=False, allow_blank=True, default="")
+    # Sem `default` aqui de propósito: o `openapi-typescript` trata campo com `default`
+    # como obrigatório. O padrão (50 e "") fica em `services.request_generation`.
+    duration_minutes = serializers.IntegerField(min_value=1, required=False)
+    notes = serializers.CharField(required=False, allow_blank=True)

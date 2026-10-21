@@ -215,6 +215,21 @@ class TestScanUpcomingActivities:
         assert activity.notified_at is None
         assert calls == []
 
+    def test_skips_activity_with_reminder_off(self, monkeypatch) -> None:
+        now = timezone.now()
+        calls = _spy_on_send_reminder(monkeypatch)
+        with freeze_time(now):
+            activity = ActivityFactory(
+                starts_at=now + timedelta(minutes=27), reminder_enabled=False
+            )
+
+            sent = services.scan_upcoming_activities()
+
+        activity.refresh_from_db()
+        assert sent == 0
+        assert activity.notified_at is None
+        assert calls == []
+
     def test_skips_activity_already_notified(self, monkeypatch) -> None:
         now = timezone.now()
         calls = _spy_on_send_reminder(monkeypatch)

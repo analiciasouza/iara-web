@@ -479,6 +479,7 @@ class Activity(BaseModel):
     description = models.TextField(blank=True)
     starts_at = models.DateTimeField()
     is_done = models.BooleanField(default=False)
+    reminder_enabled = models.BooleanField(default=True)  # desligado, a varredura pula
     notified_at = models.DateTimeField(null=True, blank=True)
     external_event_id = models.CharField(max_length=255, null=True, blank=True)
 
@@ -580,6 +581,7 @@ def scan_upcoming_activities() -> int:
         starts_at__lt=now + WINDOW_END,
         notified_at__isnull=True,
         is_done=False,
+        reminder_enabled=True,
     ).select_related("teacher")
 
     sent = 0
@@ -712,8 +714,8 @@ class BaseModel(models.Model):
 | `POST` | `/lesson-plans/{id}/retry/` | professor | Reenfileira quando `status=FAILED` |
 | `GET` `POST` | `/schedule/lessons/` | professor | `?starts_after=&starts_before=` obrigatório, limites incluídos |
 | `GET` `PATCH` `DELETE` | `/schedule/lessons/{id}/` | professor | — |
-| `GET` `POST` | `/schedule/activities/` | professor | — |
-| `PATCH` `DELETE` | `/schedule/activities/{id}/` | professor | Concluir, editar, apagar |
+| `GET` `POST` | `/schedule/activities/` | professor | `?has_lesson=true\|false` opcional |
+| `GET` `PATCH` `DELETE` | `/schedule/activities/{id}/` | professor | Detalhar, concluir, editar, ligar/desligar lembrete, apagar |
 | `GET` | `/wellbeing/categories/` | autenticado | — |
 | `GET` | `/wellbeing/modules/` | autenticado | Professor vê só `is_published=True` |
 | `POST` | `/wellbeing/modules/` | admin | Criar |
@@ -741,6 +743,10 @@ class BaseModel(models.Model):
 `POST /lesson-plans/` responde `202` com o plano inteiro (`id`, `status` `PENDING`); só `title`, `subject`, `grade` e `topic` são obrigatórios, com `duration_minutes` 50 e `notes` vazio por padrão. Na listagem, `search` busca parte do título e `subject` compara a disciplina inteira, os dois sem diferenciar maiúsculas. `content` é `null` até `COMPLETED` e depois segue `PlanContent`: `objectives` e `resources` (listas de texto), `steps` (`title`, `duration_minutes`, `description`) e `assessment`.
 
 `POST /schedule/lessons/` responde `201` com a aula inteira, `id` incluído; o `PATCH` devolve o mesmo formato. `title` é opcional: vazio, a aula leva o nome de `subject`, e sem os dois volta `VALIDATION` em `title`. A turma vai em `class_group` e a sala em `location`. Na listagem, `starts_after` e `starts_before` entram nos dois limites (`>=` e `<=`), e as aulas canceladas aparecem, com `is_canceled`.
+
+`POST /schedule/activities/` responde `201` com a atividade inteira, `id` incluído; o `PATCH` devolve o mesmo formato. Só `title` e `starts_at` são obrigatórios. `reminder_enabled` (padrão `true`) liga ou desliga o lembrete push daquela atividade. Na listagem, `has_lesson=true` traz só as atividades com aula e `false`, só as avulsas.
+
+**Campo opcional de entrada não declara `default` no serializer.** O `openapi-typescript` trata campo com `default` como obrigatório no tipo gerado. O valor padrão fica no service ou no model, e `core/tests/test_schema.py` impede que isso volte.
 
 `GET /notifications/` devolve `id`, `kind` (`ACTIVITY_REMINDER`, `LESSON_PLAN_COMPLETED` ou `LESSON_PLAN_FAILED`), `title`, `message` e `created_at`, paginado. Não há lida/não lida.
 

@@ -35,6 +35,7 @@ class Activity(BaseModel):
     description = models.TextField(blank=True)
     starts_at = models.DateTimeField()
     is_done = models.BooleanField(default=False)
+    reminder_enabled = models.BooleanField(default=True)  # desligado, a varredura pula
     notified_at = models.DateTimeField(null=True, blank=True)
     external_event_id = models.CharField(max_length=255, null=True, blank=True)
 
@@ -132,6 +133,7 @@ def scan_upcoming_activities() -> int:
         starts_at__lt=now + WINDOW_END,
         notified_at__isnull=True,
         is_done=False,
+        reminder_enabled=True,
     ).select_related("teacher")
 
     sent = 0

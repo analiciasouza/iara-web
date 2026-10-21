@@ -402,6 +402,29 @@ class TestActivityCreate:
         assert response.data["title"] == "Corrigir provas"
         assert response.data["lesson"] is None
 
+    def test_create_without_description_returns_full_activity(self) -> None:
+        starts_at = timezone.now() + timedelta(days=1)
+
+        response = authenticated_client(UserFactory()).post(
+            "/api/v1/schedule/activities/",
+            {"title": "Corrigir provas", "starts_at": _iso(starts_at)},
+        )
+
+        assert response.status_code == 201
+        assert response.data["id"]
+        assert response.data["description"] == ""
+        assert response.data["reminder_enabled"] is True
+
+    def test_create_with_reminder_off(self) -> None:
+        starts_at = timezone.now() + timedelta(days=1)
+
+        response = authenticated_client(UserFactory()).post(
+            "/api/v1/schedule/activities/",
+            {"title": "Reunião", "starts_at": _iso(starts_at), "reminder_enabled": False},
+        )
+
+        assert response.data["reminder_enabled"] is False
+
     def test_create_rejects_another_teachers_lesson(self) -> None:
         teacher = UserFactory()
         other_lesson = LessonFactory()
@@ -471,3 +494,56 @@ class TestActivityPatchAndDelete:
         response = client.delete(f"/api/v1/schedule/activities/{activity.id}/")
 
         assert response.status_code == 204
+
+
+class TestActivityListFilter:
+    def _ids(self, teacher, params=None) -> list[str]:
+        response = authenticated_client(teacher).get("/api/v1/schedule/activities/", params or {})
+        assert response.status_code == 200
+        return [item["id"] for item in response.data["results"]]
+
+    def test_has_lesson_splits_linked_and_standalone(self) -> None:
+        teacher = UserFactory()
+        lesson = LessonFactory(teacher=teacher)
+        linked = ActivityFactory(teacher=teacher, lesson=lesson)
+        standalone = ActivityFactory(teacher=teacher)
+
+        assert self._ids(teacher, {"has_lesson": "true"}) == [str(linked.id)]
+        assert self._ids(teacher, {"has_lesson": "false"}) == [str(standalone.id)]
+
+    def test_without_filter_lists_all(self) -> None:
+        teacher = UserFactory()
+        ActivityFactory(teacher=teacher, lesson=LessonFactory(teacher=teacher))
+        ActivityFactory(teacher=teacher)
+
+        assert len(self._ids(teacher)) == 2
+
+    def test_invalid_has_lesson_is_validation_error(self) -> None:
+        response = authenticated_client(UserFactory()).get(
+            "/api/v1/schedule/activities/", {"has_lesson": "talvez"}
+        )
+
+        assert response.status_code == 400
+        assert "has_lesson" in response.data["error"]["details"]
+
+
+class TestActivityRetrieveAndReminder:
+    def test_owner_retrieves_activity_detail(self) -> None:
+        activity = ActivityFactory()
+
+        response = authenticated_client(activity.teacher).get(
+            f"/api/v1/schedule/activities/{activity.id}/"
+        )
+
+        assert response.status_code == 200
+        assert response.data["id"] == str(activity.id)
+
+    def test_patch_turns_reminder_off(self) -> None:
+        activity = ActivityFactory()
+
+        response = authenticated_client(activity.teacher).patch(
+            f"/api/v1/schedule/activities/{activity.id}/", {"reminder_enabled": False}
+        )
+
+        assert response.status_code == 200
+        assert response.data["reminder_enabled"] is False
