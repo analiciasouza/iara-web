@@ -141,15 +141,35 @@ class Membership(BaseModel):
 ```python
 # accounts/services.py
 def create_membership(*, email: str, name: str, institution: Institution) -> Membership:
-    user, _ = User.objects.get_or_create(
-        email=email.lower().strip(),
-        defaults={"name": name, "role": Role.TEACHER},
-    )
+    user, _ = _get_or_invite_teacher(email=email, name=name)
     membership, _ = Membership.objects.get_or_create(user=user, institution=institution)
     return membership
+
+def _get_or_invite_teacher(*, email: str, name: str) -> tuple[User, bool]:
+    user, created = User.objects.get_or_create(
+        email=normalize_email(email),          # lower().strip()
+        defaults={"name": name, "role": Role.TEACHER, "password": make_password(None)},
+    )
+    if created:
+        _enqueue_password_email(user=user, kind=PASSWORD_EMAIL_INVITE)   # on_commit
+    return user, created
 ```
 
 `get_or_create` pelo e-mail **normalizado**. Sem `.lower().strip()`, `Joao@x.com` e `joao@x.com` viram duas contas e o `unique=True` não impede.
+
+**Professor nasce sem senha.** `make_password(None)` grava um hash inutilizável: o login falha até o professor abrir o link do convite. `create_teacher` e `create_membership` passam pelo mesmo `_get_or_invite_teacher`, então só a criação da conta dispara o e-mail — vincular um professor que já existe não reenvia nada.
+
+**Convite e recuperação são o mesmo fluxo** (`architecture-core.md` §5.3). `services.py` concentra a regra:
+
+| Função | O que faz |
+|---|---|
+| `request_password_reset(email)` | Conta ativa → enfileira o e-mail `reset`. E-mail desconhecido ou conta inativa → nada, sem erro |
+| `send_password_email(user_id, kind)` | Chamada pela task. Gera `uid` + `token` na hora do envio, renderiza `accounts/emails/password_{kind}.txt` e chama `send_mail` |
+| `confirm_password_reset(uid, token, new_password)` | Confere o token, aplica `password_policy_errors`, grava a senha e põe na blacklist todo refresh token aberto |
+
+**Erro temporário e permanente separados.** Em `send_password_email`, queda de conexão, timeout e resposta SMTP 4xx viram `PasswordEmailTemporaryError`, que a task `send_password_email_task` repete com backoff (3 tentativas). Recusa permanente (5xx, destinatário inválido, credencial errada) vai para o log e encerra: repetir não resolveria.
+
+**Templates em `.txt` com `{% autoescape off %}`.** Sem isso, o `&` do link vira `&amp;` e o app recebe um `token` quebrado.
 
 ### 4.3 `lesson_plans`
 

@@ -48,10 +48,12 @@ class BaseModel(models.Model):
 | `POST` | `/auth/logout/` | autenticado | Blacklist do refresh |
 | `GET` `PATCH` | `/auth/me/` | autenticado | Perfil + vínculos. `PATCH` altera só `name` e `photo` |
 | `POST` | `/auth/password/` | autenticado | Troca a própria senha (`current_password`, `new_password`) |
-| `GET` `POST` | `/teachers/` | admin | Listar, criar |
+| `POST` | `/auth/password/reset/` | público | Pede ou reenvia o link de nova senha por e-mail · **sempre 204** |
+| `POST` | `/auth/password/reset/confirm/` | público | Define a senha com `uid`, `token` e `new_password` do link |
+| `GET` `POST` | `/teachers/` | admin | Listar, criar (sem senha — o professor recebe o convite por e-mail) |
 | `GET` `PATCH` | `/teachers/{id}/` | admin | Detalhar, editar, desativar |
 | `GET` `POST` | `/institutions/` | admin | Listar, criar |
-| `POST` | `/institutions/{id}/memberships/` | admin | Vincular professor por e-mail |
+| `POST` | `/institutions/{id}/memberships/` | admin | Vincular professor por e-mail (e-mail novo cria a conta e envia o convite) |
 | `GET` `POST` | `/lesson-plans/` | professor | Listar os seus · **`POST` → 202** |
 | `GET` `DELETE` | `/lesson-plans/{id}/` | professor | Detalhar (polling), apagar |
 | `POST` | `/lesson-plans/{id}/retry/` | professor | Reenfileira quando `status=FAILED` |
@@ -76,6 +78,12 @@ class BaseModel(models.Model):
 `PATCH /auth/me/` aceita `name` e `photo`. Sem `photo` no corpo, a atual permanece. `photo: null` no JSON, ou o campo vazio no `multipart/form-data`, remove. `email`, `role`, `is_active`, `is_staff` e `memberships` seguem somente leitura. A resposta é a do `GET`.
 
 `POST /auth/password/` responde `204`. Senha atual errada volta `VALIDATION` em `current_password`. A nova senha exige 8 caracteres, uma maiúscula, uma minúscula, um número e um caractere que não seja letra, número nem espaço.
+
+`POST /auth/password/reset/` recebe `email` e responde `204` exista a conta ou não — a resposta nunca revela quem é cadastrado. Conta ativa recebe o e-mail; pedir de novo é o "reenviar". O link é `PASSWORD_RESET_URL` com `uid` e `token` (padrão `iara://new-password?uid={uid}&token={token}`) e vale por 72 horas.
+
+`POST /auth/password/reset/confirm/` responde `204`. Link inválido, expirado ou já usado volta `VALIDATION` em `token`; senha fora da política, em `new_password`, com a mesma política da troca logada. O mesmo endpoint define a primeira senha do professor convidado. Ao definir a senha, todo refresh token aberto da conta vai para a blacklist.
+
+Os dois endpoints de recuperação ignoram o header `Authorization` (`authentication_classes = []`): um access token vencido no app não pode virar `401` numa tela de quem está deslogado. Fluxo completo em `architecture-core.md` §5.3.
 
 ### 6.2 Convenções
 
@@ -106,6 +114,8 @@ class LessonPlanGenerationThrottle(UserRateThrottle):
 
 Aplicado só no `POST` de `/lesson-plans/`. Protege orçamento de LLM contra bug de retry no cliente — que é justamente onde o dinheiro some sem ninguém perceber.
 
+**Throttle de recuperação de senha.** `PasswordResetThrottle(AnonRateThrottle)`, escopo `password_reset`, 5 por hora **por IP**, nos dois endpoints públicos de `/auth/password/reset/`. Sem ele, o endpoint vira disparador de e-mail para qualquer endereço e queima a cota do provedor.
+
 ## 7. Configuração e tasks
 
 ```python
@@ -123,8 +133,20 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 20,
     "EXCEPTION_HANDLER": "core.exception_handler.handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    "DEFAULT_THROTTLE_RATES": {"lesson_plan_generation": "20/day"},
+    "DEFAULT_THROTTLE_RATES": {
+        "lesson_plan_generation": "20/day",
+        "password_reset": "5/hour",
+    },
 }
+
+# E-mail — a fronteira é o backend de e-mail do Django (architecture-core.md §11.7)
+EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "localhost")          # + PORT, USER, PASSWORD, USE_TLS
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "IARA <nao-responda@localhost>")
+PASSWORD_RESET_URL = os.environ.get(
+    "PASSWORD_RESET_URL", "iara://new-password?uid={uid}&token={token}"
+)
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24 * 3                       # 72 h, convite e recuperação
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
@@ -143,6 +165,7 @@ CELERY_BEAT_SCHEDULE = {
 CELERY_TASK_ROUTES = {
     "lesson_plans.tasks.*": {"queue": "llm"},
     "notifications.tasks.*": {"queue": "default"},
+    "accounts.tasks.*": {"queue": "default"},
 }
 ```
 
@@ -157,6 +180,7 @@ DEBUG = True
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "192.168.0.10"]   # IP da LAN para o Expo
 CORS_ALLOWED_ORIGINS = ["http://localhost:3000"]             # porta do Vite neste projeto
 STORAGES = {"default": {"BACKEND": "django.core.files.storage.FileSystemStorage"}}
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"  # e-mail no terminal do worker
 ```
 
 **`prod.py`** fica incompleto até a infraestrutura ser definida. Certo desde já: `DEBUG = False`, `CORS_ALLOWED_ORIGINS` explícito (nunca `CORS_ALLOW_ALL_ORIGINS`), storage S3-compatível, Sentry ativo.

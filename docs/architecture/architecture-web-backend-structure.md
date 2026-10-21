@@ -13,7 +13,7 @@ apps/backend/
 │   │   └── prod.py
 │   ├── urls.py
 │   └── celery.py
-├── accounts/                 # User, Institution, Membership
+├── accounts/                 # User, Institution, Membership, convite e recuperação de senha
 ├── lesson_plans/             # LessonPlan, orquestração da geração
 ├── schedule/                 # Lesson, Activity
 ├── wellbeing/                # categorias, módulos, mídia
@@ -31,7 +31,7 @@ apps/backend/
 
 **Organização por domínio, não por camada técnica.** Não existe `models/`, `views/`, `serializers/` na raiz. Cada domínio carrega todos os seus arquivos. Mudanças chegam por domínio ("mudou a regra de plano de aula"), não por camada — agrupar assim faz a mudança caber em uma pasta.
 
-> A fronteira com o LLM fica em `apps/ia`, fora do backend. A fronteira com o Expo Push fica em `backend/integrations/push/`, porque é pequena e acoplada ao modelo `PushDevice`.
+> A fronteira com o LLM fica em `apps/ia`, fora do backend. A fronteira com o Expo Push fica em `backend/integrations/push/`, porque é pequena e acoplada ao modelo `PushDevice`. E-mail não tem pasta própria: a fronteira é o backend de e-mail do Django (`EMAIL_BACKEND`), como o storage é a de mídia.
 
 ## 3. Camadas
 

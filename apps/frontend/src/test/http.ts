@@ -100,6 +100,7 @@ export const ADMIN_ME: Me = {
 	role: "ADMIN",
 	is_active: true,
 	memberships: [],
+	photo: null,
 };
 
 export const TEACHER_ME: Me = {

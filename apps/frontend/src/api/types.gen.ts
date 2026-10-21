@@ -14,7 +14,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** @description `POST /auth/logout/` — blacklist do refresh token. */
-        post: operations["api_v1_auth_logout_create"];
+        post: operations["auth_logout_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -28,10 +28,62 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description `GET /auth/me/` — perfil e vínculos do usuário autenticado. */
-        get: operations["api_v1_auth_me_retrieve"];
+        /** @description `GET` e `PATCH /auth/me/` — perfil do usuário autenticado. */
+        get: operations["auth_me_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description `GET` e `PATCH /auth/me/` — perfil do usuário autenticado. */
+        patch: operations["auth_me_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/auth/password/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description `POST /auth/password/` — troca a senha de quem está autenticado. */
+        post: operations["auth_password_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password/reset/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description `POST /auth/password/reset/` — pede ou reenvia o link de nova senha por e-mail. */
+        post: operations["auth_password_reset_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password/reset/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description `POST /auth/password/reset/confirm/` — define a senha com o `uid` e o `token` do link. */
+        post: operations["auth_password_reset_confirm_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -51,7 +103,7 @@ export interface paths {
          * @description Takes a set of user credentials and returns an access and refresh JSON web
          *     token pair to prove the authentication of those credentials.
          */
-        post: operations["api_v1_auth_token_create"];
+        post: operations["auth_token_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -71,7 +123,7 @@ export interface paths {
          * @description Takes a refresh type JSON web token and returns an access type JSON web
          *     token if the refresh token is valid.
          */
-        post: operations["api_v1_auth_token_refresh_create"];
+        post: operations["auth_token_refresh_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -86,7 +138,7 @@ export interface paths {
             cookie?: never;
         };
         /** @description Endpoint público — checa Postgres e Redis (architecture-core.md §4.10). */
-        get: operations["api_v1_health_retrieve"];
+        get: operations["health_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -103,10 +155,10 @@ export interface paths {
             cookie?: never;
         };
         /** @description `GET/POST /institutions/`, `POST /institutions/{id}/memberships/` — só admin. */
-        get: operations["api_v1_institutions_list"];
+        get: operations["institutions_list"];
         put?: never;
         /** @description `GET/POST /institutions/`, `POST /institutions/{id}/memberships/` — só admin. */
-        post: operations["api_v1_institutions_create"];
+        post: operations["institutions_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -123,7 +175,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** @description `GET/POST /institutions/`, `POST /institutions/{id}/memberships/` — só admin. */
-        post: operations["api_v1_institutions_memberships_create"];
+        post: operations["institutions_memberships_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -138,10 +190,10 @@ export interface paths {
             cookie?: never;
         };
         /** @description `GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/`, `POST .../retry/` (§6.1). */
-        get: operations["api_v1_lesson_plans_list"];
+        get: operations["lesson_plans_list"];
         put?: never;
         /** @description `GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/`, `POST .../retry/` (§6.1). */
-        post: operations["api_v1_lesson_plans_create"];
+        post: operations["lesson_plans_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -156,11 +208,11 @@ export interface paths {
             cookie?: never;
         };
         /** @description `GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/`, `POST .../retry/` (§6.1). */
-        get: operations["api_v1_lesson_plans_retrieve"];
+        get: operations["lesson_plans_retrieve"];
         put?: never;
         post?: never;
         /** @description `GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/`, `POST .../retry/` (§6.1). */
-        delete: operations["api_v1_lesson_plans_destroy"];
+        delete: operations["lesson_plans_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -176,7 +228,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** @description `GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/`, `POST .../retry/` (§6.1). */
-        post: operations["api_v1_lesson_plans_retry_create"];
+        post: operations["lesson_plans_retry_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -193,7 +245,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** @description `POST /notifications/devices/`, `DELETE /notifications/devices/{id}/` (§6.1). */
-        post: operations["api_v1_notifications_devices_create"];
+        post: operations["notifications_devices_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -211,7 +263,7 @@ export interface paths {
         put?: never;
         post?: never;
         /** @description `POST /notifications/devices/`, `DELETE /notifications/devices/{id}/` (§6.1). */
-        delete: operations["api_v1_notifications_devices_destroy"];
+        delete: operations["notifications_devices_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -225,7 +277,7 @@ export interface paths {
             cookie?: never;
         };
         /** @description `GET /reports/summary/` — os três números do painel, só admin (§4.7, §6.1). */
-        get: operations["api_v1_reports_summary_retrieve"];
+        get: operations["reports_summary_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -242,10 +294,10 @@ export interface paths {
             cookie?: never;
         };
         /** @description `GET/POST /schedule/activities/`, `GET/PATCH/DELETE /schedule/activities/{id}/` (§6.1). */
-        get: operations["api_v1_schedule_activities_list"];
+        get: operations["schedule_activities_list"];
         put?: never;
         /** @description `GET/POST /schedule/activities/`, `GET/PATCH/DELETE /schedule/activities/{id}/` (§6.1). */
-        post: operations["api_v1_schedule_activities_create"];
+        post: operations["schedule_activities_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -260,15 +312,15 @@ export interface paths {
             cookie?: never;
         };
         /** @description `GET/POST /schedule/activities/`, `GET/PATCH/DELETE /schedule/activities/{id}/` (§6.1). */
-        get: operations["api_v1_schedule_activities_retrieve"];
+        get: operations["schedule_activities_retrieve"];
         put?: never;
         post?: never;
         /** @description `GET/POST /schedule/activities/`, `GET/PATCH/DELETE /schedule/activities/{id}/` (§6.1). */
-        delete: operations["api_v1_schedule_activities_destroy"];
+        delete: operations["schedule_activities_destroy"];
         options?: never;
         head?: never;
         /** @description `GET/POST /schedule/activities/`, `GET/PATCH/DELETE /schedule/activities/{id}/` (§6.1). */
-        patch: operations["api_v1_schedule_activities_partial_update"];
+        patch: operations["schedule_activities_partial_update"];
         trace?: never;
     };
     "/api/v1/schedule/lessons/": {
@@ -279,10 +331,10 @@ export interface paths {
             cookie?: never;
         };
         /** @description `GET/POST /schedule/lessons/`, `GET/PATCH/DELETE /schedule/lessons/{id}/` (§6.1). */
-        get: operations["api_v1_schedule_lessons_list"];
+        get: operations["schedule_lessons_list"];
         put?: never;
         /** @description `GET/POST /schedule/lessons/`, `GET/PATCH/DELETE /schedule/lessons/{id}/` (§6.1). */
-        post: operations["api_v1_schedule_lessons_create"];
+        post: operations["schedule_lessons_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -297,15 +349,15 @@ export interface paths {
             cookie?: never;
         };
         /** @description `GET/POST /schedule/lessons/`, `GET/PATCH/DELETE /schedule/lessons/{id}/` (§6.1). */
-        get: operations["api_v1_schedule_lessons_retrieve"];
+        get: operations["schedule_lessons_retrieve"];
         put?: never;
         post?: never;
         /** @description `GET/POST /schedule/lessons/`, `GET/PATCH/DELETE /schedule/lessons/{id}/` (§6.1). */
-        delete: operations["api_v1_schedule_lessons_destroy"];
+        delete: operations["schedule_lessons_destroy"];
         options?: never;
         head?: never;
         /** @description `GET/POST /schedule/lessons/`, `GET/PATCH/DELETE /schedule/lessons/{id}/` (§6.1). */
-        patch: operations["api_v1_schedule_lessons_partial_update"];
+        patch: operations["schedule_lessons_partial_update"];
         trace?: never;
     };
     "/api/v1/teachers/": {
@@ -316,10 +368,10 @@ export interface paths {
             cookie?: never;
         };
         /** @description `GET/POST /teachers/`, `GET/PATCH /teachers/{id}/` — só admin (§6.1). */
-        get: operations["api_v1_teachers_list"];
+        get: operations["teachers_list"];
         put?: never;
         /** @description `GET/POST /teachers/`, `GET/PATCH /teachers/{id}/` — só admin (§6.1). */
-        post: operations["api_v1_teachers_create"];
+        post: operations["teachers_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -334,14 +386,14 @@ export interface paths {
             cookie?: never;
         };
         /** @description `GET/POST /teachers/`, `GET/PATCH /teachers/{id}/` — só admin (§6.1). */
-        get: operations["api_v1_teachers_retrieve"];
+        get: operations["teachers_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         /** @description `GET/POST /teachers/`, `GET/PATCH /teachers/{id}/` — só admin (§6.1). */
-        patch: operations["api_v1_teachers_partial_update"];
+        patch: operations["teachers_partial_update"];
         trace?: never;
     };
     "/api/v1/wellbeing/categories/": {
@@ -352,7 +404,7 @@ export interface paths {
             cookie?: never;
         };
         /** @description `GET /wellbeing/categories/` — qualquer usuário autenticado (§6.1). */
-        get: operations["api_v1_wellbeing_categories_list"];
+        get: operations["wellbeing_categories_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -369,7 +421,7 @@ export interface paths {
             cookie?: never;
         };
         /** @description `GET /wellbeing/categories/` — qualquer usuário autenticado (§6.1). */
-        get: operations["api_v1_wellbeing_categories_retrieve"];
+        get: operations["wellbeing_categories_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -395,7 +447,7 @@ export interface paths {
          *     domínio `accounts` para sub-recurso (`/institutions/{id}/memberships/`) e por não
          *     exigir um serializer aninhado com múltiplos arquivos no `PATCH` do módulo.
          */
-        get: operations["api_v1_wellbeing_modules_list"];
+        get: operations["wellbeing_modules_list"];
         put?: never;
         /**
          * @description `GET` para qualquer autenticado; `POST`/`PATCH`/`DELETE` só `IsAdmin` (§6.1).
@@ -407,7 +459,7 @@ export interface paths {
          *     domínio `accounts` para sub-recurso (`/institutions/{id}/memberships/`) e por não
          *     exigir um serializer aninhado com múltiplos arquivos no `PATCH` do módulo.
          */
-        post: operations["api_v1_wellbeing_modules_create"];
+        post: operations["wellbeing_modules_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -431,7 +483,7 @@ export interface paths {
          *     domínio `accounts` para sub-recurso (`/institutions/{id}/memberships/`) e por não
          *     exigir um serializer aninhado com múltiplos arquivos no `PATCH` do módulo.
          */
-        get: operations["api_v1_wellbeing_modules_retrieve"];
+        get: operations["wellbeing_modules_retrieve"];
         put?: never;
         post?: never;
         /**
@@ -444,7 +496,7 @@ export interface paths {
          *     domínio `accounts` para sub-recurso (`/institutions/{id}/memberships/`) e por não
          *     exigir um serializer aninhado com múltiplos arquivos no `PATCH` do módulo.
          */
-        delete: operations["api_v1_wellbeing_modules_destroy"];
+        delete: operations["wellbeing_modules_destroy"];
         options?: never;
         head?: never;
         /**
@@ -457,7 +509,7 @@ export interface paths {
          *     domínio `accounts` para sub-recurso (`/institutions/{id}/memberships/`) e por não
          *     exigir um serializer aninhado com múltiplos arquivos no `PATCH` do módulo.
          */
-        patch: operations["api_v1_wellbeing_modules_partial_update"];
+        patch: operations["wellbeing_modules_partial_update"];
         trace?: never;
     };
     "/api/v1/wellbeing/modules/{id}/media/": {
@@ -479,7 +531,7 @@ export interface paths {
          *     domínio `accounts` para sub-recurso (`/institutions/{id}/memberships/`) e por não
          *     exigir um serializer aninhado com múltiplos arquivos no `PATCH` do módulo.
          */
-        post: operations["api_v1_wellbeing_modules_media_create"];
+        post: operations["wellbeing_modules_media_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -506,7 +558,7 @@ export interface paths {
          *     domínio `accounts` para sub-recurso (`/institutions/{id}/memberships/`) e por não
          *     exigir um serializer aninhado com múltiplos arquivos no `PATCH` do módulo.
          */
-        delete: operations["api_v1_wellbeing_modules_media_destroy"];
+        delete: operations["wellbeing_modules_media_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -664,6 +716,8 @@ export interface components {
             readonly role: components["schemas"]["RoleEnum"];
             readonly is_active: boolean;
             readonly memberships: components["schemas"]["MembershipSummary"][];
+            /** Format: uri */
+            readonly photo: string | null;
         };
         Membership: {
             /** Format: uuid */
@@ -791,6 +845,19 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["WellbeingModule"][];
         };
+        PasswordChange: {
+            current_password: string;
+            new_password: string;
+        };
+        PasswordResetConfirm: {
+            uid: string;
+            token: string;
+            new_password: string;
+        };
+        PasswordResetRequest: {
+            /** Format: email */
+            email: string;
+        };
         PatchedActivityUpdate: {
             /** Format: uuid */
             lesson_id?: string | null;
@@ -811,6 +878,11 @@ export interface components {
             ends_at?: string;
             location?: string;
             is_canceled?: boolean;
+        };
+        PatchedMeUpdate: {
+            name?: string;
+            /** Format: binary */
+            photo?: string | null;
         };
         PatchedTeacherUpdate: {
             name?: string;
@@ -953,7 +1025,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    api_v1_auth_logout_create: {
+    auth_logout_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -977,7 +1049,7 @@ export interface operations {
             };
         };
     };
-    api_v1_auth_me_retrieve: {
+    auth_me_retrieve: {
         parameters: {
             query?: never;
             header?: never;
@@ -996,7 +1068,103 @@ export interface operations {
             };
         };
     };
-    api_v1_auth_token_create: {
+    auth_me_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedMeUpdate"];
+                "multipart/form-data": components["schemas"]["PatchedMeUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    auth_password_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+                "application/x-www-form-urlencoded": components["schemas"]["PasswordChange"];
+                "multipart/form-data": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_password_reset_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PasswordResetRequest"];
+                "multipart/form-data": components["schemas"]["PasswordResetRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_password_reset_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetConfirm"];
+                "application/x-www-form-urlencoded": components["schemas"]["PasswordResetConfirm"];
+                "multipart/form-data": components["schemas"]["PasswordResetConfirm"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_token_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -1021,7 +1189,7 @@ export interface operations {
             };
         };
     };
-    api_v1_auth_token_refresh_create: {
+    auth_token_refresh_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -1046,7 +1214,7 @@ export interface operations {
             };
         };
     };
-    api_v1_health_retrieve: {
+    health_retrieve: {
         parameters: {
             query?: never;
             header?: never;
@@ -1065,7 +1233,7 @@ export interface operations {
             };
         };
     };
-    api_v1_institutions_list: {
+    institutions_list: {
         parameters: {
             query?: {
                 /** @description A page number within the paginated result set. */
@@ -1089,7 +1257,7 @@ export interface operations {
             };
         };
     };
-    api_v1_institutions_create: {
+    institutions_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -1114,7 +1282,7 @@ export interface operations {
             };
         };
     };
-    api_v1_institutions_memberships_create: {
+    institutions_memberships_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -1142,7 +1310,7 @@ export interface operations {
             };
         };
     };
-    api_v1_lesson_plans_list: {
+    lesson_plans_list: {
         parameters: {
             query?: {
                 /** @description A page number within the paginated result set. */
@@ -1166,7 +1334,7 @@ export interface operations {
             };
         };
     };
-    api_v1_lesson_plans_create: {
+    lesson_plans_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -1191,7 +1359,7 @@ export interface operations {
             };
         };
     };
-    api_v1_lesson_plans_retrieve: {
+    lesson_plans_retrieve: {
         parameters: {
             query?: never;
             header?: never;
@@ -1212,7 +1380,7 @@ export interface operations {
             };
         };
     };
-    api_v1_lesson_plans_destroy: {
+    lesson_plans_destroy: {
         parameters: {
             query?: never;
             header?: never;
@@ -1232,7 +1400,7 @@ export interface operations {
             };
         };
     };
-    api_v1_lesson_plans_retry_create: {
+    lesson_plans_retry_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -1259,7 +1427,7 @@ export interface operations {
             };
         };
     };
-    api_v1_notifications_devices_create: {
+    notifications_devices_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -1284,7 +1452,7 @@ export interface operations {
             };
         };
     };
-    api_v1_notifications_devices_destroy: {
+    notifications_devices_destroy: {
         parameters: {
             query?: never;
             header?: never;
@@ -1304,7 +1472,7 @@ export interface operations {
             };
         };
     };
-    api_v1_reports_summary_retrieve: {
+    reports_summary_retrieve: {
         parameters: {
             query?: never;
             header?: never;
@@ -1323,7 +1491,7 @@ export interface operations {
             };
         };
     };
-    api_v1_schedule_activities_list: {
+    schedule_activities_list: {
         parameters: {
             query?: {
                 /** @description A page number within the paginated result set. */
@@ -1347,7 +1515,7 @@ export interface operations {
             };
         };
     };
-    api_v1_schedule_activities_create: {
+    schedule_activities_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -1372,7 +1540,7 @@ export interface operations {
             };
         };
     };
-    api_v1_schedule_activities_retrieve: {
+    schedule_activities_retrieve: {
         parameters: {
             query?: never;
             header?: never;
@@ -1393,7 +1561,7 @@ export interface operations {
             };
         };
     };
-    api_v1_schedule_activities_destroy: {
+    schedule_activities_destroy: {
         parameters: {
             query?: never;
             header?: never;
@@ -1413,7 +1581,7 @@ export interface operations {
             };
         };
     };
-    api_v1_schedule_activities_partial_update: {
+    schedule_activities_partial_update: {
         parameters: {
             query?: never;
             header?: never;
@@ -1440,7 +1608,7 @@ export interface operations {
             };
         };
     };
-    api_v1_schedule_lessons_list: {
+    schedule_lessons_list: {
         parameters: {
             query?: {
                 /** @description A page number within the paginated result set. */
@@ -1464,7 +1632,7 @@ export interface operations {
             };
         };
     };
-    api_v1_schedule_lessons_create: {
+    schedule_lessons_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -1489,7 +1657,7 @@ export interface operations {
             };
         };
     };
-    api_v1_schedule_lessons_retrieve: {
+    schedule_lessons_retrieve: {
         parameters: {
             query?: never;
             header?: never;
@@ -1510,7 +1678,7 @@ export interface operations {
             };
         };
     };
-    api_v1_schedule_lessons_destroy: {
+    schedule_lessons_destroy: {
         parameters: {
             query?: never;
             header?: never;
@@ -1530,7 +1698,7 @@ export interface operations {
             };
         };
     };
-    api_v1_schedule_lessons_partial_update: {
+    schedule_lessons_partial_update: {
         parameters: {
             query?: never;
             header?: never;
@@ -1557,7 +1725,7 @@ export interface operations {
             };
         };
     };
-    api_v1_teachers_list: {
+    teachers_list: {
         parameters: {
             query?: {
                 /** @description A page number within the paginated result set. */
@@ -1581,7 +1749,7 @@ export interface operations {
             };
         };
     };
-    api_v1_teachers_create: {
+    teachers_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -1606,7 +1774,7 @@ export interface operations {
             };
         };
     };
-    api_v1_teachers_retrieve: {
+    teachers_retrieve: {
         parameters: {
             query?: never;
             header?: never;
@@ -1628,7 +1796,7 @@ export interface operations {
             };
         };
     };
-    api_v1_teachers_partial_update: {
+    teachers_partial_update: {
         parameters: {
             query?: never;
             header?: never;
@@ -1656,7 +1824,7 @@ export interface operations {
             };
         };
     };
-    api_v1_wellbeing_categories_list: {
+    wellbeing_categories_list: {
         parameters: {
             query?: {
                 /** @description A page number within the paginated result set. */
@@ -1680,7 +1848,7 @@ export interface operations {
             };
         };
     };
-    api_v1_wellbeing_categories_retrieve: {
+    wellbeing_categories_retrieve: {
         parameters: {
             query?: never;
             header?: never;
@@ -1702,7 +1870,7 @@ export interface operations {
             };
         };
     };
-    api_v1_wellbeing_modules_list: {
+    wellbeing_modules_list: {
         parameters: {
             query?: {
                 /** @description A page number within the paginated result set. */
@@ -1726,7 +1894,7 @@ export interface operations {
             };
         };
     };
-    api_v1_wellbeing_modules_create: {
+    wellbeing_modules_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -1751,7 +1919,7 @@ export interface operations {
             };
         };
     };
-    api_v1_wellbeing_modules_retrieve: {
+    wellbeing_modules_retrieve: {
         parameters: {
             query?: never;
             header?: never;
@@ -1772,7 +1940,7 @@ export interface operations {
             };
         };
     };
-    api_v1_wellbeing_modules_destroy: {
+    wellbeing_modules_destroy: {
         parameters: {
             query?: never;
             header?: never;
@@ -1792,7 +1960,7 @@ export interface operations {
             };
         };
     };
-    api_v1_wellbeing_modules_partial_update: {
+    wellbeing_modules_partial_update: {
         parameters: {
             query?: never;
             header?: never;
@@ -1819,7 +1987,7 @@ export interface operations {
             };
         };
     };
-    api_v1_wellbeing_modules_media_create: {
+    wellbeing_modules_media_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -1844,7 +2012,7 @@ export interface operations {
             };
         };
     };
-    api_v1_wellbeing_modules_media_destroy: {
+    wellbeing_modules_media_destroy: {
         parameters: {
             query?: never;
             header?: never;

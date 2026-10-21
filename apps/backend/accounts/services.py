@@ -1,7 +1,18 @@
+import logging
+import smtplib
 import unicodedata
 
+from django.conf import settings
+from django.contrib.auth.hashers import make_password
+from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.mail import send_mail
 from django.db import transaction
+from django.template.loader import render_to_string
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import Institution, Membership, Role, User
@@ -10,6 +21,15 @@ from .models import Institution, Membership, Role, User
 _MISSING = object()
 
 MIN_PASSWORD_LENGTH = 8
+
+PASSWORD_EMAIL_INVITE = "invite"
+PASSWORD_EMAIL_RESET = "reset"
+_PASSWORD_EMAIL_SUBJECTS = {
+    PASSWORD_EMAIL_INVITE: "Bem-vindo ao IARA: defina sua senha",
+    PASSWORD_EMAIL_RESET: "IARA: redefinição de senha",
+}
+
+logger = logging.getLogger(__name__)
 
 
 class InvalidTokenError(Exception):
@@ -28,17 +48,33 @@ class PasswordPolicyError(Exception):
         super().__init__(messages[0])
 
 
+class InvalidPasswordResetLinkError(Exception):
+    """`uid` ou `token` inválido, expirado ou já usado."""
+
+
+class PasswordEmailTemporaryError(Exception):
+    """Falha passageira do provedor de e-mail. A task tenta de novo."""
+
+
 def normalize_email(email: str) -> str:
     return email.lower().strip()
 
 
 def create_teacher(*, email: str, name: str) -> User:
     """Cria um professor direto (sem instituição). Idempotente por e-mail normalizado."""
-    user, _ = User.objects.get_or_create(
-        email=normalize_email(email),
-        defaults={"name": name, "role": Role.TEACHER},
-    )
+    user, _ = _get_or_invite_teacher(email=email, name=name)
     return user
+
+
+def _get_or_invite_teacher(*, email: str, name: str) -> tuple[User, bool]:
+    """Professor novo nasce sem senha utilizável e recebe o e-mail para defini-la."""
+    user, created = User.objects.get_or_create(
+        email=normalize_email(email),
+        defaults={"name": name, "role": Role.TEACHER, "password": make_password(None)},
+    )
+    if created:
+        _enqueue_password_email(user=user, kind=PASSWORD_EMAIL_INVITE)
+    return user, created
 
 
 def update_teacher(
@@ -63,10 +99,7 @@ def create_institution(*, name: str) -> Institution:
 @transaction.atomic
 def create_membership(*, email: str, name: str, institution: Institution) -> Membership:
     """`get_or_create` pelo e-mail normalizado — é o que impede professor duplicado."""
-    user, _ = User.objects.get_or_create(
-        email=normalize_email(email),
-        defaults={"name": name, "role": Role.TEACHER},
-    )
+    user, _ = _get_or_invite_teacher(email=email, name=name)
     membership, _ = Membership.objects.get_or_create(user=user, institution=institution)
     return membership
 
@@ -125,6 +158,79 @@ def change_password(*, user: User, current_password: str, new_password: str) -> 
         raise PasswordPolicyError(errors)
     user.set_password(new_password)
     user.save(update_fields=["password"])
+
+
+def request_password_reset(*, email: str) -> None:
+    """Pede (ou reenvia) o link. Não devolve nada: a resposta não revela se a conta existe."""
+    user = User.objects.filter(email=normalize_email(email), is_active=True).first()
+    if user is not None:
+        _enqueue_password_email(user=user, kind=PASSWORD_EMAIL_RESET)
+
+
+def confirm_password_reset(*, uid: str, token: str, new_password: str) -> None:
+    """Define a senha pelo link do e-mail — vale para recuperação e para o convite."""
+    user = _user_from_uid(uid)
+    if user is None or not default_token_generator.check_token(user, token):
+        raise InvalidPasswordResetLinkError("Link inválido ou expirado. Peça um novo e-mail.")
+    errors = password_policy_errors(new_password)
+    if errors:
+        raise PasswordPolicyError(errors)
+    with transaction.atomic():
+        user.set_password(new_password)
+        user.save(update_fields=["password"])
+        # Quem pediu o link pode ter perdido o aparelho: sessões abertas não sobrevivem.
+        _revoke_refresh_tokens(user)
+
+
+def send_password_email(*, user_id: str, kind: str) -> None:
+    """Gera o token na hora do envio e manda o e-mail de convite ou de recuperação."""
+    user = User.objects.filter(pk=user_id, is_active=True).first()
+    if user is None:
+        return  # desativado entre o pedido e o envio
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    context = {
+        "name": user.name,
+        "link": settings.PASSWORD_RESET_URL.format(
+            uid=uid, token=default_token_generator.make_token(user)
+        ),
+        "valid_hours": settings.PASSWORD_RESET_TIMEOUT // 3600,
+    }
+    body = render_to_string(f"accounts/emails/password_{kind}.txt", context)
+    try:
+        send_mail(_PASSWORD_EMAIL_SUBJECTS[kind], body, None, [user.email])
+    except OSError as exc:  # `SMTPException` é subclasse; rede e timeout também caem aqui
+        if isinstance(exc, smtplib.SMTPException) and not _is_temporary_smtp_error(exc):
+            # Permanente (destinatário recusado, credencial errada): repetir não resolve.
+            logger.exception("E-mail de senha não enviado para o usuário %s.", user.pk)
+            return
+        raise PasswordEmailTemporaryError(str(exc)) from exc
+
+
+def _is_temporary_smtp_error(exc: smtplib.SMTPException) -> bool:
+    if isinstance(exc, smtplib.SMTPServerDisconnected | smtplib.SMTPConnectError):
+        return True
+    # Códigos 4xx do SMTP são falha passageira por definição (RFC 5321 §4.2.1).
+    return isinstance(exc, smtplib.SMTPResponseException) and 400 <= exc.smtp_code < 500
+
+
+def _enqueue_password_email(*, user: User, kind: str) -> None:
+    # import local: `tasks.py` importa este módulo para delegar o envio.
+    from .tasks import send_password_email_task
+
+    transaction.on_commit(lambda: send_password_email_task.delay(str(user.pk), kind))
+
+
+def _user_from_uid(uid: str) -> User | None:
+    try:
+        pk = force_str(urlsafe_base64_decode(uid))
+        return User.objects.filter(pk=pk, is_active=True).first()
+    except (ValueError, DjangoValidationError):
+        return None
+
+
+def _revoke_refresh_tokens(user: User) -> None:
+    pending = OutstandingToken.objects.filter(user=user, blacklistedtoken__isnull=True)
+    BlacklistedToken.objects.bulk_create([BlacklistedToken(token=token) for token in pending])
 
 
 def update_profile(*, user: User, name: str | None = None, photo=_MISSING) -> User:

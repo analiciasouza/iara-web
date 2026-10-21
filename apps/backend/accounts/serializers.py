@@ -147,5 +147,34 @@ class PasswordChangeSerializer(serializers.Serializer):
     )
 
 
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField(
+        error_messages={
+            "required": "Informe o e-mail.",
+            "blank": "Informe o e-mail.",
+            "invalid": "Informe um e-mail válido.",
+        },
+    )
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField(
+        write_only=True,
+        error_messages={"required": "Link incompleto.", "blank": "Link incompleto."},
+    )
+    token = serializers.CharField(
+        write_only=True,
+        error_messages={"required": "Link incompleto.", "blank": "Link incompleto."},
+    )
+    new_password = serializers.CharField(
+        trim_whitespace=False,
+        write_only=True,
+        error_messages={
+            "required": "Informe a nova senha.",
+            "blank": "Informe a nova senha.",
+        },
+    )
+
+
 class LogoutSerializer(serializers.Serializer):
     refresh = serializers.CharField()

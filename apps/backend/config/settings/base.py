@@ -111,7 +111,10 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 20,
     "EXCEPTION_HANDLER": "core.exception_handler.handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    "DEFAULT_THROTTLE_RATES": {"lesson_plan_generation": "20/day"},
+    "DEFAULT_THROTTLE_RATES": {
+        "lesson_plan_generation": "20/day",
+        "password_reset": "5/hour",
+    },
 }
 
 SPECTACULAR_SETTINGS = {
@@ -128,6 +131,25 @@ SIMPLE_JWT = {
     "BLACKLIST_AFTER_ROTATION": True,
 }
 
+# E-mail — fronteira é o backend de e-mail do Django (architecture-web.md §4.2): trocar
+# de provedor é trocar variável de ambiente, nunca código.
+EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "true").lower() == "true"
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "IARA <nao-responda@localhost>")
+
+# Link do e-mail de definição de senha. Abre a tela "Nova senha" do app mobile; `{uid}` e
+# `{token}` são preenchidos pelo backend.
+PASSWORD_RESET_URL = os.environ.get(
+    "PASSWORD_RESET_URL", "iara://new-password?uid={uid}&token={token}"
+)
+# Vale para recuperação e para o convite do professor recém-criado.
+PASSWORD_RESET_TIMEOUT = int(os.environ.get("PASSWORD_RESET_TIMEOUT", str(60 * 60 * 24 * 3)))
+
 # Celery
 REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
 CELERY_BROKER_URL = REDIS_URL
@@ -141,6 +163,7 @@ CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_ROUTES = {
     "lesson_plans.tasks.*": {"queue": "llm"},
     "notifications.tasks.*": {"queue": "default"},
+    "accounts.tasks.*": {"queue": "default"},
 }
 
 CELERY_BEAT_SCHEDULE = {
