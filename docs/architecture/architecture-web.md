@@ -730,7 +730,7 @@ class BaseModel(models.Model):
 | `GET` `PATCH` `DELETE` | `/wellbeing/modules/{id}/` | autenticado (leitura) · admin (escrita) | Detalhar, editar, apagar |
 | `POST` | `/wellbeing/modules/{id}/media/` | admin | Upload de mídia (`multipart/form-data`) |
 | `DELETE` | `/wellbeing/modules/{id}/media/{media_id}/` | admin | Remover mídia |
-| `POST` | `/notifications/devices/` | autenticado | Registra token Expo |
+| `POST` | `/notifications/devices/` | autenticado | Registra token Expo; `201` com o dispositivo, incluindo o `id` usado no `DELETE` |
 | `DELETE` | `/notifications/devices/{id}/` | autenticado | Desativa |
 | `GET` | `/notifications/` | autenticado | Sino do app: as do próprio usuário, da mais recente à mais antiga |
 | `GET` | `/reports/summary/` | admin | Os três números |

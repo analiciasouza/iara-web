@@ -58,6 +58,7 @@ def test_schema_endpoint_is_public_and_returns_openapi() -> None:
         ),
         ("/api/v1/teachers/{id}/", "patch", JSON, "PatchedTeacherUpdate", "200", "User"),
         ("/api/v1/institutions/", "post", JSON, "InstitutionCreate", "201", "Institution"),
+        ("/api/v1/notifications/devices/", "post", JSON, "PushDeviceCreate", "201", "PushDevice"),
         (
             "/api/v1/institutions/{id}/memberships/",
             "post",

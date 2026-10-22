@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
@@ -37,6 +38,7 @@ class PushDeviceViewSet(viewsets.GenericViewSet):
             return PushDeviceCreateSerializer
         return PushDeviceSerializer
 
+    @extend_schema(request=PushDeviceCreateSerializer, responses={201: PushDeviceSerializer})
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
