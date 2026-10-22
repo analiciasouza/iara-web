@@ -1,5 +1,8 @@
+from io import BytesIO
+
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from pypdf import PdfWriter
 
 from wellbeing import services
 from wellbeing.models import MediaKind
@@ -7,6 +10,15 @@ from wellbeing.models import MediaKind
 from .factories import WellbeingCategoryFactory, WellbeingMediaFactory, WellbeingModuleFactory
 
 pytestmark = pytest.mark.django_db
+
+
+def _pdf_bytes(*, pages: int) -> bytes:
+    writer = PdfWriter()
+    for _ in range(pages):
+        writer.add_blank_page(width=200, height=200)
+    buffer = BytesIO()
+    writer.write(buffer)
+    return buffer.getvalue()
 
 
 class TestListModules:
@@ -31,9 +43,33 @@ class TestListCategories:
     def test_lists_all_categories(self) -> None:
         category = WellbeingCategoryFactory()
 
-        result = services.list_categories()
+        result = services.list_categories(is_admin=True)
 
         assert category in result
+
+    def test_teacher_does_not_see_inactive_categories(self) -> None:
+        active = WellbeingCategoryFactory()
+        inactive = WellbeingCategoryFactory(is_active=False)
+
+        result = list(services.list_categories(is_admin=False))
+
+        assert active in result
+        assert inactive not in result
+
+    def test_admin_sees_inactive_categories(self) -> None:
+        inactive = WellbeingCategoryFactory(is_active=False)
+
+        assert inactive in services.list_categories(is_admin=True)
+
+
+class TestListModulesByCategory:
+    def test_filters_by_category(self) -> None:
+        wanted = WellbeingModuleFactory(is_published=True)
+        WellbeingModuleFactory(is_published=True)
+
+        result = list(services.list_modules(is_admin=False, category_id=wanted.category_id))
+
+        assert result == [wanted]
 
 
 class TestCreateModule:
@@ -70,6 +106,26 @@ class TestAddMedia:
         assert media.module == module
         assert media.caption == "Legenda"
         assert media.kind == MediaKind.IMAGE
+        assert media.size_bytes == len(b"conteudo-fake")
+        assert media.page_count is None
+
+    def test_pdf_records_its_page_count(self) -> None:
+        file = SimpleUploadedFile("guia.pdf", _pdf_bytes(pages=3), content_type="application/pdf")
+
+        media = services.add_media(module=WellbeingModuleFactory(), kind=MediaKind.PDF, file=file)
+
+        assert media.page_count == 3
+        assert media.size_bytes == file.size
+        media.file.open("rb")
+        assert media.file.read() == _pdf_bytes(pages=3), "o arquivo é gravado inteiro"
+
+    def test_unreadable_pdf_is_saved_without_page_count(self) -> None:
+        file = SimpleUploadedFile("quebrado.pdf", b"nao-e-pdf", content_type="application/pdf")
+
+        media = services.add_media(module=WellbeingModuleFactory(), kind=MediaKind.PDF, file=file)
+
+        assert media.page_count is None
+        assert media.size_bytes == len(b"nao-e-pdf")
 
 
 class TestRemoveMedia:

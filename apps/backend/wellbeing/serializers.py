@@ -4,6 +4,8 @@ from rest_framework import serializers
 
 from .models import MediaKind, WellbeingCategory, WellbeingMedia, WellbeingModule
 
+BODY_HELP_TEXT = "Markdown."
+
 
 class WellbeingCategorySerializer(serializers.ModelSerializer):
     class Meta:
@@ -15,7 +17,17 @@ class WellbeingCategorySerializer(serializers.ModelSerializer):
 class WellbeingMediaSerializer(serializers.ModelSerializer):
     class Meta:
         model = WellbeingMedia
-        fields = ["id", "kind", "file", "caption", "position", "created_at", "updated_at"]
+        fields = [
+            "id",
+            "kind",
+            "file",
+            "caption",
+            "position",
+            "size_bytes",
+            "page_count",
+            "created_at",
+            "updated_at",
+        ]
         read_only_fields = fields
 
 
@@ -37,15 +49,24 @@ class WellbeingModuleSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = fields
+        extra_kwargs = {"body": {"help_text": BODY_HELP_TEXT}}
+
+
+class WellbeingModuleListQuerySerializer(serializers.Serializer):
+    """`?category=<id>` opcional. Id que não existe só devolve a lista vazia."""
+
+    category = serializers.UUIDField(required=False)
 
 
 class WellbeingModuleCreateSerializer(serializers.Serializer):
     category = serializers.PrimaryKeyRelatedField(queryset=WellbeingCategory.objects.all())
     title = serializers.CharField(max_length=200)
-    summary = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
-    body = serializers.CharField(required=False, allow_blank=True, default="")
-    is_published = serializers.BooleanField(required=False, default=False)
-    position = serializers.IntegerField(required=False, default=0, min_value=0)
+    # Sem `default` nos campos opcionais: o `openapi-typescript` os trataria como
+    # obrigatórios no tipo gerado. O padrão fica em `services.create_module`.
+    summary = serializers.CharField(max_length=500, required=False, allow_blank=True)
+    body = serializers.CharField(required=False, allow_blank=True, help_text=BODY_HELP_TEXT)
+    is_published = serializers.BooleanField(required=False)
+    position = serializers.IntegerField(required=False, min_value=0)
 
 
 class WellbeingModuleUpdateSerializer(serializers.Serializer):
@@ -54,7 +75,7 @@ class WellbeingModuleUpdateSerializer(serializers.Serializer):
     )
     title = serializers.CharField(max_length=200, required=False)
     summary = serializers.CharField(max_length=500, required=False, allow_blank=True)
-    body = serializers.CharField(required=False, allow_blank=True)
+    body = serializers.CharField(required=False, allow_blank=True, help_text=BODY_HELP_TEXT)
     is_published = serializers.BooleanField(required=False)
     position = serializers.IntegerField(required=False, min_value=0)
 
@@ -67,5 +88,6 @@ class UploadedFileField(serializers.FileField):
 class WellbeingMediaCreateSerializer(serializers.Serializer):
     kind = serializers.ChoiceField(choices=MediaKind.choices)
     file = UploadedFileField()
-    caption = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
-    position = serializers.IntegerField(required=False, default=0, min_value=0)
+    # Sem `default`, como em `WellbeingModuleCreateSerializer`: o padrão fica no service.
+    caption = serializers.CharField(max_length=300, required=False, allow_blank=True)
+    position = serializers.IntegerField(required=False, min_value=0)

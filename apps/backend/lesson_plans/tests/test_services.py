@@ -6,6 +6,7 @@ import pytest
 from accounts.tests.factories import UserFactory
 from lesson_plans import services
 from lesson_plans.models import PlanStatus
+from lesson_plans.signals import generation_finished
 from lesson_plans.tasks import generate_lesson_plan_task
 
 from .factories import LessonPlanFactory
@@ -92,6 +93,29 @@ class TestRunGeneration:
         assert lesson_plan.output_tokens == 340
         assert lesson_plan.estimated_cost == fake_plan.cost
         assert lesson_plan.generated_at is not None
+
+    @pytest.mark.parametrize("fails", [False, True])
+    def test_sends_generation_finished_when_the_plan_ends(self, monkeypatch, fails) -> None:
+        lesson_plan = LessonPlanFactory(status=PlanStatus.PENDING)
+
+        def fake_generate(context):
+            if fails:
+                raise ia.LLMPermanentError("schema inválido")
+            return _fake_generated_plan()
+
+        monkeypatch.setattr(ia, "generate_lesson_plan", fake_generate)
+        received = []
+
+        def listener(sender, lesson_plan, **kwargs):
+            received.append(lesson_plan.status)
+
+        generation_finished.connect(listener)
+        try:
+            services.run_generation(str(lesson_plan.id))
+        finally:
+            generation_finished.disconnect(listener)
+
+        assert received == [PlanStatus.FAILED if fails else PlanStatus.COMPLETED]
 
     def test_passes_teacher_input_as_context(self, monkeypatch) -> None:
         lesson_plan = LessonPlanFactory(

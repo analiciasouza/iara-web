@@ -55,7 +55,7 @@ O sistema é um **MVP de TCC**: o objetivo não é maximizar funcionalidades, é
 
 Um professor pode ter vínculo com **mais de uma instituição** (rede de ensino) sob uma única conta — identidade é da pessoa, não da instituição.
 
-**Fora do MVP:** auto-cadastro do professor, recuperação de senha self-service, papel intermediário (coordenador), escopo de permissão por instituição — ver §7.
+**Fora do MVP:** auto-cadastro do professor, papel intermediário (coordenador), escopo de permissão por instituição — ver §7.
 
 ---
 
@@ -114,11 +114,14 @@ Fixadas por decisão de escopo (`architecture-core.md` §11.8) — três número
 - Criar, editar e cancelar aulas (com plano de aula associado, opcionalmente).
 - Criar, editar, apagar e marcar atividades como concluídas, associadas ou não a uma aula.
 - Consultar cronograma por período (obrigatoriamente filtrado por data — o app nunca baixa o histórico inteiro).
-- Receber notificação push entre 25 e 30 minutos antes do início de uma atividade pendente.
+- Receber notificação push entre 25 e 30 minutos antes do início de uma atividade pendente, com o lembrete ligado por padrão e desligável por atividade.
+- Ver no Início a "Atividade do dia": planos criados, aulas não canceladas e atividades do dia, no fuso do celular.
+- Consultar no sino os avisos recebidos: lembretes de atividade e fim da geração de plano de aula (pronto ou com erro), sem marcar como lido.
 
 **Critérios de aceite:**
 - [ ] Editar a data de uma atividade não exige nenhuma ação extra do professor para "reagendar" o lembrete — o sistema recalcula sozinho.
 - [ ] Uma atividade nunca gera notificação duplicada, mesmo se o sistema tiver ficado fora do ar temporariamente.
+- [ ] Cada lembrete enviado por push aparece uma vez só no sino.
 - [ ] Apagar um plano de aula não apaga aulas já cadastradas que o referenciam.
 - [ ] Cada aula tem horário de início antes do horário de término (validado).
 
@@ -146,15 +149,16 @@ Fixadas por decisão de escopo (`architecture-core.md` §11.8) — três número
 
 **Funcionalidades:**
 - Criar instituição.
-- Cadastrar professor (nome, e-mail, senha) e vincular a uma ou mais instituições.
+- Cadastrar professor (nome e e-mail) e vincular a uma ou mais instituições. O professor recebe um e-mail para definir a própria senha no app.
 - Listar, detalhar e desativar professores.
 
 **Critérios de aceite:**
 - [ ] Um professor nunca é duplicado — mesmo e-mail sempre resolve para a mesma conta.
 - [ ] Apagar uma instituição com professores vinculados **falha** — nunca cascateia e apaga o vínculo silenciosamente.
 - [ ] O plano de aula de um professor continua acessível a ele se ele mudar de instituição ou se a instituição for desativada.
+- [ ] O administrador nunca conhece a senha do professor: a conta nasce sem senha utilizável e só o link do convite permite defini-la.
 
-**Fora do MVP (documentado, não implementado):** auto-cadastro do professor, convite por e-mail, recuperação de senha self-service, papel diferenciado por vínculo (ex.: coordenador em uma escola, professor em outra), escopo de permissão por instituição (hoje, administrador vê tudo globalmente).
+**Fora do MVP (documentado, não implementado):** auto-cadastro do professor, reenvio do convite pelo painel (o professor usa "Esqueceu a senha?"), papel diferenciado por vínculo (ex.: coordenador em uma escola, professor em outra), escopo de permissão por instituição (hoje, administrador vê tudo globalmente).
 
 ### 4.5 Relatórios
 
@@ -169,6 +173,9 @@ Ver métricas em §3.2. **Decisão de escopo deliberada:** três números fixos,
 - [ ] Sessão longa (até 14 dias) sem exigir novo login, com renovação automática e transparente ao usuário.
 - [ ] Se o token de sessão for revogado ou expirar de vez, o usuário retorna à tela de login sem erro confuso.
 - [ ] Dispositivo perdido/trocado não deixa a conta vulnerável indefinidamente (expiração de sessão finita).
+- [ ] "Esqueceu a senha?" envia por e-mail um link de uso único, válido por 72 horas, que abre a tela "Nova senha" do app. A resposta é a mesma para e-mail com ou sem conta.
+- [ ] A nova senha (convite, recuperação ou troca logada) exige no mínimo 8 caracteres, uma maiúscula, uma minúscula, um número e um caractere especial.
+- [ ] Definir a senha pelo link encerra as sessões abertas da conta.
 
 **Fora do MVP:** login social (Google, etc.), autenticação multifator, "lembrar-me" configurável pelo usuário.
 
@@ -213,8 +220,7 @@ Itens **avaliados e conscientemente adiados** — não esquecidos:
 | Item | Por quê está fora |
 |---|---|
 | Publicação em loja de aplicativos (App Store / Play Store) | Custo de contas comerciais e processo de revisão não cabem no prazo; distribuição é por APK direto + Expo Go. **Requer confirmação do orientador** — se vira requisito formal, o cronograma muda |
-| Recuperação de senha self-service | Sem provedor de e-mail no MVP; administrador redefine manualmente |
-| Auto-cadastro / convite de professor | Administrador cadastra diretamente |
+| Auto-cadastro de professor | Administrador cadastra diretamente; o professor só define a senha pelo convite |
 | Escopo de permissão por instituição | Administrador enxerga tudo globalmente no MVP |
 | Recorrência automática de aulas | Cada aula é criada individualmente; recorrência exigiria geração antecipada de ocorrências, não cálculo dinâmico |
 | Integração com Google Calendar | Escopo próprio de consentimento e sincronização bidirecional; apenas um campo de preparação existe no modelo de dados |

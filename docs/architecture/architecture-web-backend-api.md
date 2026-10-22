@@ -37,6 +37,10 @@ class BaseModel(models.Model):
 
 **Recurso de outro professor devolve 404, não 403.** 403 confirma que o ID existe e vaza informação por enumeração.
 
+**401 decide pelo `code`, nunca pelo `details`.** Todo 401 sai com `details` vazio, inclusive os do SimpleJWT, que trariam o motivo interno em inglês. Login com credencial errada responde "E-mail ou senha incorretos."; refresh ou access inválido, vencido ou revogado responde "Sessão inválida ou expirada. Entre novamente." (`core/exception_handler.py`).
+
+**O envelope está no schema OpenAPI.** O hook `core.schema.add_error_responses` publica o componente `Error` e o declara como resposta `default` de toda operação, e os clientes gerados tipam o erro sem `@extend_schema` em cada view.
+
 ## 6. API
 
 ### 6.1 Superfície `/api/v1/`
@@ -45,30 +49,61 @@ class BaseModel(models.Model):
 |---|---|---|---|
 | `POST` | `/auth/token/` | público | Login — devolve access + refresh |
 | `POST` | `/auth/token/refresh/` | público | Rotaciona o par |
-| `POST` | `/auth/logout/` | autenticado | Blacklist do refresh |
-| `GET` | `/auth/me/` | autenticado | Perfil + vínculos |
-| `GET` `POST` | `/teachers/` | admin | Listar, criar |
+| `POST` | `/auth/logout/` | autenticado | Blacklist do refresh · exige `Authorization: Bearer` |
+| `GET` `PATCH` | `/auth/me/` | autenticado | Perfil + vínculos. `PATCH` altera só `name` e `photo` |
+| `POST` | `/auth/password/` | autenticado | Troca a própria senha (`current_password`, `new_password`) |
+| `POST` | `/auth/password/reset/` | público | Pede ou reenvia o link de nova senha por e-mail · **sempre 204** |
+| `POST` | `/auth/password/reset/confirm/` | público | Define a senha com `uid`, `token` e `new_password` do link |
+| `GET` `POST` | `/teachers/` | admin | Listar, criar (sem senha — o professor recebe o convite por e-mail) |
 | `GET` `PATCH` | `/teachers/{id}/` | admin | Detalhar, editar, desativar |
 | `GET` `POST` | `/institutions/` | admin | Listar, criar |
-| `POST` | `/institutions/{id}/memberships/` | admin | Vincular professor por e-mail |
-| `GET` `POST` | `/lesson-plans/` | professor | Listar os seus · **`POST` → 202** |
+| `POST` | `/institutions/{id}/memberships/` | admin | Vincular professor por e-mail (e-mail novo cria a conta e envia o convite) |
+| `GET` `POST` | `/lesson-plans/` | professor | Listar os seus (`?search=` no título, `?subject=` exata) · **`POST` → 202** |
 | `GET` `DELETE` | `/lesson-plans/{id}/` | professor | Detalhar (polling), apagar |
 | `POST` | `/lesson-plans/{id}/retry/` | professor | Reenfileira quando `status=FAILED` |
-| `GET` `POST` | `/schedule/lessons/` | professor | `?starts_after=&starts_before=` obrigatório |
+| `GET` `POST` | `/schedule/lessons/` | professor | `?starts_after=&starts_before=` obrigatório, limites incluídos |
 | `GET` `PATCH` `DELETE` | `/schedule/lessons/{id}/` | professor | — |
-| `GET` `POST` | `/schedule/activities/` | professor | — |
-| `PATCH` `DELETE` | `/schedule/activities/{id}/` | professor | Concluir, editar, apagar |
-| `GET` | `/wellbeing/categories/` | autenticado | — |
-| `GET` | `/wellbeing/modules/` | autenticado | Professor vê só `is_published=True` |
+| `GET` `POST` | `/schedule/activities/` | professor | `?has_lesson=true\|false` opcional |
+| `GET` `PATCH` `DELETE` | `/schedule/activities/{id}/` | professor | Detalhar, concluir, editar, ligar/desligar lembrete, apagar |
+| `GET` | `/wellbeing/categories/` | autenticado | Professor vê só `is_active=True` |
+| `GET` | `/wellbeing/modules/` | autenticado | Professor vê só `is_published=True` · `?category=` opcional |
 | `POST` | `/wellbeing/modules/` | admin | Criar |
 | `GET` `PATCH` `DELETE` | `/wellbeing/modules/{id}/` | autenticado (leitura) · admin (escrita) | Detalhar, editar, apagar |
 | `POST` | `/wellbeing/modules/{id}/media/` | admin | Upload de mídia (`multipart/form-data`) |
 | `DELETE` | `/wellbeing/modules/{id}/media/{media_id}/` | admin | Remover mídia |
 | `POST` | `/notifications/devices/` | autenticado | Registra token Expo |
 | `DELETE` | `/notifications/devices/{id}/` | autenticado | Desativa |
+| `GET` | `/notifications/` | autenticado | Sino do app: as do próprio usuário, da mais recente à mais antiga |
 | `GET` | `/reports/summary/` | admin | Os três números |
+| `GET` | `/reports/daily-summary/` | autenticado | "Atividade do dia" do app · `?starts_after=&starts_before=` obrigatório |
 | `GET` | `/health/` | público | Postgres + Redis |
 | `GET` | `/schema/` | público em dev | OpenAPI 3 |
+
+`photo` em `GET /auth/me/` é a URL absoluta do storage (`null` sem foto). O app usa essa URL como veio.
+
+`PATCH /auth/me/` aceita `name` e `photo`. Sem `photo` no corpo, a atual permanece. `photo: null` no JSON, ou o campo vazio no `multipart/form-data`, remove. `email`, `role`, `is_active`, `is_staff` e `memberships` seguem somente leitura. A resposta é a do `GET`.
+
+`POST /auth/password/` responde `204`. Senha atual errada volta `VALIDATION` em `current_password`. A nova senha exige 8 caracteres, uma maiúscula, uma minúscula, um número e um caractere que não seja letra, número nem espaço.
+
+`POST /auth/password/reset/` recebe `email` e responde `204` exista a conta ou não — a resposta nunca revela quem é cadastrado. Conta ativa recebe o e-mail; pedir de novo é o "reenviar". O link é `PASSWORD_RESET_URL` com `uid` e `token` (padrão `iara://new-password?uid={uid}&token={token}`) e vale por 72 horas.
+
+`POST /auth/password/reset/confirm/` responde `204`. Link inválido, expirado ou já usado volta `VALIDATION` em `token`; senha fora da política, em `new_password`, com a mesma política da troca logada. O mesmo endpoint define a primeira senha do professor convidado. Ao definir a senha, todo refresh token aberto da conta vai para a blacklist.
+
+`POST /lesson-plans/` responde `202` com o plano inteiro (`id`, `status` `PENDING`); só `title`, `subject`, `grade` e `topic` são obrigatórios, com `duration_minutes` 50 e `notes` vazio por padrão. Na listagem, `search` busca parte do título e `subject` compara a disciplina inteira, os dois sem diferenciar maiúsculas. `content` é `null` até `COMPLETED` e depois segue `PlanContent`: `objectives` e `resources` (listas de texto), `steps` (`title`, `duration_minutes`, `description`) e `assessment`.
+
+`POST /schedule/lessons/` responde `201` com a aula inteira, `id` incluído; o `PATCH` devolve o mesmo formato. `title` é opcional: vazio, a aula leva o nome de `subject`, e sem os dois volta `VALIDATION` em `title`. A turma vai em `class_group` e a sala em `location`. Na listagem, `starts_after` e `starts_before` entram nos dois limites (`>=` e `<=`), e as aulas canceladas aparecem, com `is_canceled`.
+
+`POST /schedule/activities/` responde `201` com a atividade inteira, `id` incluído; o `PATCH` devolve o mesmo formato. Só `title` e `starts_at` são obrigatórios. `reminder_enabled` (padrão `true`) liga ou desliga o lembrete push daquela atividade. Na listagem, `has_lesson=true` traz só as atividades com aula e `false`, só as avulsas.
+
+**Campo opcional de entrada não declara `default` no serializer.** O `openapi-typescript` trata campo com `default` como obrigatório no tipo gerado. O valor padrão fica no service ou no model, e `core/tests/test_schema.py` impede que isso volte.
+
+Na mídia de bem-estar, `size_bytes` vale para todo tipo e `page_count` só para PDF; os dois são `null` na mídia enviada antes de existirem. `body` do módulo é markdown, e o schema diz isso.
+
+`GET /notifications/` devolve `id`, `kind` (`ACTIVITY_REMINDER`, `LESSON_PLAN_COMPLETED` ou `LESSON_PLAN_FAILED`), `title`, `message` e `created_at`, paginado. Não há lida/não lida.
+
+`GET /reports/daily-summary/` recebe o início e o fim do dia no fuso do app (UTC na query) e devolve `lesson_plans` (criados no intervalo, em qualquer status), `lessons` (que começam no intervalo, sem as canceladas) e `activities` (que começam no intervalo). `starts_before` antes de `starts_after` volta `VALIDATION`.
+
+Os dois endpoints de recuperação ignoram o header `Authorization` (`authentication_classes = []`): um access token vencido no app não pode virar `401` numa tela de quem está deslogado. Fluxo completo em `architecture-core.md` §5.3.
 
 ### 6.2 Convenções
 
@@ -99,6 +134,8 @@ class LessonPlanGenerationThrottle(UserRateThrottle):
 
 Aplicado só no `POST` de `/lesson-plans/`. Protege orçamento de LLM contra bug de retry no cliente — que é justamente onde o dinheiro some sem ninguém perceber.
 
+**Throttle de recuperação de senha.** `PasswordResetThrottle(AnonRateThrottle)`, escopo `password_reset`, 5 por hora **por IP**, nos dois endpoints públicos de `/auth/password/reset/`. Sem ele, o endpoint vira disparador de e-mail para qualquer endereço e queima a cota do provedor.
+
 ## 7. Configuração e tasks
 
 ```python
@@ -116,8 +153,20 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 20,
     "EXCEPTION_HANDLER": "core.exception_handler.handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    "DEFAULT_THROTTLE_RATES": {"lesson_plan_generation": "20/day"},
+    "DEFAULT_THROTTLE_RATES": {
+        "lesson_plan_generation": "20/day",
+        "password_reset": "5/hour",
+    },
 }
+
+# E-mail — a fronteira é o backend de e-mail do Django (architecture-core.md §11.7)
+EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "localhost")          # + PORT, USER, PASSWORD, USE_TLS
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "IARA <nao-responda@localhost>")
+PASSWORD_RESET_URL = os.environ.get(
+    "PASSWORD_RESET_URL", "iara://new-password?uid={uid}&token={token}"
+)
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24 * 3                       # 72 h, convite e recuperação
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
@@ -136,6 +185,7 @@ CELERY_BEAT_SCHEDULE = {
 CELERY_TASK_ROUTES = {
     "lesson_plans.tasks.*": {"queue": "llm"},
     "notifications.tasks.*": {"queue": "default"},
+    "accounts.tasks.*": {"queue": "default"},
 }
 ```
 
@@ -150,6 +200,7 @@ DEBUG = True
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "192.168.0.10"]   # IP da LAN para o Expo
 CORS_ALLOWED_ORIGINS = ["http://localhost:3000"]             # porta do Vite neste projeto
 STORAGES = {"default": {"BACKEND": "django.core.files.storage.FileSystemStorage"}}
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"  # e-mail no terminal do worker
 ```
 
 **`prod.py`** fica incompleto até a infraestrutura ser definida. Certo desde já: `DEBUG = False`, `CORS_ALLOWED_ORIGINS` explícito (nunca `CORS_ALLOW_ALL_ORIGINS`), storage S3-compatível, Sentry ativo.

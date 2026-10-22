@@ -39,6 +39,8 @@ const UPLOADED_MEDIA: WellbeingMedia = {
 	file: "http://api.test/media/wellbeing/2026/10/rotina.pdf",
 	caption: "",
 	position: 0,
+	size_bytes: 4,
+	page_count: null,
 	created_at: "2026-10-11T12:00:00Z",
 	updated_at: "2026-10-11T12:00:00Z",
 };

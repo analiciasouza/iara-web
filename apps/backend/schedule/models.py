@@ -21,6 +21,8 @@ class Lesson(BaseModel):
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
     location = models.CharField(max_length=200, blank=True)
+    # turma ("3º Médio B"); `location` fica só com a sala
+    class_group = models.CharField(max_length=100, blank=True)
     is_canceled = models.BooleanField(default=False)
 
     class Meta:
@@ -46,6 +48,8 @@ class Activity(BaseModel):
     description = models.TextField(blank=True)
     starts_at = models.DateTimeField()
     is_done = models.BooleanField(default=False)
+    # Desligado, a varredura de `notifications` não avisa esta atividade.
+    reminder_enabled = models.BooleanField(default=True)
     # usados só pela varredura de notificação (Fase 5) — não expostos em serializer ainda.
     notified_at = models.DateTimeField(null=True, blank=True)
     # `null=True` explícito por spec (architecture-web.md §4.4): "nunca sincronizado" (None)

@@ -290,7 +290,9 @@ describe("rota /teachers — cadastrar", () => {
 		await waitFor(() => expect(dialog).not.toBeInTheDocument());
 		expect(await teacherRow("Dani Dias")).toBeInTheDocument();
 		expect(
-			screen.getByText("Professor Dani Dias cadastrado."),
+			screen.getByText(
+				"Professor Dani Dias cadastrado. Enviamos para dani@escola.com o link para definir a senha.",
+			),
 		).toBeInTheDocument();
 		expect(requestsTo(fetchMock, CREATE_TEACHER_ROUTE)[0].body).toEqual({
 			name: "Dani Dias",

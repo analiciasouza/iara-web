@@ -1,8 +1,14 @@
-from rest_framework.routers import DefaultRouter
+from django.urls import path
+from rest_framework.routers import SimpleRouter
 
-from .viewsets import PushDeviceViewSet
+from .viewsets import NotificationViewSet, PushDeviceViewSet
 
-router = DefaultRouter()
+# `SimpleRouter`: a raiz `/notifications/` é a lista do sino, não a página de rotas do
+# `DefaultRouter`.
+router = SimpleRouter()
 router.register("devices", PushDeviceViewSet, basename="push-device")
 
-urlpatterns = router.urls
+urlpatterns = [
+    path("", NotificationViewSet.as_view({"get": "list"}), name="notification-list"),
+    *router.urls,
+]

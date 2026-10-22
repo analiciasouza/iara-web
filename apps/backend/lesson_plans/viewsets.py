@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -6,7 +7,11 @@ from rest_framework.throttling import UserRateThrottle
 
 from . import services
 from .models import LessonPlan
-from .serializers import LessonPlanCreateSerializer, LessonPlanSerializer
+from .serializers import (
+    LessonPlanCreateSerializer,
+    LessonPlanListQuerySerializer,
+    LessonPlanSerializer,
+)
 from .services import InvalidRetryError
 
 
@@ -38,6 +43,18 @@ class LessonPlanViewSet(
             return [LessonPlanGenerationThrottle()]
         return super().get_throttles()
 
+    @extend_schema(parameters=[LessonPlanListQuerySerializer])
+    def list(self, request, *args, **kwargs):
+        query = LessonPlanListQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        lesson_plans = services.list_lesson_plans(teacher=request.user, **query.validated_data)
+        page = self.paginate_queryset(lesson_plans)
+        serializer = self.get_serializer(page, many=True)
+        return self.get_paginated_response(serializer.data)
+
+    # Sem isto o schema documenta `201` com o serializer de entrada, e o cliente gerado
+    # não enxerga o `id` nem o `status` que a API devolve.
+    @extend_schema(request=LessonPlanCreateSerializer, responses={202: LessonPlanSerializer})
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -48,6 +65,7 @@ class LessonPlanViewSet(
             LessonPlanSerializer(lesson_plan).data, status=status.HTTP_202_ACCEPTED
         )
 
+    @extend_schema(request=None, responses=LessonPlanSerializer)
     @action(detail=True, methods=["post"], url_path="retry")
     def retry(self, request, pk=None):
         try:

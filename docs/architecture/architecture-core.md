@@ -141,6 +141,7 @@ flowchart TB
     subgraph ext["External"]
         llm["LLM API<br/><i>OpenAI-compatible</i>"]
         expo["Expo Push"]
+        smtp["Email provider<br/><i>SMTP</i>"]
     end
 
     mob -->|"HTTPS/JSON · JWT"| wproc
@@ -159,6 +160,7 @@ flowchart TB
     wrk -->|"import"| ia
     ia -->|"HTTPS"| llm
     wrk -->|"HTTPS"| expo
+    wrk -->|"SMTP · TLS"| smtp
 
     mob -.->|"direct download"| obj
 
@@ -168,7 +170,7 @@ flowchart TB
     classDef clic fill:#eef2ff,stroke:#4f46e5,color:#312e81
     class wproc,wrk,beat,ia proc
     class pg,rds,obj store
-    class llm,expo extn
+    class llm,expo,smtp extn
     class mob,web clic
 ```
 
@@ -189,6 +191,7 @@ Cada linha é uma fronteira que precisa de tratamento de erro explícito.
 | 9 | `worker` | Expo Push | HTTPS · JSON | Token Expo | Síncrono com retry | Notificação perdida; `notified_at` só grava após sucesso |
 | 10 | `web` / `worker` | Object Storage | HTTPS · SDK S3 | Chave de acesso | Síncrono | Upload falha; leitura de conteúdo publicado não é afetada |
 | 11 | Mobile | Object Storage | HTTPS · GET | Público ou URL assinada | Síncrono | Mídia não carrega; resto do app funciona |
+| 12 | `worker` | Provedor de e-mail | SMTP · TLS | Usuário/senha SMTP | Síncrono com retry | E-mail de senha atrasa. Rede e resposta 4xx tentam de novo; recusa permanente (5xx) vai para o log |
 
 **Regra derivada da linha 4:** `202 Accepted` só pode ser devolvido depois que o enfileiramento foi confirmado. Devolver `202` e perder a tarefa é o pior resultado possível — o cliente fica em polling eterno.
 
@@ -418,6 +421,8 @@ Com a abstração respeitada, trocar de backend é mudar uma chave em `settings`
 
 **Auth:** `djangorestframework-simplejwt` com refresh rotativo (§7.6).
 
+**E-mail:** backend SMTP do Django, configurado por variável de ambiente (§11.7). Serve só ao convite do professor e à recuperação de senha (§5.3).
+
 **Push:** Expo Push Notifications. Gratuito, abstrai FCM e APNs, e evita configuração de certificado Apple no meio do prazo. O cliente fica isolado em `backend/integrations/push/`.
 
 ### 4.10 Observabilidade
@@ -621,6 +626,44 @@ sequenceDiagram
 **Fila de refresh é obrigatória nos dois clientes.** Com `ROTATE_REFRESH_TOKENS` ativo, 401 concorrentes disparam refreshes concorrentes, o primeiro invalida os outros e o usuário é deslogado sem motivo aparente.
 
 **Registro de dispositivo para push** acontece após o primeiro login: `POST /api/v1/notifications/devices/` com o Expo push token.
+
+#### Definição e recuperação de senha
+
+O mesmo fluxo atende dois casos: o **convite** do professor recém-criado, que nasce sem senha utilizável, e a **recuperação** pedida em "Esqueceu a senha?". Os dois terminam na tela "Nova senha" do app.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as Admin panel
+    participant M as Mobile app
+    participant W as web
+    participant R as Redis
+    participant K as worker
+    participant E as Email provider
+
+    alt invite
+        A->>W: POST /api/v1/teachers/ (email, name)
+        W->>W: create user with unusable password
+    else recovery
+        M->>W: POST /api/v1/auth/password/reset/ (email)
+        W-->>M: 204 — same answer whether the account exists or not
+    end
+    W->>R: on_commit → send_password_email_task
+    R->>K: consume
+    K->>K: build uid + token
+    K->>E: SMTP — link iara://new-password?uid=…&token=…
+    Note over M: teacher taps the link, app opens "Nova senha"
+    M->>W: POST /api/v1/auth/password/reset/confirm/ (uid, token, new_password)
+    W->>W: check token, password policy
+    W->>W: set password, blacklist open refresh tokens
+    W-->>M: 204 — back to login
+```
+
+**Token sem tabela.** É o `default_token_generator` do Django: assinado com a `SECRET_KEY` e calculado sobre o hash da senha e o último login. Vale por `PASSWORD_RESET_TIMEOUT` (72 horas) e deixa de valer assim que a senha muda, o que torna o link de uso único sem guardar nada no banco.
+
+**A resposta do pedido não revela se o e-mail tem conta.** Sempre `204`, com throttle por IP. Reenviar é pedir de novo; cada pedido gera um link novo, e todos morrem quando a senha é definida.
+
+**Professor que perdeu o convite** usa "Esqueceu a senha?": o fluxo é o mesmo e aceita conta sem senha utilizável.
 
 ### 5.4 Publicação e consumo de mídia
 
@@ -1100,7 +1143,7 @@ class Membership(BaseModel):
 |---|---|
 | `Institution` e `Membership` | `Lesson.institution` |
 | Admin global enxerga tudo | Scoping de permissão por instituição |
-| Admin cria professor e vínculo pelo painel | Fluxo de convite por e-mail |
+| Admin cria professor e vínculo pelo painel; o professor recebe o convite por e-mail (§5.3) | Reenvio do convite pelo painel |
 | Plano pertence ao professor | Papel por vínculo |
 
 **Custo:** ~2 horas. A estrutura entra completa, o comportamento entra mínimo.
@@ -1121,14 +1164,19 @@ Resolvido por §4.6 como "não". Precisa de **confirmação explícita do orient
 
 ### 11.6 Como o professor entra no sistema?
 
-**Decisão MVP:** o admin cria o professor pelo painel, define a senha e entrega. Sem auto-cadastro, sem convite por e-mail.
+**Decisão MVP (revista em 21 de outubro de 2026):** o admin cria o professor pelo painel só com nome e e-mail. A conta nasce sem senha utilizável, e o professor recebe um e-mail com o link para definir a própria senha no app. Recuperação de senha self-service entra no mesmo fluxo (§5.3). Continua sem auto-cadastro.
 
-**Consequência boa:** dispensa provedor de e-mail na v1.
-**Consequência a aceitar:** não há recuperação de senha self-service. Em MVP com poucos professores, o admin redefine.
+**Por que mudou:** o design do app tem as telas "Esqueceu a senha?", "E-mail enviado" e "Nova senha", e a senha entregue pelo admin passava por mãos demais. O admin deixa de conhecer a senha do professor.
 
-### 11.7 Provedor de e-mail — opcional na v1
+**Consequência a aceitar:** provedor de e-mail vira dependência obrigatória (§11.7). Sem ele, professor novo não consegue entrar.
 
-Não é necessário enquanto §11.6 valer. Passa a ser **obrigatório** se entrar recuperação de senha, convite ou auto-cadastro. Nesse caso, usar provedor externo com tier gratuito em vez de SMTP institucional — menos acoplamento a uma infra que ainda não conhecemos.
+### 11.7 Provedor de e-mail — obrigatório desde a revisão de §11.6
+
+A fronteira é o backend de e-mail do Django (`EMAIL_BACKEND`), como o storage é a fronteira de mídia: nenhum domínio importa SDK de fornecedor. Em dev, o e-mail sai no terminal do `worker` (backend `console`). Em produção, SMTP de um provedor externo com tier gratuito, em vez de SMTP institucional — menos acoplamento a uma infra que ainda não conhecemos. Trocar de provedor é trocar variável de ambiente.
+
+**Pendente:** escolher o provedor concreto e configurar o domínio remetente (SPF/DKIM), junto com a infraestrutura de produção (§11.4).
+
+**Pendente:** o link usa o esquema `iara://`, que alguns clientes de e-mail não deixam clicável. Em produção, trocar `PASSWORD_RESET_URL` por um link `https` que abra o app (App Links/Universal Links) depende de domínio próprio — mesma pendência de §11.4.
 
 ### 11.8 Escopo de "relatórios básicos"
 
@@ -1181,8 +1229,8 @@ Se depende de alguém fora do time entregar textos, PDFs ou vídeos, é **depend
 | 16 | Sem Docker | 4.11, 8 | Alta | Fechada |
 | 17 | Infraestrutura de produção | 9, 11.4 | — | **Pendente** |
 | 18 | Distribuição do mobile por APK, sem loja | 4.6 | Alta | Fechada |
-| 19 | Admin cria o professor; sem auto-cadastro | 11.6 | Alta | Fechada |
-| 20 | Sem provedor de e-mail na v1 | 11.7 | Alta | Fechada |
+| 19 | Admin cria o professor sem senha; convite e recuperação por e-mail; sem auto-cadastro | 11.6 | Alta | Fechada — revista em 21/10/2026 |
+| 20 | E-mail pelo backend SMTP do Django; provedor externo com tier gratuito | 11.7 | **Alta** — configuração | Parcial — provedor pendente |
 | 21 | Relatórios: três números fixos | 11.8 | Alta | Fechada — falta confirmar quais |
 | 22 | Bem-estar não coleta estado emocional | 11.9 | Alta | Fechada |
 | 23 | `apps/ia` é pacote importado, não serviço | 3.4, 4.11 | Alta | Fechada |

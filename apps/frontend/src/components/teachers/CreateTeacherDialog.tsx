@@ -51,7 +51,10 @@ export default function CreateTeacherDialog({
 
 	const submit = (values: CreateTeacherValues) =>
 		createTeacher.mutate(values, {
-			onSuccess: () => onSuccess(`Professor ${values.name} cadastrado.`),
+			onSuccess: () =>
+				onSuccess(
+					`Professor ${values.name} cadastrado. Enviamos para ${values.email} o link para definir a senha.`,
+				),
 			onError: (error) =>
 				applyApiErrorToForm(error, form.setError, CREATE_TEACHER_FIELDS),
 		});

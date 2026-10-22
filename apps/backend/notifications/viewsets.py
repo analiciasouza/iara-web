@@ -1,11 +1,25 @@
-from rest_framework import status, viewsets
+from rest_framework import mixins, status, viewsets
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 
 from . import services
 from .models import PushDevice
-from .serializers import PushDeviceCreateSerializer, PushDeviceSerializer
+from .serializers import (
+    NotificationSerializer,
+    PushDeviceCreateSerializer,
+    PushDeviceSerializer,
+)
 from .services import DeviceNotFoundError
+
+
+class NotificationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """`GET /notifications/` — o sino do app, do mais recente ao mais antigo."""
+
+    serializer_class = NotificationSerializer
+
+    def get_queryset(self):
+        # Só as do próprio usuário (regra 8 do CLAUDE.md).
+        return services.list_notifications(user=self.request.user)
 
 
 class PushDeviceViewSet(viewsets.GenericViewSet):

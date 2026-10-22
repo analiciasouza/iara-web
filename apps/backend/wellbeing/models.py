@@ -46,6 +46,10 @@ class WellbeingMedia(BaseModel):
     file = models.FileField(upload_to="wellbeing/%Y/%m/")
     caption = models.CharField(max_length=300, blank=True)
     position = models.PositiveIntegerField(default=0)
+    # Calculados no upload (`services.add_media`). `null` na mídia anterior a eles e,
+    # em `page_count`, em todo arquivo que não é PDF ou que não pôde ser lido.
+    size_bytes = models.PositiveBigIntegerField(null=True, blank=True)
+    page_count = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ["position", "created_at"]

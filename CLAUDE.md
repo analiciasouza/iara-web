@@ -117,10 +117,10 @@ Quatro telas, nenhuma nova sem tirar outra: **Login**, **Dashboard** (3 números
 
 ## Pendências abertas (não bloqueiam código, mas afetam decisões)
 
-Provedor de LLM (Qwen vs. OpenAI — resolvido via variáveis de ambiente, sem impacto de código), infraestrutura de produção, publicação em loja de app, quais três números exatos do relatório. Lista completa com prazos em `docs/prd.md` §9 e `architecture-core.md` §11.
+Provedor de LLM (Qwen vs. OpenAI — resolvido via variáveis de ambiente, sem impacto de código), infraestrutura de produção, provedor de e-mail do convite e da recuperação de senha (SMTP via variáveis de ambiente, sem impacto de código), publicação em loja de app, quais três números exatos do relatório. Lista completa com prazos em `docs/prd.md` §9 e `architecture-core.md` §11.
 
 ## Ao adicionar funcionalidade nova
 
 1. Confira se já está descrita em `docs/prd.md` (o quê) e nos dois `architecture-*.md` (como). Se a peça não existe em nenhum dos três, é escopo novo — sinalize antes de implementar, não decida sozinho.
 2. Endpoint novo nasce com `IsAuthenticated` por padrão — abrir acesso é explícito.
-3. Toda integração externa (LLM, push, storage) fica atrás de uma fronteira de código dedicada (`apps/ia`, `integrations/push/`, storage backend do Django) — nenhum domínio importa SDK de fornecedor diretamente.
+3. Toda integração externa (LLM, push, storage, e-mail) fica atrás de uma fronteira de código dedicada (`apps/ia`, `integrations/push/`, storage e e-mail backend do Django) — nenhum domínio importa SDK de fornecedor diretamente.
