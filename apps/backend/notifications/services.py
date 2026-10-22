@@ -77,8 +77,15 @@ def send_reminder(activity: Activity) -> bool:
     if not devices:
         return False
 
+    # O app abre a atividade pelo id ao tocar na notificação (architecture-mobile.md §7.4).
+    reminder_data = {"activity_id": str(activity.id)}
     messages = [
-        push.PushMessage(token=device.expo_token, title=REMINDER_TITLE, body=activity.title)
+        push.PushMessage(
+            token=device.expo_token,
+            title=REMINDER_TITLE,
+            body=activity.title,
+            data=reminder_data,
+        )
         for device in devices
     ]
     results = push.send_push_messages(messages)

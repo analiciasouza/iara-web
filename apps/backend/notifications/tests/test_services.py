@@ -97,6 +97,21 @@ class TestSendReminder:
         assert result is True
         assert device.is_active is True
 
+    def test_sends_the_activity_id_for_the_app_deep_link(self, monkeypatch) -> None:
+        activity = ActivityFactory()
+        device = PushDeviceFactory(user=activity.teacher)
+        sent = []
+        monkeypatch.setattr(
+            services.push,
+            "send_push_messages",
+            lambda messages: sent.extend(messages)
+            or [services.push.PushResult(token=device.expo_token, accepted=True)],
+        )
+
+        services.send_reminder(activity)
+
+        assert [message.data for message in sent] == [{"activity_id": str(activity.id)}]
+
     def test_device_not_registered_marks_device_inactive(self, monkeypatch) -> None:
         activity = ActivityFactory()
         device = PushDeviceFactory(user=activity.teacher)
