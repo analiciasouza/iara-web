@@ -124,6 +124,11 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     # Dois campos `kind` (mídia e notificação) fariam o spectacular trocar o nome do enum
     # por um hash, e o `types.gen.ts` dos clientes já publicados quebraria.
+    # O primeiro é o padrão do spectacular; listar hooks substitui a lista inteira.
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "core.schema.add_error_responses",
+    ],
     "ENUM_NAME_OVERRIDES": {
         "KindEnum": "wellbeing.models.MediaKind",
         "NotificationKindEnum": "notifications.models.NotificationKind",

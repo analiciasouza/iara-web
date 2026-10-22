@@ -52,7 +52,11 @@ class TestAuthFlow:
         )
 
         assert response.status_code == 401
-        assert response.data["error"]["code"] == "UNAUTHENTICATED"
+        assert response.data["error"] == {
+            "code": "UNAUTHENTICATED",
+            "message": "E-mail ou senha incorretos.",
+            "details": {},
+        }
 
     def test_refresh_rotates_pair(self, client: APIClient) -> None:
         UserFactory(email="prof@escola.com", password=PASSWORD)
@@ -64,6 +68,49 @@ class TestAuthFlow:
 
         assert response.status_code == 200
         assert "access" in response.data
+
+    def test_refresh_with_malformed_token_returns_401_with_error_contract(
+        self, client: APIClient
+    ) -> None:
+        response = client.post("/api/v1/auth/token/refresh/", {"refresh": "nao-e-um-token"})
+
+        assert response.status_code == 401
+        assert response.data["error"]["code"] == "UNAUTHENTICATED"
+        assert response.data["error"]["message"] == "Sessão inválida ou expirada. Entre novamente."
+        assert response.data["error"]["details"] == {}
+
+    def test_refresh_already_rotated_returns_401_with_error_contract(
+        self, client: APIClient
+    ) -> None:
+        """Com rotação e blacklist, o refresh já usado é recusado — o app desloga."""
+        UserFactory(email="prof@escola.com", password=PASSWORD)
+        login = client.post(
+            "/api/v1/auth/token/", {"email": "prof@escola.com", "password": PASSWORD}
+        )
+        client.post("/api/v1/auth/token/refresh/", {"refresh": login.data["refresh"]})
+
+        response = client.post("/api/v1/auth/token/refresh/", {"refresh": login.data["refresh"]})
+
+        assert response.status_code == 401
+        assert response.data["error"]["code"] == "UNAUTHENTICATED"
+
+    def test_refresh_ignores_an_expired_access_token_in_the_header(self, client: APIClient) -> None:
+        """O app pode mandar o Bearer vencido junto; o refresh não pode virar 401 por isso."""
+        UserFactory(email="prof@escola.com", password=PASSWORD)
+        login = client.post(
+            "/api/v1/auth/token/", {"email": "prof@escola.com", "password": PASSWORD}
+        )
+        client.credentials(HTTP_AUTHORIZATION="Bearer token-vencido")
+
+        response = client.post("/api/v1/auth/token/refresh/", {"refresh": login.data["refresh"]})
+
+        assert response.status_code == 200
+
+    def test_logout_without_bearer_returns_401(self, client: APIClient) -> None:
+        response = client.post("/api/v1/auth/logout/", {"refresh": "qualquer"})
+
+        assert response.status_code == 401
+        assert response.data["error"]["code"] == "UNAUTHENTICATED"
 
     def test_logout_blacklists_refresh_token(self, client: APIClient) -> None:
         user = UserFactory(email="prof@escola.com", password=PASSWORD)

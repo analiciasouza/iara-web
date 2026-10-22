@@ -1,5 +1,6 @@
 from rest_framework import exceptions
 from rest_framework.views import APIView
+from rest_framework_simplejwt.exceptions import InvalidToken
 
 from core.exception_handler import handler
 
@@ -28,6 +29,28 @@ def test_not_authenticated_maps_to_401() -> None:
 
     assert response.status_code == 401
     assert response.data["error"]["code"] == "UNAUTHENTICATED"
+
+
+def test_invalid_jwt_maps_to_401_in_portuguese_without_internal_details() -> None:
+    exc = InvalidToken({"detail": "Token is invalid or expired", "code": "token_not_valid"})
+
+    response = handler(exc, _context())
+
+    assert response.status_code == 401
+    assert response.data == {
+        "error": {
+            "code": "UNAUTHENTICATED",
+            "message": "Sessão inválida ou expirada. Entre novamente.",
+            "details": {},
+        }
+    }
+
+
+def test_unknown_401_keeps_its_message() -> None:
+    response = handler(exceptions.AuthenticationFailed("Conta bloqueada."), _context())
+
+    assert response.data["error"]["message"] == "Conta bloqueada."
+    assert response.data["error"]["details"] == {}
 
 
 def test_permission_denied_maps_to_403() -> None:

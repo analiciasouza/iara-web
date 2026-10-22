@@ -1,6 +1,8 @@
 import pytest
 from rest_framework.test import APIClient
 
+from core.schema import add_error_responses
+
 JSON = "application/json"
 MULTIPART = "multipart/form-data"
 
@@ -12,6 +14,11 @@ def schema() -> dict:
 
 def component_name(content: dict, content_type: str) -> str:
     return content[content_type]["schema"]["$ref"].rsplit("/", 1)[-1]
+
+
+def success_statuses(operation: dict) -> list[str]:
+    """`default` (o envelope de erro) existe em toda operação; o que importa é o sucesso."""
+    return [status for status in operation["responses"] if status != "default"]
 
 
 def test_schema_endpoint_is_public_and_returns_openapi() -> None:
@@ -97,7 +104,7 @@ def test_write_endpoint_declares_its_real_request_and_response(
     operation = schema["paths"][path][method]
 
     assert component_name(operation["requestBody"]["content"], request_type) == request_component
-    assert list(operation["responses"]) == [status]
+    assert success_statuses(operation) == [status]
     assert component_name(operation["responses"][status]["content"], JSON) == response_component
 
 
@@ -158,7 +165,7 @@ def test_me_patch_accepts_name_and_a_nullable_photo(schema: dict) -> None:
         "format": "binary",
         "nullable": True,
     }
-    assert list(operation["responses"]) == ["200"]
+    assert success_statuses(operation) == ["200"]
     assert component_name(operation["responses"]["200"]["content"], JSON) == "Me"
 
 
@@ -168,7 +175,7 @@ def test_password_change_requires_both_passwords_and_returns_no_body(schema: dic
 
     assert sorted(component["required"]) == ["current_password", "new_password"]
     assert set(component["properties"]) == {"current_password", "new_password"}
-    assert list(operation["responses"]) == ["204"]
+    assert success_statuses(operation) == ["204"]
     assert "content" not in operation["responses"]["204"]
     assert "get" not in schema["paths"]["/api/v1/auth/password/"]
 
@@ -184,7 +191,7 @@ def test_media_removal_has_no_body_and_a_uuid_media_id(schema: dict) -> None:
     media_id = next(p for p in operation["parameters"] if p["name"] == "media_id")
 
     assert "requestBody" not in operation
-    assert list(operation["responses"]) == ["204"]
+    assert success_statuses(operation) == ["204"]
     assert "content" not in operation["responses"]["204"]
     assert media_id["schema"] == {"type": "string", "format": "uuid"}
 
@@ -269,3 +276,41 @@ def test_wellbeing_module_body_is_documented_as_markdown(schema) -> None:
     body = schema["components"]["schemas"]["WellbeingModule"]["properties"]["body"]
 
     assert body["description"] == "Markdown."
+
+
+def test_error_envelope_is_published(schema) -> None:
+    error = schema["components"]["schemas"]["Error"]["properties"]["error"]
+
+    assert error["required"] == ["code", "message", "details"]
+    assert error["properties"]["code"]["enum"] == [
+        "VALIDATION",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "NOT_FOUND",
+        "RATE_LIMITED",
+        "INTERNAL_ERROR",
+    ]
+
+
+def test_every_operation_declares_the_error_envelope_as_default(schema) -> None:
+    operations = [
+        operation
+        for path in schema["paths"].values()
+        for method, operation in path.items()
+        if method in {"get", "post", "put", "patch", "delete"}
+    ]
+
+    assert operations
+    for operation in operations:
+        default = operation["responses"]["default"]
+        assert component_name(default["content"], JSON) == "Error"
+
+
+def test_error_hook_skips_path_level_keys() -> None:
+    """`parameters` no nível do caminho não é operação e não recebe resposta."""
+    result = add_error_responses(
+        {"paths": {"/x/": {"parameters": [], "get": {"responses": {}}}}}, None, None, True
+    )
+
+    assert result["paths"]["/x/"]["parameters"] == []
+    assert "default" in result["paths"]["/x/"]["get"]["responses"]

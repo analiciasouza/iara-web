@@ -696,6 +696,10 @@ class BaseModel(models.Model):
 
 **Recurso de outro professor devolve 404, não 403.** 403 confirma que o ID existe e vaza informação por enumeração.
 
+**401 decide pelo `code`, nunca pelo `details`.** Todo 401 sai com `details` vazio, inclusive os do SimpleJWT, que trariam o motivo interno em inglês. Login com credencial errada responde "E-mail ou senha incorretos."; refresh ou access inválido, vencido ou revogado responde "Sessão inválida ou expirada. Entre novamente." (`core/exception_handler.py`).
+
+**O envelope está no schema OpenAPI.** O hook `core.schema.add_error_responses` publica o componente `Error` e o declara como resposta `default` de toda operação, e os clientes gerados tipam o erro sem `@extend_schema` em cada view.
+
 ## 6. API
 
 ### 6.1 Superfície `/api/v1/`
@@ -704,7 +708,7 @@ class BaseModel(models.Model):
 |---|---|---|---|
 | `POST` | `/auth/token/` | público | Login — devolve access + refresh |
 | `POST` | `/auth/token/refresh/` | público | Rotaciona o par |
-| `POST` | `/auth/logout/` | autenticado | Blacklist do refresh |
+| `POST` | `/auth/logout/` | autenticado | Blacklist do refresh · exige `Authorization: Bearer` |
 | `GET` `PATCH` | `/auth/me/` | autenticado | Perfil + vínculos. `PATCH` altera só `name` e `photo` |
 | `POST` | `/auth/password/` | autenticado | Troca a própria senha (`current_password`, `new_password`) |
 | `POST` | `/auth/password/reset/` | público | Pede ou reenvia o link de nova senha por e-mail · **sempre 204** |
