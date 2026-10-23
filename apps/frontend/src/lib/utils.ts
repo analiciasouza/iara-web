@@ -6,7 +6,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 const twMerge = extendTailwindMerge({
 	extend: {
 		theme: {
-			text: ["field"],
+			text: ["field", "auth-title"],
 			shadow: ["field", "select-filled"],
 		},
 	},

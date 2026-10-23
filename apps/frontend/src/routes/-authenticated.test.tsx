@@ -38,7 +38,7 @@ function startAdminSession() {
 
 async function expectLoginPage() {
 	expect(
-		await screen.findByRole("heading", { name: "Entrar no painel" }),
+		await screen.findByRole("heading", { name: "Entrar" }),
 	).toBeInTheDocument();
 }
 

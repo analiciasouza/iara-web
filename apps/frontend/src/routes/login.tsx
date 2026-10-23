@@ -1,12 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { Eye, EyeOff, Lock, type LucideIcon, Mail } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useAuth } from "#/auth/auth-context";
 import { ADMIN_ONLY_MESSAGE, AdminOnlyError } from "#/auth/session";
 import { hasSession } from "#/auth/storage";
+import AuthLayout from "#/components/AuthLayout";
 import { Button } from "#/components/ui/button";
 import {
 	Form,
@@ -54,6 +56,7 @@ function LoginPage() {
 		defaultValues: { email: "", password: "" },
 	});
 	const { setError } = form;
+	const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
 	const loginMutation = useMutation({
 		mutationFn: login,
@@ -74,26 +77,21 @@ function LoginPage() {
 	}, [reason, setError]);
 
 	return (
-		<main className="flex min-h-screen items-center justify-center bg-background p-4">
-			<section
-				aria-labelledby="login-title"
-				className="w-full max-w-sm rounded-3xl bg-card p-8"
-			>
-				<h1 id="login-title" className="text-2xl font-semibold text-foreground">
-					Entrar no painel
+		<AuthLayout>
+			<div className="grid w-full gap-2 text-center">
+				<h1 className="text-auth-title font-semibold text-foreground">
+					Entrar
 				</h1>
-				<p className="mt-2 text-sm text-foreground">
-					Acesso exclusivo para administradores.
-				</p>
+				<p className="text-sm text-label">Acesse o painel de gestão do IARA</p>
+			</div>
 
-				<Form {...form}>
-					<form
-						noValidate
-						className="mt-6 grid gap-4"
-						onSubmit={form.handleSubmit((values) =>
-							loginMutation.mutate(values),
-						)}
-					>
+			<Form {...form}>
+				<form
+					noValidate
+					className="grid w-full gap-8"
+					onSubmit={form.handleSubmit((values) => loginMutation.mutate(values))}
+				>
+					<div className="grid gap-4">
 						<FormRootMessage />
 						<FormField
 							control={form.control}
@@ -101,9 +99,17 @@ function LoginPage() {
 							render={({ field }) => (
 								<FormItem>
 									<FormLabel>E-mail</FormLabel>
-									<FormControl>
-										<Input type="email" autoComplete="email" {...field} />
-									</FormControl>
+									<div className="relative">
+										<FieldIcon icon={Mail} />
+										<FormControl>
+											<Input
+												type="email"
+												autoComplete="email"
+												className="pl-11"
+												{...field}
+											/>
+										</FormControl>
+									</div>
 									<FormMessage />
 								</FormItem>
 							)}
@@ -114,27 +120,65 @@ function LoginPage() {
 							render={({ field }) => (
 								<FormItem>
 									<FormLabel>Senha</FormLabel>
-									<FormControl>
-										<Input
-											type="password"
-											autoComplete="current-password"
-											{...field}
-										/>
-									</FormControl>
+									<div className="relative">
+										<FieldIcon icon={Lock} />
+										<FormControl>
+											<Input
+												type={isPasswordVisible ? "text" : "password"}
+												autoComplete="current-password"
+												className="px-11"
+												{...field}
+											/>
+										</FormControl>
+										<Button
+											variant="ghost"
+											size="icon"
+											aria-label="Mostrar senha"
+											aria-pressed={isPasswordVisible}
+											className="absolute top-0.5 right-0.5"
+											onClick={() =>
+												setIsPasswordVisible((visible) => !visible)
+											}
+										>
+											{isPasswordVisible ? (
+												<EyeOff aria-hidden="true" />
+											) : (
+												<Eye aria-hidden="true" />
+											)}
+										</Button>
+									</div>
 									<FormMessage />
 								</FormItem>
 							)}
 						/>
-						<Button
-							type="submit"
-							className="mt-2 w-full"
-							disabled={loginMutation.isPending}
-						>
-							{loginMutation.isPending ? "Entrando…" : "Entrar"}
-						</Button>
-					</form>
-				</Form>
-			</section>
-		</main>
+					</div>
+					<Button
+						type="submit"
+						className="w-full"
+						disabled={loginMutation.isPending}
+					>
+						{loginMutation.isPending ? "Entrando…" : "Entrar"}
+					</Button>
+				</form>
+			</Form>
+
+			{/* Sem auto-cadastro no MVP: a conta é criada por um administrador. */}
+			<p className="mt-4 text-center text-field text-foreground">
+				Não tem conta?{" "}
+				<span className="text-primary">
+					Entre em contato com o desenvolvedor
+				</span>
+			</p>
+		</AuthLayout>
+	);
+}
+
+/** Ícone decorativo dentro do campo, à esquerda do texto, como no Figma. */
+function FieldIcon({ icon: Icon }: { icon: LucideIcon }) {
+	return (
+		<Icon
+			aria-hidden="true"
+			className="pointer-events-none absolute top-1/2 left-3 size-6 -translate-y-1/2 text-foreground"
+		/>
 	);
 }
