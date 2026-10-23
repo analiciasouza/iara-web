@@ -110,8 +110,8 @@ export default function CreateTeacherDialog({
 							)}
 						/>
 						<FormActions
-							submitLabel="Salvar alterações"
-							pendingLabel="Salvando…"
+							submitLabel="Cadastrar"
+							pendingLabel="Cadastrando…"
 							isPending={createTeacher.isPending}
 							onCancel={onClose}
 						/>

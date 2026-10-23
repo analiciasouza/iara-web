@@ -76,8 +76,9 @@ O `AdminLayout` é implementado uma vez, na rota de layout `src/routes/_admin.ts
 
 Tela inteira em duas colunas:
 
-- **Esquerda (~58% ⚠️):** fundo `auth-illustration`, ilustração de uma pessoa segurando uma chave ao lado de um cadeado. Exportar do Figma como SVG para `apps/frontend` no momento do uso; é decorativa (`aria-hidden`).
-- **Direita:** fundo branco, formulário centralizado na vertical e na horizontal, largura ⚠️ ~330px.
+- **Esquerda (o que sobra da largura):** fundo `auth-illustration`, ilustração de uma pessoa abrindo um cadeado com uma chave (`src/assets/login-illustration.png`, exportada do Figma como PNG, até 582px de largura). É decorativa (`alt=""`).
+- **Direita (600px, confirmado no Figma):** fundo branco, formulário centralizado na vertical e na horizontal, com 336px de largura. Implementado em `src/components/AuthLayout.tsx`, que é dono do `<main>` e do logotipo.
+- **Largura menor que `lg`** (não desenhada): a ilustração some e fica só a coluna do formulário, em largura total.
 
 ## Largura menor que 1440
 

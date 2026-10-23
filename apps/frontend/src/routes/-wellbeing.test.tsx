@@ -109,7 +109,7 @@ describe("rota /wellbeing — lista", () => {
 			"Categoria: Sono",
 			"Visibilidade: Publicado",
 		]);
-		for (const name of ["Editar Higiene do sono", "Deletar Higiene do sono"]) {
+		for (const name of ["Editar Higiene do sono", "Excluir Higiene do sono"]) {
 			expect(within(publishedRow).getByRole("button", { name })).toBeEnabled();
 		}
 
@@ -485,6 +485,9 @@ describe("rota /wellbeing — cadastrar", () => {
 			[UPDATE_NEW]: () => jsonResponse(200, NEW_MODULE),
 		});
 		const { user, form } = await openCreateForm();
+		expect(
+			within(form).getByText("Salve o conteúdo para adicionar anexos."),
+		).toBeInTheDocument();
 
 		await fillRequiredFields(user, form);
 		await user.type(
@@ -533,6 +536,9 @@ describe("rota /wellbeing — cadastrar", () => {
 				"Nenhum anexo enviado ainda. Use a área acima para enviar o primeiro.",
 			),
 		).toBeInTheDocument();
+		expect(
+			within(form).queryByText("Salve o conteúdo para adicionar anexos."),
+		).not.toBeInTheDocument();
 
 		// Salvar de novo edita o conteúdo recém-criado em vez de criar outro.
 		await user.click(saveButton(form));
@@ -888,28 +894,28 @@ describe("rota /wellbeing — editar", () => {
 async function openDeleteDialog(title = "Higiene do sono") {
 	const user = userEvent.setup();
 	await user.click(
-		await screen.findByRole("button", { name: `Deletar ${title}` }),
+		await screen.findByRole("button", { name: `Excluir ${title}` }),
 	);
 	const dialog = await screen.findByRole("alertdialog", {
-		name: "Deletar conteúdo",
+		name: "Excluir conteúdo",
 	});
 	return { user, dialog };
 }
 
-describe("rota /wellbeing — deletar", () => {
-	it("pede confirmação com o título do conteúdo antes de deletar, sem pedir senha", async () => {
+describe("rota /wellbeing — excluir", () => {
+	it("pede confirmação com o título do conteúdo antes de excluir, sem pedir senha", async () => {
 		const { fetchMock } = openWellbeingPage(listOf());
 
 		const { user, dialog } = await openDeleteDialog();
 
 		expect(dialog).toHaveAccessibleDescription(
-			'O conteúdo "Higiene do sono" e os anexos dele serão deletados. Esta ação não pode ser desfeita.',
+			'O conteúdo "Higiene do sono" e os anexos dele serão excluídos. Esta ação não pode ser desfeita.',
 		);
 		expect(within(dialog).queryByLabelText(/senha/i)).not.toBeInTheDocument();
 		const buttons = within(dialog).getAllByRole("button");
 		expect(buttons.map((button) => button.textContent)).toEqual([
 			"Cancelar",
-			"Deletar",
+			"Excluir",
 		]);
 		expect(requestsTo(fetchMock, DELETE_PUBLISHED)).toHaveLength(0);
 
@@ -919,7 +925,7 @@ describe("rota /wellbeing — deletar", () => {
 		expect(requestsTo(fetchMock, DELETE_PUBLISHED)).toHaveLength(0);
 	});
 
-	it("deleta, trava o botão durante o envio e atualiza a lista", async () => {
+	it("exclui, trava o botão durante o envio e atualiza a lista", async () => {
 		const pendingDelete = deferredResponse();
 		let deleted = false;
 		const { fetchMock } = openWellbeingPage({
@@ -933,10 +939,10 @@ describe("rota /wellbeing — deletar", () => {
 		});
 		const { user, dialog } = await openDeleteDialog();
 
-		await user.click(within(dialog).getByRole("button", { name: "Deletar" }));
+		await user.click(within(dialog).getByRole("button", { name: "Excluir" }));
 
 		expect(
-			await within(dialog).findByRole("button", { name: "Deletando…" }),
+			await within(dialog).findByRole("button", { name: "Excluindo…" }),
 		).toBeDisabled();
 		expect(
 			within(dialog).getByRole("button", { name: "Cancelar" }),
@@ -952,7 +958,7 @@ describe("rota /wellbeing — deletar", () => {
 		);
 		expect(await moduleRow("Pausa para respirar")).toBeInTheDocument();
 		expect(
-			screen.getByText("Conteúdo Higiene do sono deletado."),
+			screen.getByText("Conteúdo Higiene do sono excluído."),
 		).toBeInTheDocument();
 	});
 
@@ -964,13 +970,13 @@ describe("rota /wellbeing — deletar", () => {
 		});
 		const { user, dialog } = await openDeleteDialog();
 
-		await user.click(within(dialog).getByRole("button", { name: "Deletar" }));
+		await user.click(within(dialog).getByRole("button", { name: "Excluir" }));
 
 		expect(await within(dialog).findByRole("alert")).toHaveTextContent(
 			"Erro interno do servidor.",
 		);
 		expect(
-			within(dialog).getByRole("button", { name: "Deletar" }),
+			within(dialog).getByRole("button", { name: "Excluir" }),
 		).toBeEnabled();
 	});
 
@@ -997,14 +1003,14 @@ describe("rota /wellbeing — deletar", () => {
 		);
 		const { user, dialog } = await openDeleteDialog("Pausa para respirar");
 
-		await user.click(within(dialog).getByRole("button", { name: "Deletar" }));
+		await user.click(within(dialog).getByRole("button", { name: "Excluir" }));
 
 		await waitFor(() => expect(dialog).not.toBeInTheDocument());
 		expect(await moduleRow("Higiene do sono")).toBeInTheDocument();
 		expect(router.state.location.search).toEqual({});
 		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 		expect(
-			screen.getByText("Conteúdo Pausa para respirar deletado."),
+			screen.getByText("Conteúdo Pausa para respirar excluído."),
 		).toBeInTheDocument();
 	});
 
@@ -1014,8 +1020,8 @@ describe("rota /wellbeing — deletar", () => {
 			[DELETE_PUBLISHED]: () => new Response(null, { status: 204 }),
 		});
 		const { user, dialog } = await openDeleteDialog();
-		await user.click(within(dialog).getByRole("button", { name: "Deletar" }));
-		await screen.findByText("Conteúdo Higiene do sono deletado.");
+		await user.click(within(dialog).getByRole("button", { name: "Excluir" }));
+		await screen.findByText("Conteúdo Higiene do sono excluído.");
 
 		await user.click(
 			screen.getByRole("button", { name: "Cadastrar conteúdo" }),
@@ -1027,7 +1033,7 @@ describe("rota /wellbeing — deletar", () => {
 
 		await listRegion();
 		expect(
-			screen.queryByText("Conteúdo Higiene do sono deletado."),
+			screen.queryByText("Conteúdo Higiene do sono excluído."),
 		).not.toBeInTheDocument();
 	});
 });

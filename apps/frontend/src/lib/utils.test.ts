@@ -10,6 +10,9 @@ describe("cn", () => {
 	it("reconhece as escalas próprias do tema como tamanho e sombra, não como cor", () => {
 		expect(cn("text-field text-foreground")).toBe("text-field text-foreground");
 		expect(cn("text-base text-field")).toBe("text-field");
+		expect(cn("text-auth-title text-foreground")).toBe(
+			"text-auth-title text-foreground",
+		);
 		expect(cn("shadow-field shadow-select-filled")).toBe(
 			"shadow-select-filled",
 		);

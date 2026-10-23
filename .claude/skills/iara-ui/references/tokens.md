@@ -2,7 +2,7 @@
 
 **Fonte dos valores: `apps/frontend/src/styles.css`.** Esta tabela registra papel e status de cada token; se divergir do arquivo, o arquivo vence.
 
-Status: ✅ = hexadecimal escrito no PDF de design ou confirmado em variável do Figma (nome da variável entre parênteses) · ⚠️ = lido de imagem, a confirmar no Figma.
+Status: ✅ = hexadecimal escrito no PDF de design ou confirmado em variável do Figma (nome da variável entre parênteses) · ⚠️ = lido de imagem, a confirmar no Figma · ajustado = valor do Figma trocado para passar no contraste WCAG AA (ver "Contraste").
 
 Nome, estrutura e uso de token seguem a skill `design-tokens` — aqui ficam só os valores.
 
@@ -10,7 +10,7 @@ Nome, estrutura e uso de token seguem a skill `design-tokens` — aqui ficam só
 
 | Token | Valor | Status | Papel |
 |---|---|---|---|
-| `primary` | `#0D9488` | ✅ (primaria) | botão principal, item ativo do menu, links, borda e ícone do upload, select preenchido da edição |
+| `primary` | `#0F766E` | ajustado (Figma: `#0D9488`, primaria) | botão principal, item ativo do menu, links, borda e ícone do upload, select preenchido da edição |
 | `primary-foreground` | `#FFFFFF` | ⚠️ | texto sobre `primary` — ver "Texto claro" nas notas |
 | `primary-strong` | `#134E4A` | ✅ | cabeçalho de tabela, cartão de perfil |
 | `primary-strong-foreground` | `#FFFFFF` | ⚠️ | texto sobre `primary-strong` |
@@ -21,14 +21,14 @@ Nome, estrutura e uso de token seguem a skill `design-tokens` — aqui ficam só
 | `secondary` | `#C7C7C7` | ✅ (cinza médio) | select preenchido sem destaque ("Visibilidade" no cadastro) |
 | `secondary-foreground` | igual a `foreground` | — | texto sobre `secondary` |
 | `muted` | `#E5E7EB` | ⚠️ | círculo do ícone do `StatCard`, skeleton (sem valor no design) |
-| `muted-foreground` | `#8B8B8B` | ✅ (cinza escuro) | placeholder, texto auxiliar, data de envio |
+| `muted-foreground` | `#6B6B6B` | ajustado (Figma: `#8B8B8B`, cinza escuro) | placeholder, texto auxiliar, data de envio |
 | `label` | `#131B2E` | ✅ (Fundo Escuro) | rótulo de campo (`Label` variante `field`) |
 | `border` | `#E5E7EB` | ⚠️ | divisória de linha de tabela, linha do menu e da barra superior |
-| `input` | `#D3D3D3` | ✅ (cinza claro) | borda do campo |
+| `input` | `#858585` | ajustado (Figma: `#D3D3D3`, cinza claro) | borda do campo |
 | `ring` | igual a `primary` | — | foco (padrão do projeto; o Figma não desenhou foco) |
 | `destructive` | `#E00808` | ✅ (Erro) | "Sair", lixeira, escudo do modal, "Cancelar", botão de confirmação destrutiva, mensagem de erro |
 | `destructive-foreground` | `#FFFFFF` | ⚠️ | texto sobre `destructive` |
-| `auth-illustration` | `#C9E9EA` | ⚠️ | metade esquerda do Login |
+| `auth-illustration` | `#C5E8EB` | ✅ (frame "Login") | metade esquerda do Login |
 | `overlay` | igual a `foreground` | ⚠️ | fundo de modal; opacidade e desfoque ficam no componente `Dialog`, não no token |
 
 Notas:
@@ -47,6 +47,7 @@ Tamanhos ⚠️ estimados pela proporção dos frames de 1440 px, salvo os marca
 
 | Papel | Tamanho / peso | Cor | Exemplo no frame |
 |---|---|---|---|
+| Título do Login (`h1`) | 28px / 600 ✅ — token `text-auth-title` | `foreground` | "Entrar" |
 | Título de página (`h1`) | ~24px / 600 | `foreground` | "Gerenciador de usuários" |
 | Título de cartão ou seção | ~24px / 400 | `foreground` | "Lista de conteúdo", "Cadastro de conteúdo" |
 | Rótulo de campo | 18px / 500 ✅ | `label` | "Título", "Visibilidade" |
@@ -71,23 +72,21 @@ Tela de referência: **1440 × 1024**. Não há frame de outra largura nem de te
 
 ## Estrutura em `src/styles.css`
 
-Três camadas (skill `design-tokens`): `:root` com os valores, `@theme` com as escalas fora do Tailwind (`--text-field`, `--shadow-field`, `--shadow-select-filled`) e `@theme inline` ligando cada cor ao utilitário.
+Três camadas (skill `design-tokens`): `:root` com os valores, `@theme` com as escalas fora do Tailwind (`--text-field`, `--text-auth-title`, `--shadow-field`, `--shadow-select-filled`) e `@theme inline` ligando cada cor ao utilitário.
 
 Escala nova em `@theme` também entra no `extendTailwindMerge` de `src/lib/utils.ts` — sem isso o `cn()` trata `text-field` como cor e o descarta ao lado de `text-foreground`.
 
-## Contraste — divergências a sinalizar
+## Contraste — ajustes feitos
 
-Mínimos em `ui-accessibility` passo 7 (4,5:1 para texto; 3:1 para texto grande, ícone e borda). Pares do design abaixo do mínimo:
+Mínimos em `ui-accessibility` passo 7 (4,5:1 para texto; 3:1 para texto grande, ícone e borda). Na Frontend Fase 5 a usuária autorizou trocar os valores do Figma que ficavam abaixo do mínimo:
 
-| Par | Onde aparece | Contraste |
-|---|---|---|
-| branco sobre `#0D9488` | botão principal, item ativo do menu | ~3,7:1 |
-| `#0D9488` sobre branco | texto do botão `outline`, links | ~3,7:1 |
-| `#F2F3FF` e `#0D9488`, nos dois sentidos | texto do select `filled-primary`; texto ou ícone `primary` em área lavanda | ~3,4:1 |
-| `#8B8B8B` sobre branco | texto auxiliar, data de envio | ~3,4:1 |
-| `#8B8B8B` sobre `#F2F3FF` | placeholder no campo lavanda | ~3,1:1 |
-| borda `#D3D3D3` sobre branco | contorno do campo lavanda (mínimo 3:1) | ~1,5:1 |
+| Token | Figma → painel | Par que falhava | Antes | Depois |
+|---|---|---|---|---|
+| `primary` | `#0D9488` → `#0F766E` (mesma família teal) | branco sobre `primary` (botão, menu ativo); `primary` sobre branco (botão `outline`, links) | 3,7:1 | 5,5:1 |
+| `primary` | idem | `#F2F3FF` sobre `primary` (select `filled-primary`) | 3,4:1 | 5,0:1 |
+| `muted-foreground` | `#8B8B8B` → `#6B6B6B` | texto auxiliar sobre branco; placeholder sobre `#F2F3FF` | 3,4:1 / 3,1:1 | 5,3:1 / 4,8:1 |
+| `input` | `#D3D3D3` → `#858585` | borda do campo lavanda sobre `#F2F3FF` (mínimo 3:1) | 1,4:1 | 3,4:1 |
 
 Passam com folga: branco sobre `#134E4A` (~9,5:1), `#1E1E1E` sobre `#F2F3FF` (~15:1) e sobre `#C7C7C7` (~9,9:1), `#131B2E` sobre branco (~17:1). `#E00808` sobre branco passa no limite (~5,0:1).
 
-Decisão **pendente com o design** (ex.: escurecer `primary` para algo como `#0F766E`, ~5,5:1, ou aceitar a exceção). Até lá: seguir o Figma e listar a pendência no relatório — não trocar a cor por conta própria.
+Cor nova vinda do Figma passa pela mesma conta antes de virar token.

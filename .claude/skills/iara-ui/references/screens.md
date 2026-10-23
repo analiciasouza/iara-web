@@ -4,14 +4,14 @@ Para cada tela: frame de referência no PDF, o que entra, de onde vêm os dados 
 
 Estados de tela e de mutação seguem `ui-states`; abaixo só o que é específico da tela.
 
-## 1. Login — `/login` (Fase 1)
+## 1. Login — `/login` (Fases 1 e 5)
 
-Frame: PDF §2.3, "Login".
+Frame: Figma "Modelo base p/ gerenciador web" — "Login" (node `1:2`); no PDF, §2.3. Implementado no `AuthLayout` na Frontend Fase 5.
 
-- `AuthLayout`. Na coluna direita, de cima para baixo: logotipo IARA, título "Entrar", subtítulo "Acesse o painel de gestão do IARA".
-- Campos lavanda com rótulo acima (`components.md`): e-mail (ícone de envelope) e senha (ícone de cadeado + olho).
+- `AuthLayout`. Na coluna direita, de cima para baixo: logotipo IARA (`src/assets/iara-logo.svg`), título "Entrar", subtítulo "Acesse o painel de gestão do IARA".
+- Campos lavanda com rótulo acima (`components.md`): e-mail (ícone `Mail`) e senha (ícone `Lock` + botão "Mostrar senha" com `Eye`/`EyeOff` e `aria-pressed`). Os ícones são os do lucide, padrão do CITEC no próprio Figma.
 - Botão `default` de largura total: "Entrar".
-- Texto final: "Não tem conta? Entre em contato com o desenvolvedor" — o trecho depois da pergunta aparece em `primary`. Texto como está no Figma, a confirmar.
+- Texto final: "Não tem conta? Entre em contato com o desenvolvedor", o trecho depois da pergunta em `primary`. É texto, não link: não há destino definido.
 - Dados: `POST /auth/token/` (`email`, `password`); depois `GET /auth/me/` para conferir `role`.
 - Específico da tela: credencial inválida e usuário que não é `ADMIN` mostram alerta no formulário; sessão expirada mostra aviso ao voltar para o login.
 
@@ -60,7 +60,7 @@ Frames: PDF §2.5, "Gerenciador de usuários" (lista e modais; o perfil não ent
 | Desativar | `PATCH /teachers/{id}/` com `is_active: false` | `ConfirmDestructiveDialog` "Desativar professor" |
 | Vincular a instituição | `POST /institutions/{id}/memberships/` (por e-mail do professor) | Select com `GET /institutions/` |
 
-- Rodapé do formulário: "Cancelar" + "Salvar alterações" (no protótipo, "Salvar Mudanças").
+- Rodapé do formulário: "Cancelar" + "Cadastrar" no cadastro e "Salvar alterações" na edição (no protótipo, "Salvar Mudanças" nos dois; o cadastro mudou na Fase 5).
 - Vincular é uma ação separada, não um campo do formulário: a listagem não devolve os vínculos do professor e não há endpoint para desvincular.
 
 Não entra:
@@ -77,14 +77,14 @@ Não entra:
 
 Frames: Figma "Modelo base p/ gerenciador web" — "Contúdo" (lista), "adc conteudo" (cadastro), "editar" e "Excluir conteúdo"; no PDF, §2.6 "Gerenciador de conteúdo".
 
-Título da página e item de menu são "Bem-estar"; dentro da tela os textos seguem o Figma, com "conteúdo": "Lista de conteúdo", "Cadastrar conteúdo", "Cadastro de conteúdo", "Editar conteúdo", "Deletar conteúdo".
+Título da página e item de menu são "Bem-estar"; dentro da tela os textos seguem o Figma, com "conteúdo": "Lista de conteúdo", "Cadastrar conteúdo", "Cadastro de conteúdo", "Editar conteúdo". Exclusão em "Excluir conteúdo"/"Excluir" (o Figma diz "Deletar"; trocado por ser o termo de pt-BR, Fase 5).
 
 **Lista**
 
 - `PageHeader`: "Bem-estar", descrição.
-- Cartão com título "Lista de conteúdo", botão `outline` "Cadastrar conteúdo" à direita do título, com o ícone de pessoa com "+" do frame (`UserPlus`), e `DataTable` paginada (`GET /wellbeing/modules/`).
+- Cartão com título "Lista de conteúdo", botão `outline` "Cadastrar conteúdo" à direita do título, com o ícone `Plus` (o frame tem `UserPlus`, sobra da tela de usuários; trocado na Fase 5), e `DataTable` paginada (`GET /wellbeing/modules/`).
 - Colunas: Título (`title`, em negrito), Categoria (`category`, pelo nome), Visibilidade (`is_published`: "Publicado" ou "Rascunho"), Ações. As células de Categoria e Visibilidade repetem o rótulo em negrito antes do valor ("Categoria: …").
-- Ações de linha: editar (lápis) e deletar (lixeira).
+- Ações de linha: editar (lápis) e excluir (lixeira).
 
 **Cadastro e edição** — formulário **dentro do cartão, no lugar da lista**; não é diálogo nem rota nova (estado local da rota). Título do cartão: "Cadastro de conteúdo" ou "Editar conteúdo".
 
@@ -101,7 +101,7 @@ Título da página e item de menu são "Bem-estar"; dentro da tela os textos seg
 - Anexos: rótulo "Adicionar anexo/imagem", `FileUpload` com envio direto e a lista de anexos por nome de arquivo (`components.md`). O upload (`POST /wellbeing/modules/{id}/media/`, `multipart` com `kind` e `file`) exige o conteúdo já criado: depois de cadastrar, a tela fica no formulário em modo edição, com a área de anexos. Remoção: `DELETE /wellbeing/modules/{id}/media/{media_id}/`, com confirmação "Remover anexo".
 - Rodapé do cartão: "Cancelar" (volta para a lista) + "Salvar", em `FormActions` `variant="page"`.
 - Sem categoria cadastrada, carregando ou com erro ao carregar categorias, o formulário não aparece: fica o estado e o botão "Voltar para a lista" (não desenhado).
-- Deletar: `ConfirmDestructiveDialog` "Deletar conteúdo".
+- Excluir: `ConfirmDestructiveDialog` "Excluir conteúdo".
 
 Não entra:
 
@@ -128,10 +128,9 @@ Relatórios, Cadastros, Notificações, Configurações, Logs e Suporte, Minha C
 ## Pendências de design (registrar no relatório, não decidir sozinho)
 
 - Todo valor ⚠️ de `tokens.md`, incluindo a família da fonte; "Texto claro" `#FBFBFB` do Figma não aplicado.
-- Contraste: pares com `#0D9488`, borda `#D3D3D3` do campo e `#8B8B8B` como texto (`tokens.md`).
 - Tema escuro e larguras além de 1440 px — não desenhados.
-- Ícones dos três itens do menu; ícone de vídeo da lista de anexos (usa `Video` do lucide); o `UserPlus` de "Cadastrar conteúdo" parece sobra da tela de usuários — confirmar.
-- SVG do logotipo IARA, do logo CESMAC/CITEC e da ilustração do Login.
+- Ícones dos três itens do menu; ícone de vídeo da lista de anexos (usa `Video` do lucide).
+- SVG do logo CESMAC/CITEC. O logotipo IARA e a ilustração do Login estão em `src/assets/` desde a Fase 5; `Sidebar` e `Topbar` ainda usam o nome em texto.
 - Rótulo, ícone e formato dos três números do Dashboard.
 - Bem-estar, diferenças do frame: diálogo de exclusão sem o "×"; linhas da tabela em 16px (frame ~14px); "Cancelar" do rodapé em semibold.
 - Bem-estar, não desenhados: "Voltar para a lista", confirmação "Remover anexo", estados vazio/carregando/erro, progresso do upload; paginação das tabelas.

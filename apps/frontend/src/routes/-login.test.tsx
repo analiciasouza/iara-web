@@ -38,11 +38,29 @@ describe("rota /login", () => {
 		renderApp("/login");
 
 		expect(
-			await screen.findByRole("heading", { name: "Entrar no painel" }),
+			await screen.findByRole("heading", { name: "Entrar" }),
 		).toBeInTheDocument();
+		expect(screen.getByRole("img", { name: "IARA" })).toBeInTheDocument();
 		expect(
 			screen.queryByRole("navigation", { name: "Navegação principal" }),
 		).not.toBeInTheDocument();
+	});
+
+	it("mostra e oculta a senha pelo botão do campo", async () => {
+		const user = userEvent.setup();
+		renderApp("/login");
+
+		const passwordInput = await screen.findByLabelText("Senha");
+		const toggle = screen.getByRole("button", { name: "Mostrar senha" });
+		expect(passwordInput).toHaveAttribute("type", "password");
+		expect(toggle).toHaveAttribute("aria-pressed", "false");
+
+		await user.click(toggle);
+		expect(passwordInput).toHaveAttribute("type", "text");
+		expect(toggle).toHaveAttribute("aria-pressed", "true");
+
+		await user.click(toggle);
+		expect(passwordInput).toHaveAttribute("type", "password");
 	});
 
 	it("valida o óbvio no cliente sem chamar o backend", async () => {

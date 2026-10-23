@@ -118,7 +118,7 @@ Quatro, e só.
 
 > Nenhuma tela nova sem tirar outra. O painel é o único item cujo escopo cresce sem ninguém autorizar.
 
-**Layout.** `_authenticated.tsx` aplica o `AdminLayout` uma vez; cada tela interna renderiza só `PageHeader` + `ContentCard`. O Login fica fora desse layout.
+**Layout.** `_authenticated.tsx` aplica o `AdminLayout` uma vez; cada tela interna renderiza só `PageHeader` + `ContentCard`. O Login fica fora desse layout e usa o `AuthLayout` (`src/components/AuthLayout.tsx`): ilustração à esquerda e formulário à direita.
 
 **Bem-estar.** Cadastro e edição são um formulário dentro do `ContentCard`, no lugar da lista — não diálogo nem rota nova: quem decide o que o cartão mostra é estado local de `wellbeing.tsx`. Depois de cadastrar, a tela fica no formulário em modo edição, porque o upload de mídia exige o módulo já criado.
 

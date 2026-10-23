@@ -108,12 +108,17 @@ export default function ModuleForm({
 							isEditing={moduleId !== null}
 							onSave={save}
 						/>
-						{moduleId && (
+						{moduleId ? (
 							<ModuleMediaSection
 								moduleId={moduleId}
 								uploadMedia={uploadMedia}
 								onNotice={setNotice}
 							/>
+						) : (
+							// O upload exige o id do conteúdo; sem este aviso o cadastro parece não ter anexos.
+							<p className="text-sm text-muted-foreground">
+								Salve o conteúdo para adicionar anexos.
+							</p>
 						)}
 						<FormActions
 							variant="page"

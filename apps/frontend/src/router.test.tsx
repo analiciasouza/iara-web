@@ -11,10 +11,10 @@ describe("getRouter", () => {
 		renderApp("/login");
 
 		expect(
-			await screen.findByRole("heading", { name: "Entrar no painel" }),
+			await screen.findByRole("heading", { name: "Entrar" }),
 		).toBeInTheDocument();
 		expect(document.documentElement).toHaveAttribute("lang", "pt-BR");
 		expect(document.documentElement).not.toHaveAttribute("data-theme");
-		expect(document.title).toBe("Painel administrativo — Professores IA");
+		expect(document.title).toBe("IARA — Painel administrativo");
 	});
 });
