@@ -1,0 +1,9 @@
+---
+description: Design visual do painel administrativo IARA — cores, tipografia, layout, componentes e as 4 telas, já conferidos contra a API. Use antes de criar ou alterar qualquer tela, layout ou componente visual em apps/frontend.
+globs: apps/frontend/**
+alwaysApply: false
+---
+
+Guia completo: `.claude/skills/iara-ui/SKILL.md` e os arquivos de referência em
+`.claude/skills/iara-ui/references/` (`tokens.md`, `layout.md`, `components.md`,
+`screens.md`) — mesmo material vale para Cursor e Claude Code, não repita aqui.

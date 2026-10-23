@@ -28,6 +28,15 @@ _DEFAULT_MESSAGES = {
     "INTERNAL_ERROR": "Erro interno do servidor.",
 }
 
+# Códigos do SimpleJWT, que manda a mensagem em inglês e o motivo interno no corpo.
+_AUTH_MESSAGES = {
+    "no_active_account": "E-mail ou senha incorretos.",
+    "token_not_valid": "Sessão inválida ou expirada. Entre novamente.",
+}
+
+# Publicado no schema OpenAPI (`core/schema.py`) como o enum de `error.code`.
+ERROR_CODES = tuple(_DEFAULT_MESSAGES)
+
 
 def handler(exc: Exception, context: dict) -> Response | None:
     """Traduz qualquer exceção da view para o contrato de erro único da API."""
@@ -52,8 +61,20 @@ def handler(exc: Exception, context: dict) -> Response | None:
 
     code = _CODE_BY_STATUS.get(response.status_code, "INTERNAL_ERROR")
     message, details = _split_message_and_details(response.data, code)
+    if code == "UNAUTHENTICATED":
+        # 401 nunca explica o motivo em `details`: o cliente decide pelo `code`.
+        message = _AUTH_MESSAGES.get(_auth_error_code(exc), message)
+        details = {}
     response.data = {"error": {"code": code, "message": message, "details": details}}
     return response
+
+
+def _auth_error_code(exc: drf_exceptions.APIException) -> str | None:
+    """Só chamada em 401, que o DRF sempre produz a partir de uma `APIException`."""
+    codes = exc.get_codes()
+    if isinstance(codes, dict):  # `InvalidToken` traz o motivo em `code`
+        codes = codes.get("code")
+    return codes if isinstance(codes, str) else None
 
 
 def _split_message_and_details(raw: dict | list, code: str) -> tuple[str, dict]:

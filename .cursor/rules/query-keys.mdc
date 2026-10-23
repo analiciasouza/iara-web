@@ -1,0 +1,8 @@
+---
+description: Mantém as chaves do TanStack Query centralizadas em um único queryKeys e invalida a chave certa em toda mutação. Use sempre que for criar ou revisar um useQuery ou useMutation no apps/frontend.
+globs: apps/frontend/**
+alwaysApply: false
+---
+
+Guia completo: `.claude/skills/query-keys/SKILL.md` — mesmo procedimento vale para Cursor e
+Claude Code, não repita aqui. Fonte: `docs/architecture/architecture-web-frontend.md`.

@@ -1,10 +1,17 @@
 import pytest
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts import services
 from accounts.models import Membership, Role, User
 
 from .factories import InstitutionFactory, MembershipFactory, UserFactory
+
+JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 12
+CURRENT_PASSWORD = "Senha-forte-1"
+NEW_PASSWORD = "Outra-senha-2"
 
 pytestmark = pytest.mark.django_db
 
@@ -109,6 +116,115 @@ class TestGetProfile:
         profile = services.get_profile(user=membership.user)
 
         assert list(profile.memberships.all()) == [membership]
+
+
+class TestPasswordPolicy:
+    @pytest.mark.parametrize(
+        ("password", "message"),
+        [
+            ("Ab1!", "A senha deve ter no mínimo 8 caracteres."),
+            ("abcdef1!", "A senha deve ter pelo menos uma letra maiúscula."),
+            ("ABCDEF1!", "A senha deve ter pelo menos uma letra minúscula."),
+            ("Abcdefg!", "A senha deve ter pelo menos um número."),
+            ("Abcdefg1", "A senha deve ter pelo menos um caractere especial."),
+            ("Abcdef1 ", "A senha deve ter pelo menos um caractere especial."),
+            ("Ábcdef12", "A senha deve ter pelo menos um caractere especial."),
+            ("Abcdefg!١", "A senha deve ter pelo menos um número."),
+        ],
+    )
+    def test_names_each_broken_rule(self, password: str, message: str) -> None:
+        assert message in services.password_policy_errors(password)
+
+    def test_accepts_the_app_checklist(self) -> None:
+        assert services.password_policy_errors("Abcdef1@") == []
+        assert services.password_policy_errors("Abcdef1#") == []
+        assert services.password_policy_errors("Abcdef1_") == []
+
+
+class TestChangePassword:
+    def test_replaces_the_password(self) -> None:
+        user = UserFactory(password=CURRENT_PASSWORD)
+
+        services.change_password(
+            user=user, current_password=CURRENT_PASSWORD, new_password=NEW_PASSWORD
+        )
+
+        user.refresh_from_db()
+        assert user.check_password(NEW_PASSWORD)
+
+    def test_rejects_the_current_password_without_changing_it(self) -> None:
+        user = UserFactory(password=CURRENT_PASSWORD)
+
+        with pytest.raises(services.IncorrectPasswordError, match="Senha atual incorreta."):
+            services.change_password(
+                user=user, current_password="errada", new_password=NEW_PASSWORD
+            )
+
+        user.refresh_from_db()
+        assert user.check_password(CURRENT_PASSWORD)
+
+    def test_rejects_reusing_the_current_password(self) -> None:
+        user = UserFactory(password=CURRENT_PASSWORD)
+
+        with pytest.raises(services.PasswordPolicyError) as exc_info:
+            services.change_password(
+                user=user, current_password=CURRENT_PASSWORD, new_password=CURRENT_PASSWORD
+            )
+
+        assert exc_info.value.messages == ["A nova senha deve ser diferente da senha atual."]
+
+    def test_rejects_a_password_outside_the_policy(self) -> None:
+        user = UserFactory(password=CURRENT_PASSWORD)
+
+        with pytest.raises(services.PasswordPolicyError) as exc_info:
+            services.change_password(
+                user=user, current_password=CURRENT_PASSWORD, new_password="sem-regra"
+            )
+
+        assert exc_info.value.messages
+
+
+class TestUpdateProfile:
+    def test_updates_the_name_and_keeps_the_photo_when_it_is_omitted(self) -> None:
+        user = UserFactory(name="Antigo")
+        user.photo.save("foto.jpg", ContentFile(JPEG), save=True)
+        previous_name = user.photo.name
+
+        updated = services.update_profile(user=user, name="Novo")
+
+        assert updated.name == "Novo"
+        assert updated.photo.name == previous_name
+        assert default_storage.exists(previous_name)
+
+    def test_replaces_the_photo_and_deletes_the_previous_file(self) -> None:
+        user = UserFactory()
+        user.photo.save("antes.jpg", ContentFile(JPEG), save=True)
+        previous_name = user.photo.name
+        upload = SimpleUploadedFile("depois.jpg", JPEG, content_type="image/jpeg")
+
+        updated = services.update_profile(user=user, photo=upload)
+
+        assert updated.photo.name != previous_name
+        assert default_storage.exists(updated.photo.name)
+        assert not default_storage.exists(previous_name)
+
+    def test_clears_the_photo(self) -> None:
+        user = UserFactory()
+        user.photo.save("foto.jpg", ContentFile(JPEG), save=True)
+        previous_name = user.photo.name
+
+        updated = services.update_profile(user=user, photo=None)
+
+        assert not updated.photo
+        assert not default_storage.exists(previous_name)
+
+    def test_no_op_when_nothing_is_provided(self) -> None:
+        user = UserFactory(name="Mantém")
+
+        updated = services.update_profile(user=user)
+
+        assert updated.name == "Mantém"
+        assert not updated.photo
 
 
 class TestLogout:

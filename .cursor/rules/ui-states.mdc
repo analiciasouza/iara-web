@@ -1,0 +1,8 @@
+---
+description: Garante que toda tela ou bloco com dado do servidor trate carregando, vazio, erro e com dados, e que toda mutação mostre progresso, sucesso e erro. Use sempre que for criar ou revisar tela, tabela, formulário ou ação que consome useQuery ou useMutation no apps/frontend.
+globs: apps/frontend/**
+alwaysApply: false
+---
+
+Guia completo: `.claude/skills/ui-states/SKILL.md` — mesmo procedimento vale para Cursor e
+Claude Code, não repita aqui. Fonte: `docs/frontend-engineering-guidelines.md`.

@@ -1,10 +1,13 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
 
 from accounts.models import Role
 from accounts.tests.factories import AdminUserFactory, UserFactory
-from lesson_plans.models import PlanStatus
+from lesson_plans.models import LessonPlan, PlanStatus
 from lesson_plans.tests.factories import LessonPlanFactory
 from reports import services
+from schedule.tests.factories import ActivityFactory, LessonFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -55,3 +58,53 @@ class TestSummary:
         result = services.summary()
 
         assert result["active_teachers"] == 2
+
+
+DAY_START = datetime(2026, 10, 21, 3, 0, tzinfo=UTC)  # meia-noite em America/Maceio
+DAY_END = DAY_START + timedelta(days=1) - timedelta(microseconds=1)
+
+
+def _created_at(lesson_plan, moment) -> None:
+    # `auto_now_add` ignora o valor passado na criação.
+    LessonPlan.objects.filter(pk=lesson_plan.pk).update(created_at=moment)
+
+
+class TestDailySummary:
+    def test_counts_only_the_teachers_items_inside_the_interval(self) -> None:
+        teacher = UserFactory()
+        _created_at(LessonPlanFactory(teacher=teacher, status=PlanStatus.FAILED), DAY_START)
+        _created_at(LessonPlanFactory(teacher=teacher), DAY_END)
+        _created_at(LessonPlanFactory(teacher=teacher), DAY_START - timedelta(seconds=1))
+        _created_at(LessonPlanFactory(), DAY_START + timedelta(hours=1))
+        LessonFactory(
+            teacher=teacher,
+            starts_at=DAY_START + timedelta(hours=10),
+            ends_at=DAY_START + timedelta(hours=11),
+        )
+        LessonFactory(
+            teacher=teacher,
+            starts_at=DAY_START + timedelta(hours=12),
+            ends_at=DAY_START + timedelta(hours=13),
+            is_canceled=True,
+        )
+        LessonFactory(
+            teacher=teacher,
+            starts_at=DAY_END + timedelta(hours=1),
+            ends_at=DAY_END + timedelta(hours=2),
+        )
+        ActivityFactory(teacher=teacher, starts_at=DAY_START + timedelta(hours=9))
+        ActivityFactory(teacher=teacher, starts_at=DAY_START + timedelta(hours=9), is_done=True)
+        ActivityFactory(starts_at=DAY_START + timedelta(hours=9))
+
+        result = services.daily_summary(
+            teacher=teacher, starts_after=DAY_START, starts_before=DAY_END
+        )
+
+        assert result == {"lesson_plans": 2, "lessons": 1, "activities": 2}
+
+    def test_teacher_with_nothing_gets_zeros(self) -> None:
+        result = services.daily_summary(
+            teacher=UserFactory(), starts_after=DAY_START, starts_before=DAY_END
+        )
+
+        assert result == {"lesson_plans": 0, "lessons": 0, "activities": 0}

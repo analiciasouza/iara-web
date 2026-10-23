@@ -5,12 +5,15 @@ from django.utils import timezone
 from freezegun import freeze_time
 
 from accounts.tests.factories import UserFactory
+from lesson_plans.models import LessonPlan, PlanStatus
+from lesson_plans.signals import generation_finished
+from lesson_plans.tests.factories import LessonPlanFactory
 from notifications import services
-from notifications.models import Platform, PushDevice
+from notifications.models import Notification, NotificationKind, Platform, PushDevice
 from notifications.tasks import scan_upcoming_activities_task
 from schedule.tests.factories import ActivityFactory
 
-from .factories import PushDeviceFactory
+from .factories import NotificationFactory, PushDeviceFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -168,6 +171,23 @@ class TestScanUpcomingActivities:
         activity.refresh_from_db()
         assert sent == 1
         assert activity.notified_at is not None
+        notification = Notification.objects.get(user=activity.teacher)
+        assert notification.kind == NotificationKind.ACTIVITY_REMINDER
+        assert notification.title == "Lembrete de atividade"
+        assert notification.message == activity.title
+
+    def test_reminder_not_accepted_records_no_notification(self, monkeypatch) -> None:
+        now = timezone.now()
+        with freeze_time(now):
+            activity = ActivityFactory(starts_at=now + timedelta(minutes=27))
+            monkeypatch.setattr(services, "send_reminder", lambda activity: False)
+
+            sent = services.scan_upcoming_activities()
+
+        activity.refresh_from_db()
+        assert sent == 0
+        assert activity.notified_at is None
+        assert not Notification.objects.exists()
 
     def test_skips_activity_before_window(self, monkeypatch) -> None:
         now = timezone.now()
@@ -187,6 +207,21 @@ class TestScanUpcomingActivities:
         calls = _spy_on_send_reminder(monkeypatch)
         with freeze_time(now):
             activity = ActivityFactory(starts_at=now + timedelta(minutes=31))
+
+            sent = services.scan_upcoming_activities()
+
+        activity.refresh_from_db()
+        assert sent == 0
+        assert activity.notified_at is None
+        assert calls == []
+
+    def test_skips_activity_with_reminder_off(self, monkeypatch) -> None:
+        now = timezone.now()
+        calls = _spy_on_send_reminder(monkeypatch)
+        with freeze_time(now):
+            activity = ActivityFactory(
+                starts_at=now + timedelta(minutes=27), reminder_enabled=False
+            )
 
             sent = services.scan_upcoming_activities()
 
@@ -237,3 +272,51 @@ class TestScanUpcomingActivitiesTask:
         result = scan_upcoming_activities_task.run()
 
         assert result == 3
+
+
+class TestNotifyLessonPlanFinished:
+    def test_completed_plan_records_ready_notification(self) -> None:
+        lesson_plan = LessonPlanFactory(title="Frações", status=PlanStatus.COMPLETED)
+
+        notification = services.notify_lesson_plan_finished(lesson_plan)
+
+        assert notification.user == lesson_plan.teacher
+        assert notification.kind == NotificationKind.LESSON_PLAN_COMPLETED
+        assert notification.title == "Plano de aula pronto"
+        assert notification.message == "Frações foi gerado e já pode ser consultado."
+
+    def test_failed_plan_records_failure_notification(self) -> None:
+        lesson_plan = LessonPlanFactory(title="Frações", status=PlanStatus.FAILED)
+
+        notification = services.notify_lesson_plan_finished(lesson_plan)
+
+        assert notification.kind == NotificationKind.LESSON_PLAN_FAILED
+        assert notification.title == "Plano de aula não gerado"
+        assert notification.message == "Não foi possível gerar Frações. Tente de novo."
+
+    @pytest.mark.parametrize("status", [PlanStatus.PENDING, PlanStatus.PROCESSING])
+    def test_unfinished_plan_records_nothing(self, status) -> None:
+        lesson_plan = LessonPlanFactory(status=status)
+
+        assert services.notify_lesson_plan_finished(lesson_plan) is None
+        assert not Notification.objects.exists()
+
+    def test_generation_finished_signal_records_notification(self) -> None:
+        """O receiver está conectado: `lesson_plans` avisa, `notifications` grava."""
+        lesson_plan = LessonPlanFactory(status=PlanStatus.COMPLETED)
+
+        generation_finished.send(sender=LessonPlan, lesson_plan=lesson_plan)
+
+        assert Notification.objects.get().kind == NotificationKind.LESSON_PLAN_COMPLETED
+
+
+class TestListNotifications:
+    def test_lists_only_the_users_own_newest_first(self) -> None:
+        user = UserFactory()
+        with freeze_time("2026-10-20 10:00"):
+            older = NotificationFactory(user=user)
+        with freeze_time("2026-10-21 10:00"):
+            newer = NotificationFactory(user=user)
+        NotificationFactory()
+
+        assert list(services.list_notifications(user=user)) == [newer, older]

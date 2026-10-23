@@ -1,0 +1,8 @@
+---
+description: Verifica e aplica o limite de 300 linhas por arquivo .md, com exceção para documentos de tomada de decisão (ADR). Use sempre antes de terminar de escrever ou editar um arquivo .md neste repositório.
+globs: **/*.md
+alwaysApply: false
+---
+
+Guia completo: `.claude/skills/doc-length/SKILL.md` — mesmo procedimento vale para Cursor e
+Claude Code, não repita aqui. Fonte: `docs/documentation-guidelines.md`.

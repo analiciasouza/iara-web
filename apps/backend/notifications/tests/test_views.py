@@ -1,10 +1,11 @@
 import pytest
+from freezegun import freeze_time
 from rest_framework.test import APIClient
 
 from accounts.tests.factories import UserFactory
 from notifications.models import Platform, PushDevice
 
-from .factories import PushDeviceFactory
+from .factories import NotificationFactory, PushDeviceFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -71,3 +72,40 @@ class TestPushDeviceViewSetDestroy:
 
         assert response.status_code == 404
         assert response.data["error"]["code"] == "NOT_FOUND"
+
+
+class TestNotificationList:
+    def test_anonymous_gets_401(self) -> None:
+        response = APIClient().get("/api/v1/notifications/")
+
+        assert response.status_code == 401
+        assert response.data["error"]["code"] == "UNAUTHENTICATED"
+
+    def test_lists_only_own_notifications_newest_first(self) -> None:
+        teacher = UserFactory()
+        with freeze_time("2026-10-20 10:00"):
+            older = NotificationFactory(user=teacher)
+        with freeze_time("2026-10-21 10:00"):
+            newer = NotificationFactory(user=teacher)
+        NotificationFactory()
+
+        response = authenticated_client(teacher).get("/api/v1/notifications/")
+
+        assert response.status_code == 200
+        assert response.data["count"] == 2
+        assert [item["id"] for item in response.data["results"]] == [
+            str(newer.id),
+            str(older.id),
+        ]
+        assert set(response.data["results"][0]) == {
+            "id",
+            "kind",
+            "title",
+            "message",
+            "created_at",
+        }
+
+    def test_only_get_is_allowed(self) -> None:
+        response = authenticated_client(UserFactory()).post("/api/v1/notifications/", {})
+
+        assert response.status_code == 405

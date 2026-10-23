@@ -7,6 +7,7 @@ from django.utils import timezone
 from accounts.tests.factories import UserFactory
 from lesson_plans.tests.factories import LessonPlanFactory
 from schedule import services
+from schedule.models import Lesson
 
 from .factories import ActivityFactory, LessonFactory
 
@@ -30,6 +31,44 @@ class TestCreateLesson:
 
         assert lesson.teacher == teacher
         assert lesson.lesson_plan is None
+
+    def test_without_title_uses_the_subject(self) -> None:
+        starts_at = timezone.now() + timedelta(days=1)
+
+        lesson = services.create_lesson(
+            teacher=UserFactory(),
+            title="  ",
+            subject=" Matemática ",
+            starts_at=starts_at,
+            ends_at=starts_at + timedelta(hours=1),
+        )
+
+        assert lesson.title == "Matemática"
+        assert lesson.subject == " Matemática "
+
+    def test_without_title_and_subject_raises(self) -> None:
+        starts_at = timezone.now() + timedelta(days=1)
+
+        with pytest.raises(services.MissingLessonTitleError):
+            services.create_lesson(
+                teacher=UserFactory(), starts_at=starts_at, ends_at=starts_at + timedelta(hours=1)
+            )
+
+        assert not Lesson.objects.exists()
+
+    def test_keeps_class_group_apart_from_location(self) -> None:
+        starts_at = timezone.now() + timedelta(days=1)
+
+        lesson = services.create_lesson(
+            teacher=UserFactory(),
+            subject="Matemática",
+            starts_at=starts_at,
+            ends_at=starts_at + timedelta(hours=1),
+            location="Sala 14",
+            class_group="3º Médio B",
+        )
+
+        assert (lesson.location, lesson.class_group) == ("Sala 14", "3º Médio B")
 
     def test_links_own_lesson_plan(self) -> None:
         teacher = UserFactory()

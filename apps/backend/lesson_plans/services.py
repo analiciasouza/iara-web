@@ -3,6 +3,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import LessonPlan, PlanStatus
+from .signals import generation_finished
 
 
 class InvalidRetryError(Exception):
@@ -33,6 +34,16 @@ def request_generation(
     return lesson_plan
 
 
+def list_lesson_plans(*, teacher, search: str = "", subject: str = ""):
+    """Planos do professor, do mais recente ao mais antigo. Filtro vazio não filtra."""
+    lesson_plans = LessonPlan.objects.filter(teacher=teacher)
+    if search:
+        lesson_plans = lesson_plans.filter(title__icontains=search)
+    if subject:
+        lesson_plans = lesson_plans.filter(subject__iexact=subject)
+    return lesson_plans
+
+
 def run_generation(lesson_plan_id: str) -> None:
     """Entrypoint chamado pela task Celery — busca pelo ID, nunca recebe o objeto ORM."""
     lesson_plan = LessonPlan.objects.get(id=lesson_plan_id)
@@ -55,6 +66,7 @@ def run_generation(lesson_plan_id: str) -> None:
         lesson_plan.status = PlanStatus.FAILED
         lesson_plan.error_message = str(exc)
         lesson_plan.save()
+        generation_finished.send(sender=LessonPlan, lesson_plan=lesson_plan)
         return
 
     lesson_plan.status = PlanStatus.COMPLETED
@@ -67,6 +79,7 @@ def run_generation(lesson_plan_id: str) -> None:
     lesson_plan.estimated_cost = result.cost
     lesson_plan.generated_at = timezone.now()
     lesson_plan.save()
+    generation_finished.send(sender=LessonPlan, lesson_plan=lesson_plan)
 
 
 def retry_generation(*, lesson_plan: LessonPlan) -> LessonPlan:

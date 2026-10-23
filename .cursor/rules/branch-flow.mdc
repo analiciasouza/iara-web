@@ -1,0 +1,7 @@
+---
+description: Cria branch nova seguindo o fluxo do projeto — sempre a partir de uma develop atualizada, nunca de main, com nome no padrão <tipo>/<descricao-em-kebab-case>. Use sempre que for criar uma branch de feature, fix, chore etc. neste repositório.
+alwaysApply: false
+---
+
+Guia completo: `.claude/skills/branch-flow/SKILL.md` — mesmo procedimento vale para Cursor e
+Claude Code, não repita aqui. Fonte: `docs/git-workflow.md`.

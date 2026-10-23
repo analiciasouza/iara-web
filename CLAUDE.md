@@ -12,6 +12,9 @@ Guia operacional para trabalhar neste repositório. Para profundidade, ver:
 - [`docs/frontend-engineering-guidelines.md`](docs/frontend-engineering-guidelines.md) — boas práticas de engenharia React/TanStack do painel; regras do subagente `frontend`
 - [`docs/frontend-design-guidelines.md`](docs/frontend-design-guidelines.md) — design de UI do painel: Figma como fonte da verdade, tokens, estados de tela e acessibilidade; regras do subagente `frontend`
 - [`docs/claude-code-agents-guide.md`](docs/claude-code-agents-guide.md) — como criar subagente e skill novos no Claude Code para este projeto
+- [`docs/cursor-agents-guide.md`](docs/cursor-agents-guide.md) — como criar rule, command e subagente novos no Cursor para este projeto
+
+O time usa Claude Code e Cursor neste repositório. `AGENTS.md` (raiz) é o espelho deste arquivo no formato que o Cursor carrega nativamente — mesmas regras não negociáveis; mantenha os dois em sincronia quando uma mudar.
 
 Este arquivo não repete o conteúdo dos documentos acima — ele resume o que muda o dia a dia de quem edita código aqui. Em caso de dúvida ou divergência, os documentos acima são a fonte da verdade; atualize-os junto com o código quando uma decisão mudar.
 
@@ -114,10 +117,10 @@ Quatro telas, nenhuma nova sem tirar outra: **Login**, **Dashboard** (3 números
 
 ## Pendências abertas (não bloqueiam código, mas afetam decisões)
 
-Provedor de LLM (Qwen vs. OpenAI — resolvido via variáveis de ambiente, sem impacto de código), infraestrutura de produção, publicação em loja de app, quais três números exatos do relatório. Lista completa com prazos em `docs/prd.md` §9 e `architecture-core.md` §11.
+Provedor de LLM (Qwen vs. OpenAI — resolvido via variáveis de ambiente, sem impacto de código), infraestrutura de produção, provedor de e-mail do convite e da recuperação de senha (SMTP via variáveis de ambiente, sem impacto de código), publicação em loja de app, quais três números exatos do relatório. Lista completa com prazos em `docs/prd.md` §9 e `architecture-core.md` §11.
 
 ## Ao adicionar funcionalidade nova
 
 1. Confira se já está descrita em `docs/prd.md` (o quê) e nos dois `architecture-*.md` (como). Se a peça não existe em nenhum dos três, é escopo novo — sinalize antes de implementar, não decida sozinho.
 2. Endpoint novo nasce com `IsAuthenticated` por padrão — abrir acesso é explícito.
-3. Toda integração externa (LLM, push, storage) fica atrás de uma fronteira de código dedicada (`apps/ia`, `integrations/push/`, storage backend do Django) — nenhum domínio importa SDK de fornecedor diretamente.
+3. Toda integração externa (LLM, push, storage, e-mail) fica atrás de uma fronteira de código dedicada (`apps/ia`, `integrations/push/`, storage e e-mail backend do Django) — nenhum domínio importa SDK de fornecedor diretamente.

@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -6,6 +7,7 @@ from . import services
 from .models import Activity, Lesson
 from .serializers import (
     ActivityCreateSerializer,
+    ActivityListQuerySerializer,
     ActivitySerializer,
     ActivityUpdateSerializer,
     LessonCreateSerializer,
@@ -13,7 +15,11 @@ from .serializers import (
     LessonSerializer,
     LessonUpdateSerializer,
 )
-from .services import InvalidLessonPlanReferenceError, InvalidLessonReferenceError
+from .services import (
+    InvalidLessonPlanReferenceError,
+    InvalidLessonReferenceError,
+    MissingLessonTitleError,
+)
 
 
 class LessonViewSet(
@@ -40,6 +46,7 @@ class LessonViewSet(
             return LessonUpdateSerializer
         return LessonSerializer
 
+    @extend_schema(parameters=[LessonListQuerySerializer])
     def list(self, request, *args, **kwargs):
         # `starts_after`/`starts_before` obrigatórios — sem isso o app baixa o
         # histórico inteiro na primeira abertura (§6.2).
@@ -50,6 +57,8 @@ class LessonViewSet(
         serializer = self.get_serializer(page, many=True)
         return self.get_paginated_response(serializer.data)
 
+    # Sem `@extend_schema` o schema devolve o serializer de entrada, sem `id`.
+    @extend_schema(request=LessonCreateSerializer, responses={201: LessonSerializer})
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -57,8 +66,11 @@ class LessonViewSet(
             lesson = services.create_lesson(teacher=request.user, **serializer.validated_data)
         except InvalidLessonPlanReferenceError as exc:
             raise ValidationError({"lesson_plan_id": [str(exc)]}) from exc
+        except MissingLessonTitleError as exc:
+            raise ValidationError({"title": [str(exc)]}) from exc
         return Response(LessonSerializer(lesson).data, status=status.HTTP_201_CREATED)
 
+    @extend_schema(request=LessonUpdateSerializer, responses=LessonSerializer)
     def partial_update(self, request, *args, **kwargs):
         instance = self.get_object()
         serializer = self.get_serializer(instance, data=request.data, partial=True)
@@ -94,6 +106,16 @@ class ActivityViewSet(
             return ActivityUpdateSerializer
         return ActivitySerializer
 
+    @extend_schema(parameters=[ActivityListQuerySerializer])
+    def list(self, request, *args, **kwargs):
+        query = ActivityListQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        activities = services.list_activities(teacher=request.user, **query.validated_data)
+        page = self.paginate_queryset(activities)
+        serializer = self.get_serializer(page, many=True)
+        return self.get_paginated_response(serializer.data)
+
+    @extend_schema(request=ActivityCreateSerializer, responses={201: ActivitySerializer})
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -103,6 +125,7 @@ class ActivityViewSet(
             raise ValidationError({"lesson_id": [str(exc)]}) from exc
         return Response(ActivitySerializer(activity).data, status=status.HTTP_201_CREATED)
 
+    @extend_schema(request=ActivityUpdateSerializer, responses=ActivitySerializer)
     def partial_update(self, request, *args, **kwargs):
         instance = self.get_object()
         serializer = self.get_serializer(instance, data=request.data, partial=True)

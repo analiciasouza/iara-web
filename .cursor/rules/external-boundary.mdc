@@ -1,0 +1,9 @@
+---
+description: Isola chamada a serviço externo (LLM, push, storage) atrás da fronteira de código já definida — apps/ia, integrations/push/, storage backend do Django. Use sempre que a tarefa envolver chamar um provedor externo ou adicionar uma nova integração no backend.
+globs: apps/backend/**,apps/ia/**
+alwaysApply: false
+---
+
+Guia completo: `.claude/skills/external-boundary/SKILL.md` — mesmo procedimento vale para
+Cursor e Claude Code, não repita aqui. Fonte: `docs/architecture/architecture-web.md` §8 e
+regra 2 do `CLAUDE.md`/`AGENTS.md`.

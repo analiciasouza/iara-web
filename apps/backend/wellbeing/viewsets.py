@@ -15,6 +15,7 @@ from .serializers import (
     WellbeingMediaCreateSerializer,
     WellbeingMediaSerializer,
     WellbeingModuleCreateSerializer,
+    WellbeingModuleListQuerySerializer,
     WellbeingModuleSerializer,
     WellbeingModuleUpdateSerializer,
 )
@@ -30,7 +31,7 @@ class WellbeingCategoryViewSet(
     http_method_names = ["get", "head", "options"]
 
     def get_queryset(self):
-        return services.list_categories()
+        return services.list_categories(is_admin=self.request.user.role == Role.ADMIN)
 
 
 class WellbeingModuleViewSet(
@@ -61,6 +62,18 @@ class WellbeingModuleViewSet(
     def get_queryset(self):
         is_admin = self.request.user.role == Role.ADMIN
         return services.list_modules(is_admin=is_admin)
+
+    @extend_schema(parameters=[WellbeingModuleListQuerySerializer])
+    def list(self, request, *args, **kwargs):
+        query = WellbeingModuleListQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        modules = services.list_modules(
+            is_admin=request.user.role == Role.ADMIN,
+            category_id=query.validated_data.get("category"),
+        )
+        page = self.paginate_queryset(modules)
+        serializer = self.get_serializer(page, many=True)
+        return self.get_paginated_response(serializer.data)
 
     def get_serializer_class(self):
         if self.action == "create":
