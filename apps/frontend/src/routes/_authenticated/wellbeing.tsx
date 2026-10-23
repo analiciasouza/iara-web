@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Pencil, Trash2, UserPlus } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { getErrorMessage } from "#/api/errors";
@@ -95,7 +95,7 @@ function buildColumns(
 					<Button
 						variant="ghost-destructive"
 						size="icon"
-						aria-label={`Deletar ${module.title}`}
+						aria-label={`Excluir ${module.title}`}
 						onClick={() => onAction("delete", module)}
 					>
 						<Trash2 aria-hidden="true" />
@@ -188,7 +188,7 @@ function WellbeingPage() {
 								title="Lista de conteúdo"
 								action={
 									<Button variant="outline" onClick={() => showForm({})}>
-										<UserPlus aria-hidden="true" className="text-foreground" />
+										<Plus aria-hidden="true" className="text-foreground" />
 										Cadastrar conteúdo
 									</Button>
 								}

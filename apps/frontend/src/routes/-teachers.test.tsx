@@ -231,9 +231,7 @@ async function fillCreateForm(
 ) {
 	await user.type(within(dialog).getByLabelText("Nome completo"), "Dani Dias");
 	await user.type(within(dialog).getByLabelText("E-mail"), "dani@escola.com");
-	await user.click(
-		within(dialog).getByRole("button", { name: "Salvar alterações" }),
-	);
+	await user.click(within(dialog).getByRole("button", { name: "Cadastrar" }));
 }
 
 describe("rota /teachers — cadastrar", () => {
@@ -241,9 +239,7 @@ describe("rota /teachers — cadastrar", () => {
 		const { fetchMock } = openTeachersPage(listOf());
 		const { user, dialog } = await openCreateDialog();
 
-		await user.click(
-			within(dialog).getByRole("button", { name: "Salvar alterações" }),
-		);
+		await user.click(within(dialog).getByRole("button", { name: "Cadastrar" }));
 
 		expect(await within(dialog).findByText("Informe o nome.")).toBeVisible();
 		expect(within(dialog).getByText("Informe um e-mail válido.")).toBeVisible();
@@ -275,7 +271,7 @@ describe("rota /teachers — cadastrar", () => {
 		await fillCreateForm(user, dialog);
 
 		expect(
-			await within(dialog).findByRole("button", { name: "Salvando…" }),
+			await within(dialog).findByRole("button", { name: "Cadastrando…" }),
 		).toBeDisabled();
 		expect(
 			within(dialog).getByRole("button", { name: "Cancelar" }),
@@ -319,7 +315,7 @@ describe("rota /teachers — cadastrar", () => {
 		expect(emailInput).toHaveAttribute("aria-describedby", message.id);
 		expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
 		expect(
-			within(dialog).getByRole("button", { name: "Salvar alterações" }),
+			within(dialog).getByRole("button", { name: "Cadastrar" }),
 		).toBeEnabled();
 	});
 
