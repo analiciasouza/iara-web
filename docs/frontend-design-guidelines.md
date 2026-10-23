@@ -82,8 +82,8 @@ Piso: **WCAG 2.1 nível AA**. Não é opcional nem "depois" — o painel é aval
 | O design chegou como PDF (`docs/design/iara-design.pdf`, cópia local fora do versionamento, frames de 1440 × 1024), lido na skill `iara-ui`; o arquivo do Figma só foi consultado na Fase 4, para a tela de Bem-estar | Cor e medida lidas de imagem nas demais telas ficam "a confirmar no Figma" — a lista está em `.claude/skills/iara-ui/references/tokens.md` |
 | `muted` não tem valor exato no design; `src/styles.css` usa valor provisório (`foreground` e `input` foram confirmados no Figma na Fase 4) | Confirmar no Figma e corrigir o token |
 | O Figma não desenhou tema escuro | O painel só tem tema claro; o `ThemeToggle` e o bloco `data-theme="dark"` foram removidos na Fase 2 |
-| SVG do logotipo IARA e do logo CESMAC/CITEC não estão no repositório | `Sidebar`, `Topbar` e `AppFooter` usam o nome em texto até o asset chegar |
+| SVG do logo CESMAC/CITEC não está no repositório; o logotipo IARA chegou na Fase 5 e só o Login o usa | `AppFooter` usa o nome em texto até o asset chegar; `Sidebar` e `Topbar` seguem com "IARA" em texto |
 | O Figma só desenhou a largura de 1440 px | Vale o piso da §6 para as demais larguras |
-| Contraste de `#0D9488` com branco fica abaixo de 4,5:1 (§5) | Decisão com o design: escurecer a cor ou aceitar a exceção |
+| Contraste de `#0D9488`, `#8B8B8B` e da borda `#D3D3D3` abaixo do WCAG AA (§5) | Decidido na Fase 5: `primary`, `muted-foreground` e `input` escurecidos (tabela em `.claude/skills/iara-ui/references/tokens.md`) |
 | Campos do Login e do formulário de conteúdo foram desenhados sem rótulo visível (§5) | Decidido na Fase 4: campo lavanda com rótulo visível acima, em todas as telas |
 | shadcn sem `components.json`: os primitivos são copiados à mão e a biblioteca de ícones é `lucide-react` | Criar o `components.json` na primeira fase que usar o CLI do shadcn |

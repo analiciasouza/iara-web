@@ -33,7 +33,7 @@ docs/
 └── prd.md
 ```
 
-**Estado atual:** o backend (`accounts`, `lesson_plans`, `schedule`, `wellbeing`, `notifications`, `reports`) e o pacote `apps/ia` estão implementados. `apps/frontend` tem o setup da Fase 0 (SPA sem Nitro, TanStack Query/Table, react-hook-form + zod, vitest com gate de cobertura, `types.gen.ts` gerado) a Fase 1 (camada de API, autenticação, Login e layout autenticado), a Fase 2 (tokens do design, `AdminLayout` e Dashboard), a Fase 3 (tela de Professores, com primitivos de dialog, select e tabela) e a Fase 4 (tela de Bem-estar, com upload de mídia) — as quatro telas do painel estão implementadas; falta a Fase 5, de fechamento. Progresso detalhado em [`TODO.md`](TODO.md).
+**Estado atual:** o backend (`accounts`, `lesson_plans`, `schedule`, `wellbeing`, `notifications`, `reports`) e o pacote `apps/ia` estão implementados. `apps/frontend` tem o setup da Fase 0 (SPA sem Nitro, TanStack Query/Table, react-hook-form + zod, vitest com gate de cobertura, `types.gen.ts` gerado) a Fase 1 (camada de API, autenticação, Login e layout autenticado), a Fase 2 (tokens do design, `AdminLayout` e Dashboard), a Fase 3 (tela de Professores, com primitivos de dialog, select e tabela) e a Fase 4 (tela de Bem-estar, com upload de mídia), todas mescladas em `develop`. As quatro telas do painel estão implementadas, e a Fase 5, de fechamento, está em andamento. Progresso detalhado em [`TODO.md`](TODO.md).
 
 ## Regras não negociáveis
 

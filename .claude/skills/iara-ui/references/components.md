@@ -12,7 +12,7 @@ Todos em pílula, altura ⚠️ ~44px.
 
 | `variant` | Visual | Uso no painel |
 |---|---|---|
-| `default` | `bg-primary text-primary-foreground` | Entrar, Salvar, Salvar alterações |
+| `default` | `bg-primary text-primary-foreground` | Entrar, Cadastrar, Salvar, Salvar alterações |
 | `outline` | borda e texto `primary`, fundo branco, ícone à esquerda | Cadastrar professor, Cadastrar conteúdo, Voltar para a lista |
 | `outline-destructive` | borda e texto `destructive`, fundo branco | Cancelar em formulário |
 | `destructive` | `bg-destructive text-destructive-foreground` | ação do modal de confirmação (Desativar, Excluir) |
@@ -30,6 +30,7 @@ Tamanhos além de `default` e `icon`: `wide` (largura fixa, par de ações do fo
 
 - Caixa: fundo `background`, borda `input`, sombra `shadow-field`, texto `text-field`, altura 48px; textarea com altura mínima ⚠️ ~154px.
 - Rótulo: `Label` acima do campo. Variantes: `default` (16px), `field` (18px medium em `label`, formulário de conteúdo) e `option` (texto ao lado de um botão de opção).
+- Campo com ícone (Login, como no Figma): o ícone decorativo fica sobre o campo, à esquerda, e o `Input` ganha `pl-11` (`px-11` quando há botão à direita, como "Mostrar senha"). É composição na tela, não variante do primitivo.
 - **Decisão da usuária:** o Figma põe o nome dentro do campo, sem rótulo; o rótulo visível acima foi escolhido por acessibilidade (`ui-accessibility` passo 3). Não voltar ao texto de dica como único nome do campo.
 - Select — variantes do gatilho:
 
@@ -75,7 +76,7 @@ Texto simples na célula ("Ativo", "Inativo"), sem chip nem cor — é assim no 
 
 ## ConfirmDestructiveDialog
 
-Um componente só para desativar professor, deletar conteúdo e remover anexo. Não tem o botão "×" do frame "Excluir conteúdo" — fecha por "Cancelar" (pendência).
+Um componente só para desativar professor, excluir conteúdo e remover anexo. Não tem o botão "×" do frame "Excluir conteúdo" — fecha por "Cancelar" (pendência).
 
 - Título com a ação ("Desativar professor").
 - Ícone de escudo com "!" em `destructive`, centralizado.

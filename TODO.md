@@ -146,7 +146,7 @@ Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia
 - [x] `ruff check` limpo; `pytest --cov` — **8 testes** novos, **100% de cobertura** em todos os módulos de `reports`; suíte inteira do repo em **213 testes passando**, sem regressão nas fases anteriores
 - [x] Commit `caf83b4`, push e [PR #9](https://github.com/analiciasouza/professores-ia-web/pull/9) (base `develop`) — mesclada
 
-## Frontend — painel administrativo (Fases 0–3 e o design do painel mesclados em `develop`; Fase 4 no PR #17; Fase 5 planejada)
+## Frontend — painel administrativo (Fases 0–4 e o design do painel mesclados em `develop`; Fase 5 em andamento)
 
 Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do backend acima. Uma fase = uma branch `feature/*` a partir de `develop` = um PR. Cada fase só começa com a anterior mesclada. Toda fase termina com `biome ci`, `tsc --noEmit`, `bun run build` e `vitest run --coverage` (≥ 90% no código novo) verdes. Referência: `architecture-web-frontend.md` (§9–§12) e `architecture-web-backend-api.md` §6.1, `docs/frontend-engineering-guidelines.md`.
 
@@ -212,11 +212,11 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 
 **Pendências de design sinalizadas na Fase 2 (não decididas sozinho):**
 - [ ] Valor provisório de `muted` em `styles.css` — o design não traz o valor exato; `foreground` e `input` foram confirmados no Figma na Fase 4
-- [ ] Contraste de `#0D9488` com branco (~3,7:1, abaixo de 4,5:1) — implementado como no design
-- [ ] SVG do logotipo IARA e do logo CESMAC/CITEC — o layout usa o nome em texto
+- [x] Contraste de `#0D9488` com branco (~3,7:1) — resolvido na Fase 5: `primary` escurecido para `#0f766e` (~5,5:1)
+- [ ] SVG do logo CESMAC/CITEC — o rodapé usa o nome em texto; o logotipo IARA chegou na Fase 5 e só o Login o usa
 - [ ] Nome do admin na `Topbar` — mantido da Fase 1, não está no design
 - [ ] Rótulos, descrições e ícones dos três números — não desenhados; "Planos de aula gerados" conta todos os planos solicitados, inclusive pendentes e com falha
-- [ ] Login ainda sem o `AuthLayout` do design (ilustração e ícones nos campos); os campos já são lavanda, pelos primitivos da Fase 4
+- [x] Login no `AuthLayout` do design (ilustração, logotipo e ícones nos campos) — feito na Fase 5
 
 ### Frontend Fase 3 — Professores (concluída, branch `feature/frontend-teachers`, [PR #16](https://github.com/analiciasouza/iara-web/pull/16) — mesclada em `develop`)
 - [x] `src/api/teachers.ts` e `src/api/institutions.ts` — listar, criar, editar/desativar, vincular por e-mail; chaves `teacherList(params)` e `institutions` em `queryKeys`
@@ -239,7 +239,7 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 - [ ] `?page=` além do total cai no estado de erro (404 do backend), não volta sozinha à página 1
 - [ ] `testTimeout` de 20 s e `asyncUtilTimeout` de 10 s: a bateria passou a estourar o limite padrão de forma intermitente nesta máquina; alternativa é limitar workers
 
-### Frontend Fase 4 — Bem-estar (implementada e ajustada ao Figma, branch `feature/frontend-wellbeing`, [PR #17](https://github.com/analiciasouza/iara-web/pull/17) em revisão)
+### Frontend Fase 4 — Bem-estar (implementada e ajustada ao Figma, branch `feature/frontend-wellbeing`, [PR #17](https://github.com/analiciasouza/iara-web/pull/17) — mesclada em `develop` em 13/10/2026)
 A primeira versão saiu da transcrição da skill `iara-ui`; depois a usuária forneceu o Figma ("Modelo base p/ gerenciador web", frames "Contúdo", "adc conteudo", "editar", "Excluir conteúdo") e decidiu os ajustes abaixo. Detalhe visual em `.claude/skills/iara-ui/references/`.
 
 - [x] `src/api/wellbeing.ts` — categorias, lista paginada e detalhe de módulo, criar, editar, excluir, enviar mídia (`multipart` só com `kind` e `file`) e remover mídia; chaves `wellbeingCategories`, `wellbeingModuleList(params)` e `wellbeingModuleDetail(id)` em `queryKeys`
@@ -254,21 +254,23 @@ A primeira versão saiu da transcrição da skill `iara-ui`; depois a usuária f
 - [x] `biome ci` e `bun run build` da primeira versão verdes no CI do PR #17
 - [x] `biome ci` e `bun run build` do ajuste ao Figma verdes no CI do PR #17 (não rodam localmente, Device Guard); o primeiro CI falhou em três apontamentos de formatação do Biome, corrigidos no commit `style(frontend)` seguinte
 - [ ] Conferência da tela rodando no navegador contra os frames — a comparação foi feita pelo código e pelas imagens exportadas do Figma
-- [x] `architecture-web-frontend.md` §9–§11 e a skill `iara-ui` (`tokens.md`, `components.md`, `screens.md`) atualizados; PR `feature/frontend-wellbeing` → `develop` aberto, aguardando revisão e merge
+- [x] `architecture-web-frontend.md` §9–§11 e a skill `iara-ui` (`tokens.md`, `components.md`, `screens.md`) atualizados; PR #17 mesclado em `develop`
 
 **Pendências abertas na Fase 4 (não decididas sozinho):**
 - [ ] Ícone de vídeo na lista de anexos: o Figma não tem; usa `Video` do lucide
 - [ ] "Texto claro" `#fbfbfb` do Figma não aplicado; `--primary-foreground` segue `#ffffff`, a confirmar
-- [ ] Contraste abaixo do WCAG AA seguindo o Figma: borda do campo `#d3d3d3` (~1,5:1), `#8b8b8b` sobre branco (~3,4:1), `surface` sobre `primaria` na pílula verde (~3,4:1)
+- [x] Contraste abaixo do WCAG AA — resolvido na Fase 5: `input` `#858585` (3,4:1), `muted-foreground` `#6b6b6b` (5,3:1) e `primary` `#0f766e` (pílula verde a 5,0:1)
 - [ ] Diferenças que restaram do frame: diálogo de exclusão sem o "×" e sem senha; linhas da tabela em 16px (frame ~14px; tabela compartilhada com Professores); "Cancelar" do rodapé em semibold
 - [ ] Não desenhados, feitos no padrão do projeto: "Voltar para a lista" nos estados sem categoria/carregando/erro do formulário, confirmação "Remover anexo", estados vazio/carregando/erro, paginação e progresso do upload
-- [ ] Ícone `UserPlus` de "Cadastrar conteúdo" parece sobra da tela de usuários no protótipo — confirmar com o design
+- [x] Ícone `UserPlus` de "Cadastrar conteúdo" trocado por `Plus` na Fase 5
 - [ ] Continuam da primeira versão: categorias limitadas às 100 primeiras (teto de `page_size`) e sem endpoint para criá-las pelo painel; excluir a única linha de uma página > 1 volta para a página anterior (o backend devolve 404 para página que deixou de existir)
 
-### Frontend Fase 5 — Fechamento (branch `chore/frontend-wrap-up`)
-- [ ] Teste manual ponta a ponta contra o backend local (login, refresh expirado, as 4 telas)
-- [ ] Revisão de acessibilidade (foco, teclado, rótulos) e de textos em pt-BR
-- [ ] `apps/frontend/README.md` em pt-BR com o fluxo de dev (hoje ainda é o README em inglês do *template* TanStack Start); atualizar este TODO
+### Frontend Fase 5 — Fechamento (em andamento, branch `chore/frontend-wrap-up`)
+- [x] Teste manual ponta a ponta contra o backend local — Login, refresh expirado, Dashboard, Professores, Bem-estar (cadastro, anexos, edição, exclusão) e sair aprovados pela usuária em 23/10/2026. Ambiente: banco `iara` criado no Postgres 18 da porta 5432 (`.env` local ajustado), sem Redis (só o Celery usa); categorias de bem-estar criadas pelo Django admin, porque não há seed nem tela para isso
+- [x] Aviso "Salve o conteúdo para adicionar anexos." no cadastro de conteúdo, no lugar da área de anexos (não desenhado; achado do teste manual: a área só aparece depois do primeiro salvamento)
+- [x] Revisão de acessibilidade (foco, teclado, rótulos) e de textos em pt-BR, pelo código das 4 telas. Decidido pela usuária: título da aba "IARA — Painel administrativo"; "Cadastrar" no diálogo de cadastro de professor; "Excluir" no lugar de "Deletar"; `Plus` em "Cadastrar conteúdo"; tokens escurecidos para o WCAG AA (`tokens.md`)
+- [x] Login no `AuthLayout` do Figma (frame "Login", node `1:2`): ilustração e logotipo em `src/assets/`, ícones nos campos, botão "Mostrar senha", token `text-auth-title`; `src/assets` fora do Biome (SVG exportado não é código). Conferido no navegador pela usuária: igual ao Figma
+- [x] `apps/frontend/README.md` reescrito em pt-BR com o fluxo de dev; este TODO e o `CLAUDE.md` atualizados. `biome ci`, `tsc`, `vitest` (278 testes, 99,86% das linhas) e `bun run build` verdes localmente
 
 ## Pendências de documentação
 
