@@ -625,7 +625,7 @@ sequenceDiagram
 
 **Fila de refresh é obrigatória nos dois clientes.** Com `ROTATE_REFRESH_TOKENS` ativo, 401 concorrentes disparam refreshes concorrentes, o primeiro invalida os outros e o usuário é deslogado sem motivo aparente.
 
-**Registro de dispositivo para push** acontece após o primeiro login: `POST /api/v1/notifications/devices/` com o Expo push token.
+**Registro de dispositivo para push** acontece após o primeiro login: `POST /api/v1/notifications/devices/` com o Expo push token. A resposta traz o `id` do dispositivo, que o app guarda para chamar `DELETE /api/v1/notifications/devices/{id}/` no logout. O push do lembrete de atividade leva `data: {"activity_id": "<uuid>"}`, que o app usa para abrir a atividade ao tocar na notificação.
 
 #### Definição e recuperação de senha
 

@@ -39,6 +39,8 @@ class TestPushDeviceViewSetCreate:
         assert response.status_code == 201
         device = PushDevice.objects.get(expo_token="tok-1")
         assert device.user == teacher
+        # O app guarda o id para desregistrar o aparelho no logout.
+        assert response.data["id"] == str(device.id)
 
     def test_invalid_platform_returns_validation_error(self) -> None:
         client = authenticated_client(UserFactory())
