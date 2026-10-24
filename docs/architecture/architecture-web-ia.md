@@ -11,7 +11,9 @@ apps/ia/
 ├── pyproject.toml
 ├── src/ia/
 │   ├── __init__.py        # superfície pública
-│   ├── client.py          # cliente OpenAI-compatível
+│   ├── config.py          # LLMSettings + fallback para as variáveis LLM_*
+│   ├── client.py          # cliente OpenAI-compatível — única fronteira de rede
+│   ├── check.py           # python -m ia.check
 │   ├── prompts.py         # templates versionados
 │   ├── schemas.py         # modelos Pydantic
 │   ├── service.py         # orquestra prompt → client → validação → reparo
@@ -30,15 +32,18 @@ pip install -e apps/ia
 # uso no backend
 import ia
 
-result = ia.generate_lesson_plan(context)
+result = ia.generate_lesson_plan(context)                     # configuração do ambiente
+result = ia.generate_lesson_plan(context, settings=settings)  # configuração explícita
 ```
 
 ### 8.1 Fluxo interno
 
 ```mermaid
 flowchart TB
-    svc["backend: lesson_plans/services.py"] --> pub["ia.generate_lesson_plan(context)"]
-    pub --> pr["prompts.py<br/><i>build messages + prompt_version</i>"]
+    svc["backend: lesson_plans/services.py"] --> pub["ia.generate_lesson_plan(context, settings)"]
+    pub --> cfg["config.py<br/><i>LLMSettings or LLM_* env fallback</i>"]
+    cfg -->|"missing · invalid"| err
+    cfg --> pr["prompts.py<br/><i>build messages + prompt_version</i>"]
     pr --> cl["client.py<br/><i>POST /v1/chat/completions</i>"]
     cl --> api["provider<br/><i>Qwen or OpenAI</i>"]
     api --> val["schemas.py<br/><i>Pydantic validation</i>"]
@@ -55,12 +60,17 @@ flowchart TB
 
 ```python
 # src/ia/__init__.py
+from .client import check_connection, list_models
+from .config import LLMSettings
 from .exceptions import LLMPermanentError, LLMTemporaryError
 from .schemas import GeneratedPlan, PlanContent
 from .service import generate_lesson_plan
 
 __all__ = [
     "generate_lesson_plan",
+    "list_models",
+    "check_connection",
+    "LLMSettings",
     "GeneratedPlan",
     "PlanContent",
     "LLMTemporaryError",
@@ -68,18 +78,37 @@ __all__ = [
 ]
 ```
 
+| Função | O que faz |
+|---|---|
+| `generate_lesson_plan(context, settings=None)` | Contexto do professor → `GeneratedPlan` validado. Sem `settings`, usa o ambiente |
+| `list_models(settings)` | IDs de `GET /v1/models` do provedor, em ordem alfabética |
+| `check_connection(settings)` | Pedido mínimo ao provedor. Devolve modelo, latência (ms) e tokens |
+
+As três traduzem o erro do SDK para `LLMTemporaryError` (429, 5xx, timeout, falha de conexão) ou `LLMPermanentError` (chave recusada, outro erro de status, configuração ausente ou inválida).
+
 O backend importa **apenas** isso. Nada de `from openai import OpenAI` fora deste pacote.
 
-### 8.3 Agnóstico de provedor
+### 8.3 Configuração vinda de quem chama
+
+O pacote não sabe de onde a configuração vem. Quem chama passa um `LLMSettings` pronto (Pydantic, imutável):
+
+| Campo | Padrão | Observação |
+|---|---|---|
+| `base_url`, `api_key`, `model` | — | Obrigatórios. `api_key` é `SecretStr` e não aparece em `repr` |
+| `json_mode` | `True` | Desligado, o `response_format` não é enviado. Nem todo provedor compatível o aceita |
+| `timeout_seconds` | `60` | Repassado ao cliente OpenAI |
+| `price_input_per_million`, `price_output_per_million` | `None` | USD por milhão de tokens. Cada um vence a tabela de `pricing.py`. O que faltar vem da tabela |
 
 ```python
 # src/ia/client.py
-from openai import OpenAI
-
-client = OpenAI(base_url=settings.base_url, api_key=settings.api_key)
+client = OpenAI(
+    base_url=settings.base_url,
+    api_key=settings.api_key.get_secret_value(),
+    timeout=settings.timeout_seconds,
+)
 ```
 
-Qwen e OpenAI expõem o mesmo protocolo (`/v1/chat/completions`). Trocar de provedor é trocar variáveis de ambiente:
+**Fallback para o ambiente.** Sem `settings`, `settings_from_env()` lê `LLM_BASE_URL`, `LLM_API_KEY` e `LLM_MODEL`. É o caminho de dev, testes e `python -m ia.check`, e o que o `lesson_plans` usa hoje. Trocar de provedor por esse caminho é trocar variáveis de ambiente:
 
 ```bash
 LLM_BASE_URL=https://api.openai.com/v1
@@ -89,7 +118,15 @@ LLM_BASE_URL=https://dashscope-intl.aliyuncs.com/compatible-mode/v1
 LLM_MODEL=qwen-plus
 ```
 
-**Este módulo lê a própria configuração do ambiente, não de `django.conf.settings`.** É o que o mantém importável e testável fora do Django.
+**Configuração ausente ou inválida vira `LLMPermanentError`**, com mensagem em pt-BR que diz o que falta ("Nenhum modelo de IA configurado: faltam as variáveis LLM_API_KEY."). Com isso, `run_generation` marca o plano como `FAILED` em vez de deixá-lo preso em `PROCESSING`.
+
+**A chave nunca sai do pacote.** Ela não entra em mensagem de erro nem em log. Chave recusada (401) tem mensagem fixa, porque o provedor costuma ecoar parte dela. Nas demais, a chave é trocada por `***`. As exceções sobem sem encadear a original do SDK (`from None`), para que a mensagem crua não vá parar no traceback.
+
+**Modelo fora da tabela de preços** gera `logging.warning` e custo zero, a menos que o `LLMSettings` traga o preço.
+
+**`python -m ia.check`** roda `check_connection` com a configuração do ambiente. Serve para depurar URL, chave e modelo fora do Django e do Celery.
+
+**Este módulo nunca lê `django.conf.settings`.** É o que o mantém importável e testável fora do Django.
 
 ### 8.4 Validação e reparo
 
@@ -115,7 +152,7 @@ class GeneratedPlan(BaseModel):
     cost: Decimal
 ```
 
-**Validação sempre, independentemente do provedor.** OpenAI garante JSON Schema nativamente; Qwen varia. Validar dos dois lados custa nada se ficarmos com OpenAI e salva o projeto se formos de Qwen.
+**Validação sempre, independentemente do provedor e do `json_mode`.** OpenAI garante JSON Schema nativamente; Qwen varia. Com `json_mode` desligado, o formato depende só do prompt e desta validação. Validar dos dois lados custa nada se ficarmos com OpenAI e salva o projeto se formos de Qwen.
 
 **Uma tentativa de reparo, e só uma:** reenviar a saída inválida pedindo correção. Se falhar de novo, `LLMPermanentError`. Loop de reparo sem limite é como se queima orçamento.
 
