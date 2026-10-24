@@ -1,0 +1,97 @@
+# TODO — Integração com a IA
+
+Checklist da integração real de `apps/ia` com um provedor de LLM. Fica fora do [`TODO.md`](TODO.md) porque ele já está no limite de 300 linhas. Fonte da verdade do desenho atual: `docs/architecture/architecture-web-ia.md` §8.
+
+## Objetivo
+
+O administrador escolhe o provedor e o modelo de IA e cadastra a chave **pelo painel web**, em um bloco "Modelo de IA" no Dashboard. A troca vale a partir da próxima geração de plano, sem editar o `.env`, sem reiniciar o worker e sem tocar em código.
+
+## Ponto de partida (o que já existe)
+
+- `apps/ia` fala o protocolo OpenAI (`/v1/chat/completions`) e lê `LLM_BASE_URL`, `LLM_MODEL` e `LLM_API_KEY` de `os.environ` a cada chamada
+- Prompt `v1`, validação Pydantic com uma tentativa de reparo, erro temporário/permanente, task na fila `llm` com retry. 23 testes, 100% de cobertura
+- Nunca rodou contra um provedor real
+
+**Lacunas encontradas:**
+- A configuração só vem do ambiente: não dá para trocar de provedor em tempo de execução
+- O preço por modelo está fixo em `pricing.py`: com um modelo fora da tabela, o custo sai zerado
+- `response_format={"type": "json_object"}` está fixo em `client.py`, e nem todo provedor compatível aceita
+- **Bug:** se faltar uma variável `LLM_*`, o `os.environ[...]` levanta `KeyError`. A exceção não é `LLMPermanentError`, então `run_generation` não a trata e o plano fica preso em `PROCESSING` para sempre
+
+## Desenho
+
+```
+Dashboard (bloco "Modelo de IA")
+  → /api/v1/ai/providers/ (só administrador)
+  → banco: AIProvider (URL, modelo, chave criptografada, is_active)
+  → lesson_plans.services.run_generation lê o provedor ativo a cada geração
+  → ia.generate_lesson_plan(context, settings=LLMSettings(...))
+```
+
+- **Vários provedores cadastrados, um ativo.** Cada provedor (OpenAI, Qwen, Gemini, Claude, Groq, OpenRouter, Ollama local, outro compatível) é um registro com a própria chave. Trocar é marcar outro como ativo, sem redigitar a chave
+- **Chave criptografada no banco** (Fernet, do pacote `cryptography`). A chave de criptografia `AI_ENCRYPTION_KEY` é a única coisa que fica no `.env`. Se ela se perder, as chaves salvas precisam ser cadastradas de novo
+- **A chave nunca sai do backend:** campo só de escrita na API, a tela mostra só os 4 últimos caracteres, e ela nunca vai para log, mensagem de erro nem `raw_response`
+- **`apps/ia` continua puro (regra 2):** não acessa banco nem Django. Recebe um `LLMSettings` explícito de quem chama. O fallback para as variáveis `LLM_*` do ambiente continua valendo para dev, testes e `python -m ia.check`
+- **Sem reinício do worker:** a configuração é lida do banco no início de cada geração, não no boot do processo
+- **Contrato:** os endpoints novos são aditivos em `/api/v1/` e não mudam nada que o app mobile usa (regra 4)
+
+## Fase IA-1 — `apps/ia` aceita configuração explícita
+
+- [ ] `src/ia/config.py`: `LLMSettings` (Pydantic, imutável) com `base_url`, `api_key`, `model`, `json_mode`, `timeout_seconds` e os preços opcionais por milhão de tokens. `settings_from_env()` monta o objeto a partir das variáveis `LLM_*`
+- [ ] `generate_lesson_plan(context, settings=None)`: sem `settings`, usa `settings_from_env()`. `client.py` usa `timeout` e só manda `response_format` com `json_mode` ligado
+- [ ] Configuração ausente ou inválida vira `LLMPermanentError`, com mensagem em pt-BR que diz o que falta, sem a chave. Isso corrige o plano preso em `PROCESSING`
+- [ ] `estimate_cost` usa o preço do `LLMSettings` quando informado e a tabela de `pricing.py` como fallback. Modelo desconhecido gera `logging.warning`
+- [ ] Funções públicas novas: `ia.list_models(settings)` (`GET /v1/models` do provedor) e `ia.check_connection(settings)` (pedido mínimo, devolve modelo, latência e tokens). As duas mapeiam erro para as exceções do pacote
+- [ ] `ia.__all__` ganha `LLMSettings`, `list_models` e `check_connection`. `test_public_api.py` atualizado
+- [ ] `python -m ia.check`: roda `check_connection` com a configuração do ambiente, para depurar fora do Django
+- [ ] Testes com mock só na fronteira de rede: settings explícito × ambiente, `json_mode`, timeout, configuração faltando, preço do settings × tabela, `list_models`, `check_connection`, chave fora de toda mensagem de erro
+- [ ] `architecture-web-ia.md` §8.2–§8.4 atualizados (superfície pública, configuração vinda de quem chama)
+- [ ] `ruff check` e `pytest --cov` verdes, cobertura ≥ 90% no código novo (regra 12)
+
+## Fase IA-2 — Backend: provedores guardados no banco
+
+- [ ] App novo `ai_providers` (nome a confirmar no glossário de `architecture-web.md` §0.1), em `INSTALLED_APPS` e no `--cov` do `pytest.ini`
+- [ ] `AIProvider(BaseModel)`: `name`, `provider_type` (choices: `openai`, `qwen`, `gemini`, `anthropic`, `groq`, `openrouter`, `ollama`, `custom`), `base_url`, `model`, `encrypted_api_key`, `json_mode`, `timeout_seconds`, `price_input_per_million`/`price_output_per_million` (opcionais), `is_active`. `UniqueConstraint` condicional garante no máximo um ativo
+- [ ] `crypto.py`: `encrypt`/`decrypt` com Fernet e `AI_ENCRYPTION_KEY`. Chave ausente ou inválida gera erro claro na inicialização, não no meio de uma geração
+- [ ] `services.py`: `create_provider`, `update_provider` (chave em branco mantém a atual), `delete_provider` (o ativo não pode ser apagado), `activate_provider` (desativa o anterior na mesma transação) e `get_active_settings() -> ia.LLMSettings`
+- [ ] `lesson_plans.services.run_generation` chama `get_active_settings()` e passa o resultado para `ia.generate_lesson_plan`. Sem provedor ativo no banco, cai no fallback do ambiente. Sem nenhum dos dois, o plano vai para `FAILED` com a mensagem "Nenhum modelo de IA configurado."
+- [ ] `AI_ENCRYPTION_KEY` no `apps/backend/.env.example`, com o comando que gera uma chave nova
+- [ ] Testes: criptografia ida e volta, constraint de um ativo, troca de ativo, update sem chave, `run_generation` usando o provedor do banco, fallback e ausência total
+- [ ] Docs: domínio novo em `architecture-web-backend-domains-support.md` e decisão registrada em `architecture-core.md` (chave no banco, criptografada)
+
+## Fase IA-3 — Backend: endpoints do administrador
+
+- [ ] `AIProviderViewSet` em `/api/v1/ai/providers/` (listar, criar, editar, apagar), com a mesma permissão de administrador de `/teachers/`. Professor recebe 404 (regra 8)
+- [ ] `POST /ai/providers/{id}/activate/` torna o provedor ativo
+- [ ] `POST /ai/providers/{id}/test/` roda `ia.check_connection` com timeout curto e devolve modelo e latência, ou erro no contrato padrão
+- [ ] `GET /ai/providers/{id}/models/` lista os modelos do provedor, para a tela oferecer um select em vez de campo livre
+- [ ] Serializer: `api_key` só de escrita, `api_key_last4` só de leitura. Erros do provedor traduzidos para pt-BR no contrato `{ "error": ... }`
+- [ ] `@extend_schema` com o serializer de resposta certo (evitar o defeito já visto em outros endpoints) e `bun run gen:api` para regenerar `types.gen.ts`
+- [ ] Testes de view: permissão, isolamento, chave nunca na resposta, ativação, teste de conexão e listagem de modelos com `ia` mockado
+- [ ] Docs: endpoints em `architecture-web-backend-api.md`
+
+## Fase IA-4 — Painel: bloco "Modelo de IA" no Dashboard
+
+- [ ] **Design:** o bloco não existe no Figma. Desenhar lá antes ou montar com os tokens e primitivos existentes e conferir com a usuária (`frontend-design-guidelines.md`)
+- [ ] Hooks em `src/api/` (`useAIProviders`, `useCreateAIProvider`, `useUpdateAIProvider`, `useActivateAIProvider`, `useTestAIProvider`, `useAIProviderModels`), com chaves em `queryKeys` e invalidação nas mutações
+- [ ] Bloco no Dashboard: provedor ativo (nome, modelo, chave mascarada `••••1234`) e lista dos cadastrados, com a ação "Ativar"
+- [ ] Diálogo de cadastro/edição: tipo de provedor (preenche a URL padrão), URL, chave (campo de senha, em branco na edição significa "manter a atual"), modelo (select vindo de `/models/`, com campo livre de reserva) e os opcionais em "Avançado"
+- [ ] Botão "Testar conexão", com o resultado anunciado (`aria-live`)
+- [ ] Estados de carregando, vazio ("Nenhum modelo de IA configurado"), erro e com dados. Erros do backend vão para os campos do formulário
+- [ ] Testes `vitest`: listagem, cadastro, edição sem trocar a chave, ativação, teste de conexão, erro de validação. `biome ci`, `tsc --noEmit` e `bun run build` verdes, cobertura ≥ 90%
+- [ ] Docs: `prd.md` §5 e `architecture-web-frontend.md` (Dashboard com o bloco), `CLAUDE.md` e `AGENTS.md` (seção "Escopo do painel web")
+
+## Fase IA-5 — Primeira geração real e troca pelo painel
+
+- [ ] Cadastrar um provedor real pelo painel, "Testar conexão" verde
+- [ ] Com `honcho` rodando: `POST /api/v1/lesson-plans/` → o plano chega a `COMPLETED`, com `content`, `model_used`, tokens, `estimated_cost` e `prompt_version` gravados
+- [ ] Cadastrar um segundo provedor, ativar pelo painel e gerar de novo **sem reiniciar o worker**. É a prova da troca dinâmica
+- [ ] Caminhos de erro de verdade: chave inválida → `FAILED` com mensagem; modelo inexistente → `FAILED`; provedor fora do ar → retry da task
+- [ ] Revisar o prompt `v1` com as respostas reais e subir para `v2` se mudar (pendência da Fase 2 do backend)
+
+## Fase IA-6 — Comparação de provedores e decisão
+
+- [ ] Conjunto fixo de 5 a 10 contextos (disciplinas e séries variadas), gerado com cada provedor candidato
+- [ ] Comparar: JSON válido na primeira tentativa, necessidade de reparo, qualidade (avaliada pela equipe), latência e custo por plano
+- [ ] Registrar a escolha em `docs/prd.md` §9 e `architecture-core.md` §11 e fechar a pendência "Provedor de LLM final" do `TODO.md` e do `CLAUDE.md`
+- [ ] Ajustar a tabela de `pricing.py` para os modelos escolhidos

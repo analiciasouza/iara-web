@@ -284,7 +284,7 @@ Itens de `apps/backend` e `apps/ia` que ficaram abertos nas fases 1–6 ou foram
 
 - [x] Arquivos de mídia enviados servidos em desenvolvimento (`config/settings/dev.py`, `config/urls.py`) e `apps/backend/requirements.txt` apontando para a base — [PR #15](https://github.com/analiciasouza/iara-web/pull/15), mesclado
 - [ ] OpenAPI de `GET /schedule/lessons/` não declara os parâmetros `starts_after`/`starts_before`, embora `architecture-web.md` §6.2 os trate como obrigatórios — o `types.gen.ts` sai sem eles e o app mobile perde a tipagem desses filtros (encontrado na Frontend Fase 1)
-- [ ] Revisar o texto do prompt `v1` em `apps/ia/src/ia/prompts.py` ao testar com o provedor real — não está especificado em nenhum documento de arquitetura (Fase 2)
+- [ ] Revisar o texto do prompt `v1` em `apps/ia/src/ia/prompts.py` ao testar com o provedor real — não está especificado em nenhum documento de arquitetura (Fase 2). Acompanhado na Fase IA-4 de [`TODO-ia.md`](TODO-ia.md)
 - [ ] Confirmar com orientador/banca os três números de `/reports/summary/` — implementados conforme `architecture-web.md` §4.7, mas `docs/prd.md` §9 ainda os trata como pendentes (Fase 6)
 - [ ] Checklist do primeiro dia (`architecture-web.md` §17): os itens de `apps/backend`, `apps/ia` e Monorepo seguem desmarcados, embora implementados nas fases 1–6 — conferir item a item e marcar
 - [x] Schema OpenAPI corrigido com `@extend_schema` (só documentação, sem mudar o runtime), na branch `feature/frontend-teachers`: corpo e resposta de `POST /institutions/{id}/memberships/` e de `POST /wellbeing/modules/{id}/media/`, e a resposta de `POST`/`PATCH` de `/teachers/`, `/institutions/` e `/wellbeing/modules/`, que declaravam o serializer de entrada; 12 testes novos em `core/tests/test_schema.py`; `types.gen.ts` regenerado
@@ -296,6 +296,6 @@ Itens de `apps/backend` e `apps/ia` que ficaram abertos nas fases 1–6 ou foram
 ## Pendências de projeto (não bloqueiam código — ver `docs/prd.md` §9)
 
 - [ ] Confirmar se Postgres 16 será replicado nesta máquina ou se a divergência de versão maior (18.6 em uso) é aceita
-- [ ] Provedor de LLM final — Qwen ou OpenAI (bake-off na semana 10) — impacta o prompt/pricing definitivos de `apps/ia`
+- [ ] Provedor de LLM final — Qwen ou OpenAI (bake-off na semana 10) — impacta o prompt/pricing definitivos de `apps/ia`. Integração real e comparação em [`TODO-ia.md`](TODO-ia.md)
 - [ ] Quais três números exatos do relatório (`reports` já implementado — ver [Pendências do backend](#pendências-do-backend))
 - [ ] Infraestrutura de produção
