@@ -170,10 +170,10 @@ Decisão da usuária (25/10/2026): desativar é reversível e não afeta os prof
 
 ## Relatórios do painel (branch `feature/reports-page`)
 
-Decisão da usuária (25/10/2026), revendo o "três números, sem tela" do PRD: relatórios de planos de aula e de uso por professor, filtro de período e instituição e exportação CSV, sem gráfico.
+Decisão da usuária (25/10/2026), revendo o "três números, sem tela" do PRD: relatórios de planos de aula e de uso por professor, filtro de período e instituição e exportação em CSV e Excel, sem gráfico.
 
 - [x] `GET /reports/lesson-plans/` e `/reports/teachers/` (paginado), com `?start_date=&end_date=&institution=` validado por `ReportFilterSerializer`
-- [x] `GET /reports/lesson-plans/export/` e `/reports/teachers/export/` em CSV (`;`, vírgula decimal, BOM), com nome datado no `Content-Disposition`; `CORS_EXPOSE_HEADERS` libera o cabeçalho para o painel
+- [x] `GET /reports/lesson-plans/export/` e `/reports/teachers/export/` em CSV (`;`, vírgula decimal, BOM) ou XLSX (`?file_type=xlsx`, `openpyxl` em `requirements/base.txt`), com proteção contra fórmula e nome datado no `Content-Disposition`; `CORS_EXPOSE_HEADERS` libera o cabeçalho para o painel
 - [x] Testes em `reports/tests/test_panel_reports.py`; `types.gen.ts` regenerado. Contrato só ampliado
 
 ## Pendências do backend

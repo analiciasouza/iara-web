@@ -164,7 +164,9 @@ describe("rota /reports — filtros", () => {
 		).toHaveLength(2);
 		for (const name of [
 			"Exportar planos de aula em CSV",
+			"Exportar planos de aula em Excel",
 			"Exportar uso por professor em CSV",
+			"Exportar uso por professor em Excel",
 		]) {
 			expect(screen.getByRole("button", { name })).toBeDisabled();
 		}
@@ -409,20 +411,42 @@ describe("rota /reports — exportar CSV", () => {
 		return { createObjectURL, revokeObjectURL, click };
 	}
 
+	const XLSX =
+		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
 	it.each([
 		[
 			"Exportar planos de aula em CSV",
 			LESSON_PLAN_EXPORT_ROUTE,
-			"relatorio-planos-2026-10-25.csv",
+			"csv",
+			"text/csv",
+			"Exportar CSV",
 		],
 		[
 			"Exportar uso por professor em CSV",
 			TEACHER_EXPORT_ROUTE,
-			"relatorio-professores-2026-10-25.csv",
+			"csv",
+			"text/csv",
+			"Exportar CSV",
+		],
+		[
+			"Exportar planos de aula em Excel",
+			LESSON_PLAN_EXPORT_ROUTE,
+			"xlsx",
+			XLSX,
+			"Exportar Excel",
+		],
+		[
+			"Exportar uso por professor em Excel",
+			TEACHER_EXPORT_ROUTE,
+			"xlsx",
+			XLSX,
+			"Exportar Excel",
 		],
 	])(
 		"%s baixa o arquivo com os filtros da tela",
-		async (buttonName, route, filename) => {
+		async (buttonName, route, fileType, accept, idleText) => {
+			const filename = `relatorio-2026-10-25.${fileType}`;
 			const pending = deferredResponse();
 			const download = spyOnDownload();
 			const { fetchMock } = openReports(
@@ -437,12 +461,18 @@ describe("rota /reports — exportar CSV", () => {
 			const button = screen.getByRole("button", { name: buttonName });
 			await waitFor(() => expect(button).toHaveTextContent("Exportando…"));
 			expect(button).toBeDisabled();
+			// Um arquivo por vez: o outro formato espera, sem dizer "Exportando…".
+			const region = button.parentElement as HTMLElement;
+			for (const other of within(region).getAllByRole("button")) {
+				expect(other).toBeDisabled();
+			}
+			expect(within(region).getAllByText("Exportando…")).toHaveLength(1);
 
 			pending.resolve(
 				new Response("Professor;E-mail\n", {
 					status: 200,
 					headers: {
-						"Content-Type": "text/csv; charset=utf-8",
+						"Content-Type": accept,
 						"Content-Disposition": `attachment; filename="${filename}"`,
 					},
 				}),
@@ -454,17 +484,18 @@ describe("rota /reports — exportar CSV", () => {
 			expect(link.href).toBe("blob:relatorio");
 			expect(download.revokeObjectURL).toHaveBeenCalledWith("blob:relatorio");
 			const [request] = requestsTo(fetchMock, route);
-			expect(request.headers.get("Accept")).toBe("text/csv, application/json");
+			expect(request.headers.get("Accept")).toBe(`${accept}, application/json`);
+			expect(request.url.searchParams.get("file_type")).toBe(fileType);
 			expect(filtersOf(request)).toEqual({
 				start_date: "2026-03-01",
 				end_date: "2026-03-31",
 				institution: SCHOOL_A.id,
 			});
-			await waitFor(() => expect(button).toHaveTextContent("Exportar CSV"));
+			await waitFor(() => expect(button).toHaveTextContent(idleText));
 		},
 	);
 
-	it("sem o nome do backend, usa um nome padrão", async () => {
+	it("sem o nome do backend, usa um nome padrão com a extensão do formato", async () => {
 		const download = spyOnDownload();
 		openReports(
 			reportsBackend({
@@ -483,8 +514,20 @@ describe("rota /reports — exportar CSV", () => {
 		);
 
 		await waitFor(() => expect(download.click).toHaveBeenCalledTimes(1));
-		const link = download.click.mock.contexts[0] as HTMLAnchorElement;
-		expect(link.download).toBe("relatorio-professores.csv");
+		expect(
+			(download.click.mock.contexts[0] as HTMLAnchorElement).download,
+		).toBe("relatorio-professores.csv");
+
+		await user.click(
+			screen.getByRole("button", {
+				name: "Exportar uso por professor em Excel",
+			}),
+		);
+
+		await waitFor(() => expect(download.click).toHaveBeenCalledTimes(2));
+		expect(
+			(download.click.mock.contexts[1] as HTMLAnchorElement).download,
+		).toBe("relatorio-professores.xlsx");
 	});
 
 	it("em erro, avisa abaixo do botão", async () => {

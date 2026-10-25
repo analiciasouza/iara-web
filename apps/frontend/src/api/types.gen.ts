@@ -452,7 +452,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description `GET /reports/lesson-plans/export/` — um plano por linha, em CSV. */
+        /** @description `GET /reports/lesson-plans/export/` — um plano por linha, em CSV ou XLSX. */
         get: operations["reports_lesson_plans_export_retrieve"];
         put?: never;
         post?: never;
@@ -503,7 +503,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description `GET /reports/teachers/export/` — a tabela inteira de uso por professor, em CSV. */
+        /** @description `GET /reports/teachers/export/` — a tabela inteira de uso por professor, em CSV ou XLSX. */
         get: operations["reports_teachers_export_retrieve"];
         put?: never;
         post?: never;
@@ -2534,6 +2534,11 @@ export interface operations {
         parameters: {
             query?: {
                 end_date?: string;
+                /**
+                 * @description * `csv` - csv
+                 *     * `xlsx` - xlsx
+                 */
+                file_type?: "csv" | "xlsx";
                 institution?: string;
                 start_date?: string;
             };
@@ -2543,7 +2548,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Arquivo CSV (`;`). */
+            /** @description Arquivo CSV (`;`) ou XLSX, conforme `file_type`. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2631,6 +2636,11 @@ export interface operations {
         parameters: {
             query?: {
                 end_date?: string;
+                /**
+                 * @description * `csv` - csv
+                 *     * `xlsx` - xlsx
+                 */
+                file_type?: "csv" | "xlsx";
                 institution?: string;
                 start_date?: string;
             };
@@ -2640,7 +2650,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Arquivo CSV (`;`). */
+            /** @description Arquivo CSV (`;`) ou XLSX, conforme `file_type`. */
             200: {
                 headers: {
                     [name: string]: unknown;

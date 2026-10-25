@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from accounts.models import Institution, User
 
-from . import services
+from . import exports, services
 
 
 class SummarySerializer(serializers.Serializer):
@@ -51,6 +51,12 @@ class ReportFilterSerializer(serializers.Serializer):
                 {"end_date": ["A data final deve ser igual ou posterior à inicial."]}
             )
         return attrs
+
+
+class ReportExportSerializer(ReportFilterSerializer):
+    """Filtro do relatório + `?file_type=` (`csv` por padrão, para não mudar o contrato)."""
+
+    file_type = serializers.ChoiceField(choices=exports.FILE_TYPES, default=exports.CSV)
 
 
 class BreakdownRowSerializer(serializers.Serializer):

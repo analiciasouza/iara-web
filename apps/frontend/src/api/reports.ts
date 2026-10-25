@@ -69,24 +69,36 @@ const EXPORT_PATHS = {
 	teachers: "/api/v1/reports/teachers/export/",
 } as const;
 
-// Usados só se o navegador não expuser o nome que o backend mandou.
-const FALLBACK_FILENAMES = {
-	lessonPlans: "relatorio-planos.csv",
-	teachers: "relatorio-professores.csv",
-} as const;
-
 export type ReportExport = keyof typeof EXPORT_PATHS;
 
-/** Baixa o CSV de um relatório com os filtros da tela. Não lê nem muda cache. */
+export const EXPORT_FILE_TYPES = {
+	csv: { label: "CSV", accept: "text/csv" },
+	xlsx: {
+		label: "Excel",
+		accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+	},
+} as const;
+
+export type ExportFileType = keyof typeof EXPORT_FILE_TYPES;
+
+// Usados só se o navegador não expuser o nome que o backend mandou.
+const FALLBACK_NAMES = {
+	lessonPlans: "relatorio-planos",
+	teachers: "relatorio-professores",
+} as const;
+
+type ExportVariables = { filters: ReportFilters; fileType: ExportFileType };
+
+/** Baixa um relatório em CSV ou Excel com os filtros da tela. Não lê nem muda cache. */
 export function useExportReport(report: ReportExport) {
 	return useMutation({
-		mutationFn: async (filters: ReportFilters) => {
+		mutationFn: async ({ filters, fileType }: ExportVariables) => {
 			const { blob, filename } = await apiClient.download(
 				EXPORT_PATHS[report],
-				"text/csv",
-				{ query: toQuery(filters) },
+				EXPORT_FILE_TYPES[fileType].accept,
+				{ query: { ...toQuery(filters), file_type: fileType } },
 			);
-			saveFile(blob, filename ?? FALLBACK_FILENAMES[report]);
+			saveFile(blob, filename ?? `${FALLBACK_NAMES[report]}.${fileType}`);
 		},
 	});
 }

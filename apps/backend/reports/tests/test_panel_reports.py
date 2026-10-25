@@ -1,7 +1,9 @@
+import io
 from datetime import date, datetime, timedelta
 
 import pytest
 from django.utils import timezone
+from openpyxl import load_workbook
 from rest_framework.test import APIClient
 
 from accounts.models import Role
@@ -13,7 +15,7 @@ from accounts.tests.factories import (
 )
 from lesson_plans.models import LessonPlan, PlanStatus
 from lesson_plans.tests.factories import LessonPlanFactory
-from reports import services
+from reports import exports, services
 
 pytestmark = pytest.mark.django_db
 
@@ -157,6 +159,15 @@ class TestTeacherUsage:
         assert services.institution_names(teachers[0]) == ["Escola A", "Escola B"]
 
 
+def csv_lines(table) -> list[str]:
+    return exports.to_csv(table).decode("utf-8").splitlines()
+
+
+def xlsx_rows(table) -> tuple:
+    sheet = load_workbook(io.BytesIO(exports.to_xlsx(table))).active
+    return sheet, list(sheet.iter_rows(values_only=True))
+
+
 class TestCsvExports:
     def test_lesson_plans_csv_has_bom_header_and_one_row_per_plan(self) -> None:
         teacher = UserFactory(name="Bia", email="bia@escola.com")
@@ -172,12 +183,10 @@ class TestCsvExports:
         )
         plan(created_at=at(MARCH_1, hour=10), teacher=teacher, status=PlanStatus.FAILED)
 
-        content = services.lesson_plans_csv()
+        lines = csv_lines(services.lesson_plans_table())
 
-        lines = content.splitlines()
-        assert content.startswith("﻿")
         assert lines[0] == (
-            "﻿Data;Professor;E-mail;Disciplina;Série;Tema;Status;Modelo de IA;"
+            "\ufeffData;Professor;E-mail;Disciplina;Série;Tema;Status;Modelo de IA;"
             "Tempo de geração (s)"
         )
         assert lines[1] == (
@@ -194,13 +203,71 @@ class TestCsvExports:
         ).user
         plan(created_at=at(MARCH_1, hour=9), teacher=teacher, status=PlanStatus.COMPLETED)
 
-        lines = services.teacher_usage_csv().splitlines()
+        lines = csv_lines(services.teacher_usage_table())
 
         assert lines[0] == (
-            "﻿Professor;E-mail;Status;Instituições;Planos no período;"
+            "\ufeffProfessor;E-mail;Status;Instituições;Planos no período;"
             "Planos concluídos;Último plano"
         )
         assert lines[1] == "Bia;bia@escola.com;Inativo;Escola A;1;1;01/03/2026 09:00"
+
+    @pytest.mark.parametrize("topic", ["=1+1", "+55", "-2", "@SOMA(A1)"])
+    def test_csv_neutralizes_text_that_would_become_a_formula(self, topic: str) -> None:
+        plan(created_at=at(MARCH_1), topic=topic)
+
+        assert f";'{topic};" in csv_lines(services.lesson_plans_table())[1]
+
+
+class TestXlsxExports:
+    def test_lesson_plans_xlsx_keeps_dates_and_numbers_as_values(self) -> None:
+        plan(
+            created_at=at(MARCH_1, hour=9),
+            teacher=UserFactory(name="Bia"),
+            status=PlanStatus.COMPLETED,
+            generated_after=8.3,
+        )
+        plan(created_at=at(MARCH_1, hour=10), status=PlanStatus.FAILED)
+
+        sheet, rows = xlsx_rows(services.lesson_plans_table())
+
+        assert sheet.title == "Planos de aula"
+        assert rows[0][0] == "Data"
+        assert sheet["A1"].font.bold
+        assert rows[1][0] == datetime(2026, 3, 1, 9, 0)
+        assert sheet["A2"].number_format == "dd/mm/yyyy hh:mm"
+        assert rows[1][1] == "Bia"
+        assert rows[1][8] == 8.3
+        assert sheet["I2"].number_format == "0.0"
+        assert rows[2][8] is None
+        assert len(rows) == 3
+        assert sheet.freeze_panes == "A2"
+        assert sheet.auto_filter.ref == "A1:I3"
+
+    def test_teacher_usage_xlsx_counts_are_numbers(self) -> None:
+        teacher = UserFactory(name="Bia")
+        plan(created_at=at(MARCH_1, hour=9), teacher=teacher, status=PlanStatus.COMPLETED)
+        UserFactory(name="Caio")
+
+        sheet, rows = xlsx_rows(services.teacher_usage_table())
+
+        assert sheet.title == "Uso por professor"
+        assert rows[1][4:] == (1, 1, datetime(2026, 3, 1, 9, 0))
+        assert rows[2][4:] == (0, 0, None)
+
+    def test_xlsx_writes_formula_like_text_as_text(self) -> None:
+        plan(created_at=at(MARCH_1), topic='=HYPERLINK("http://x")')
+
+        sheet, rows = xlsx_rows(services.lesson_plans_table())
+
+        assert rows[1][5] == '=HYPERLINK("http://x")'
+        assert sheet["F2"].data_type == "s"
+
+    def test_long_text_caps_the_column_width(self) -> None:
+        plan(created_at=at(MARCH_1), topic="x" * 300)
+
+        sheet, _ = xlsx_rows(services.lesson_plans_table())
+
+        assert sheet.column_dimensions["F"].width == 50
 
 
 REPORT_URLS = [
@@ -294,7 +361,7 @@ class TestReportViews:
             ("/api/v1/reports/teachers/export/", "relatorio-professores"),
         ],
     )
-    def test_exports_download_csv_with_dated_filename(self, url: str, name: str) -> None:
+    def test_exports_csv_by_default_with_dated_filename(self, url: str, name: str) -> None:
         response = admin_client().get(url, HTTP_ACCEPT="text/csv, application/json")
 
         assert response.status_code == 200
@@ -302,4 +369,31 @@ class TestReportViews:
         assert response["Content-Disposition"] == (
             f'attachment; filename="{name}-{timezone.localdate():%Y-%m-%d}.csv"'
         )
-        assert response.content.decode().startswith("﻿")
+        assert response.content.decode().startswith("\ufeff")
+
+    @pytest.mark.parametrize(
+        ("url", "name", "title"),
+        [
+            ("/api/v1/reports/lesson-plans/export/", "relatorio-planos", "Planos de aula"),
+            ("/api/v1/reports/teachers/export/", "relatorio-professores", "Uso por professor"),
+        ],
+    )
+    def test_exports_xlsx_on_request(self, url: str, name: str, title: str) -> None:
+        response = admin_client().get(
+            url,
+            {"file_type": "xlsx"},
+            HTTP_ACCEPT=f"{exports.CONTENT_TYPES['xlsx']}, application/json",
+        )
+
+        assert response.status_code == 200
+        assert response["Content-Type"] == exports.CONTENT_TYPES["xlsx"]
+        assert response["Content-Disposition"] == (
+            f'attachment; filename="{name}-{timezone.localdate():%Y-%m-%d}.xlsx"'
+        )
+        assert load_workbook(io.BytesIO(response.content)).active.title == title
+
+    def test_unknown_file_type_returns_validation(self) -> None:
+        response = admin_client().get("/api/v1/reports/teachers/export/", {"file_type": "pdf"})
+
+        assert response.status_code == 400
+        assert "file_type" in response.json()["error"]["details"]

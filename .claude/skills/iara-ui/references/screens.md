@@ -141,8 +141,8 @@ Não entra:
 
 - `PageHeader` "Relatórios" sem botão. No menu, ícone `BarChart3`, logo depois do Dashboard.
 - Filtros no topo do cartão: "Data inicial" e "Data final" (`Input type="date"`) e "Instituição" (`Select` com "Todas as instituições"). Erro de período abaixo da data final, em `destructive`.
-- "Planos de aula" (`h2`, botão `outline` "Exportar CSV" com `Download`): cinco `StatCard` com título `h3` e, abaixo, duas tabelas simples lado a lado em telas largas, "Por disciplina" e "Por série".
-- "Uso por professor": `DataTable` com Professor, E-mail, Instituições, Status, Planos no período, Concluídos e Último plano ("Nunca gerou" quando não há); "Exportar CSV" no lugar do botão de cadastro.
+- "Planos de aula" (`h2`, botões `outline` "Exportar CSV" e "Exportar Excel" com `Download`; um arquivo por vez): cinco `StatCard` com título `h3` e, abaixo, duas tabelas simples lado a lado em telas largas, "Por disciplina" e "Por série".
+- "Uso por professor": `DataTable` com Professor, E-mail, Instituições, Status, Planos no período, Concluídos e Último plano ("Nunca gerou" quando não há); "Exportar CSV" e "Exportar Excel" no lugar do botão de cadastro.
 
 ## Fora de escopo
 

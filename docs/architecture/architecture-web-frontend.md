@@ -52,7 +52,7 @@ apps/frontend/
 │   │   ├── query-keys.ts
 │   │   ├── query-client.ts        # política de retry
 │   │   ├── types.gen.ts           # GERADO do OpenAPI — não editar
-│   │   ├── reports.ts             # useReportSummary, relatórios da tela e exportação CSV
+│   │   ├── reports.ts             # useReportSummary, relatórios da tela e exportação (CSV e Excel)
 │   │   ├── teachers.ts            # listar, criar, editar/desativar
 │   │   ├── institutions.ts        # listar, criar, vincular professor
 │   │   ├── wellbeing.ts           # categorias, módulos (CRUD) e mídia (upload multipart, remoção)
@@ -115,7 +115,7 @@ Sete, e só. Eram quatro; "Modelo de IA" (antes um bloco do Dashboard), "Institu
 |---|---|---|
 | `/login` | Login | E-mail + senha |
 | `/` | Dashboard | Os três números de `/reports/summary/` |
-| `/reports` | Relatórios | Filtro (período e instituição) + planos de aula + uso por professor + exportação CSV |
+| `/reports` | Relatórios | Filtro (período e instituição) + planos de aula + uso por professor + exportação em CSV e Excel |
 | `/teachers` | Professores | Tabela + criar/editar + vincular a instituição |
 | `/institutions` | Instituições | Tabela + cadastrar, editar, desativar e excluir |
 | `/wellbeing` | Bem-estar | Tabela de conteúdos + CRUD + upload de mídia |
@@ -131,7 +131,7 @@ O formulário tem "Título do link" e "Link (URL)" depois de "Conteúdo (Markdow
 
 **Instituições.** Tabela paginada (`useInstitutionList`, chave `institutionList`, página na URL) e diálogos de cadastro e edição (nome e status, que também reativa). Por linha: editar, desativar (só na ativa) e excluir — o botão aparece sempre e o backend recusa quando há professor vinculado, com a mensagem mostrada na confirmação. Desativar não afeta os professores já vinculados; o select do vínculo esconde as inativas. O vínculo continua no diálogo de Professores, que também cadastra; a chave base `institutions` invalida o select do vínculo e a tabela juntos.
 
-**Relatórios.** Filtro e página na URL (`?start=&end=&institution=&page=`); sem data na URL vale `defaultReportPeriod()` (últimos 30 dias, hoje incluído). Data final antes da inicial não busca nem exporta. `LessonPlanReportSection` mostra cinco `StatCard` (`headingLevel="h3"`) e as tabelas `BreakdownTable` por disciplina e série, sem paginação; "Uso por professor" é `DataTable` paginada pelo servidor. O CSV sai por `apiClient.download` (Bearer e refresh iguais aos do JSON, `Accept: text/csv`) e `lib/download.ts`; o nome vem do `Content-Disposition`, exposto por `CORS_EXPOSE_HEADERS`.
+**Relatórios.** Filtro e página na URL (`?start=&end=&institution=&page=`); sem data na URL vale `defaultReportPeriod()` (últimos 30 dias, hoje incluído). Data final antes da inicial não busca nem exporta. `LessonPlanReportSection` mostra cinco `StatCard` (`headingLevel="h3"`) e as tabelas `BreakdownTable` por disciplina e série, sem paginação; "Uso por professor" é `DataTable` paginada pelo servidor. O arquivo sai por `apiClient.download` (Bearer e refresh iguais aos do JSON, `Accept` do formato pedido, `?file_type=csv|xlsx`) e `lib/download.ts`; o nome vem do `Content-Disposition`, exposto por `CORS_EXPOSE_HEADERS`.
 
 **Dashboard.** `success_rate` chega do backend já em percentual (0–100, uma casa decimal); a tela só formata em pt-BR.
 

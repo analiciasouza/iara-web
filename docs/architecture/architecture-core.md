@@ -1186,7 +1186,7 @@ A fronteira é o backend de e-mail do Django (`EMAIL_BACKEND`), como o storage �
 
 ### 11.8 Escopo de "relatórios básicos"
 
-**Decisão MVP:** três números fixos na tela inicial do painel. Sem filtro de data, sem exportação, sem gráfico, sem tela dedicada. **Revista em 25/10/2026 pela usuária:** a tela de Relatórios ganha dois relatórios fixos com filtro de período e instituição e exportação CSV, ainda sem gráfico (`prd.md` §4.5). Os três números continuam no Dashboard.
+**Decisão MVP:** três números fixos na tela inicial do painel. Sem filtro de data, sem exportação, sem gráfico, sem tela dedicada. **Revista em 25/10/2026 pela usuária:** a tela de Relatórios ganha dois relatórios fixos com filtro de período e instituição e exportação em CSV e Excel (XLSX), ainda sem gráfico (`prd.md` §4.5). Os três números continuam no Dashboard.
 
 **Proposta — aguardando confirmação:**
 

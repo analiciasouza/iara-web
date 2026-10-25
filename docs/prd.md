@@ -67,7 +67,7 @@ Demonstrar, com um sistema funcional de ponta a ponta, que é possível reduzir 
 
 ### 3.2 Métricas expostas no produto (painel web)
 
-Fixadas por decisão de escopo (`architecture-core.md` §11.8) — três números no Dashboard, sem filtro; o detalhamento com filtro e CSV fica na tela de Relatórios (§4.5):
+Fixadas por decisão de escopo (`architecture-core.md` §11.8) — três números no Dashboard, sem filtro; o detalhamento com filtro e exportação (CSV e Excel) fica na tela de Relatórios (§4.5):
 
 | Métrica | O que mede | Por que importa |
 |---|---|---|
@@ -163,7 +163,7 @@ Fixadas por decisão de escopo (`architecture-core.md` §11.8) — três número
 
 ### 4.5 Relatórios
 
-Ver métricas em §3.2. **Revisto em 25/10/2026 pela usuária:** além dos três números do Dashboard, uma tela de Relatórios com dois relatórios fixos — planos de aula (totais por status, taxa de sucesso, tempo médio de geração, recortes por disciplina e série) e uso por professor (planos no período, concluídos, último plano, instituições) —, filtro por período (padrão: últimos 30 dias) e instituição, e exportação CSV. Sem gráfico. Relatório novo é escopo novo, não ajuste.
+Ver métricas em §3.2. **Revisto em 25/10/2026 pela usuária:** além dos três números do Dashboard, uma tela de Relatórios com dois relatórios fixos — planos de aula (totais por status, taxa de sucesso, tempo médio de geração, recortes por disciplina e série) e uso por professor (planos no período, concluídos, último plano, instituições) —, filtro por período (padrão: últimos 30 dias) e instituição, e exportação em CSV e Excel (XLSX). Sem gráfico. Relatório novo é escopo novo, não ajuste.
 
 ### 4.6 Autenticação
 
@@ -199,7 +199,7 @@ Escopo travado em **sete telas**, decisão de produto para proteger o cronograma
 |---|---|
 | Login | E-mail + senha |
 | Dashboard | Os três números de uso (§3.2) |
-| Relatórios | Planos de aula e uso por professor, com filtro de período e instituição e exportação CSV (§4.5) |
+| Relatórios | Planos de aula e uso por professor, com filtro de período e instituição e exportação em CSV e Excel (§4.5) |
 | Professores | Tabela, criar/editar, vincular a instituição |
 | Instituições | Tabela, cadastrar, editar, desativar, excluir. O vínculo com o professor continua em Professores |
 | Bem-estar | Tabela de módulos, CRUD, upload de mídia, link opcional |
@@ -237,7 +237,7 @@ Itens **avaliados e conscientemente adiados** — não esquecidos:
 | Integração com Google Calendar | Escopo próprio de consentimento e sincronização bidirecional; apenas um campo de preparação existe no modelo de dados |
 | Registro de estado emocional no módulo de bem-estar | Mudaria a categoria do dado para sensível sob LGPD — decisão de não coletar |
 | Notificação em tempo real (WebSocket) | Consulta periódica (polling) resolve com uma fração da complexidade, aceitável dado que o usuário já espera a geração demorar |
-| Gráficos e relatórios além dos dois da tela de Relatórios | Números e tabelas bastam; filtro e CSV entraram em 25/10/2026 (§4.5) |
+| Gráficos e relatórios além dos dois da tela de Relatórios | Números e tabelas bastam; filtro e exportação (CSV e Excel) entraram em 25/10/2026 (§4.5) |
 
 ---
 

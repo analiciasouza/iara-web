@@ -1,5 +1,4 @@
-import csv
-import io
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
 from django.db.models import Avg, Count, F, Max, Prefetch, Q
@@ -8,10 +7,6 @@ from django.utils import timezone
 from accounts.models import Institution, Membership, Role, User
 from lesson_plans.models import LessonPlan, PlanStatus
 from schedule.models import Activity, Lesson
-
-# Excel em pt-BR abre `;` em colunas e só reconhece acento com o BOM do UTF-8.
-CSV_DELIMITER = ";"
-CSV_BOM = "\ufeff"
 
 _IN_PROGRESS = (PlanStatus.PENDING, PlanStatus.PROCESSING)
 
@@ -178,48 +173,32 @@ def institution_names(teacher: User) -> list[str]:
     return [membership.institution.name for membership in teacher.memberships.all()]
 
 
-def _local_datetime(value: datetime | None) -> str:
-    return timezone.localtime(value).strftime("%d/%m/%Y %H:%M") if value else ""
+@dataclass(frozen=True)
+class ReportTable:
+    """Tabela exportável. Os valores vão crus (data, número, texto); cada formato
+    de arquivo decide como escrevê-los."""
+
+    title: str
+    filename: str
+    header: list[str]
+    rows: list[list]
 
 
-def _decimal(value: float) -> str:
-    # Vírgula decimal: com ponto, o Excel em pt-BR lê o número como texto ou data.
-    return f"{value:.1f}".replace(".", ",")
+def _generation_seconds(plan: LessonPlan) -> float | None:
+    if plan.status != PlanStatus.COMPLETED or not plan.generated_at:
+        return None
+    return round((plan.generated_at - plan.created_at).total_seconds(), 1)
 
 
-def _to_csv(header: list[str], rows) -> str:
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, delimiter=CSV_DELIMITER)
-    writer.writerow(header)
-    writer.writerows(rows)
-    return CSV_BOM + buffer.getvalue()
-
-
-def lesson_plans_csv(**filters) -> str:
+def lesson_plans_table(**filters) -> ReportTable:
     """Um plano por linha, do mais antigo ao mais recente."""
     lesson_plans = (
         filtered_lesson_plans(**filters).select_related("teacher").distinct().order_by("created_at")
     )
-    rows = (
-        [
-            _local_datetime(plan.created_at),
-            plan.teacher.name,
-            plan.teacher.email,
-            plan.subject,
-            plan.grade,
-            plan.topic,
-            plan.get_status_display(),
-            plan.model_used,
-            (
-                _decimal((plan.generated_at - plan.created_at).total_seconds())
-                if plan.status == PlanStatus.COMPLETED and plan.generated_at
-                else ""
-            ),
-        ]
-        for plan in lesson_plans
-    )
-    return _to_csv(
-        [
+    return ReportTable(
+        title="Planos de aula",
+        filename="relatorio-planos",
+        header=[
             "Data",
             "Professor",
             "E-mail",
@@ -230,25 +209,28 @@ def lesson_plans_csv(**filters) -> str:
             "Modelo de IA",
             "Tempo de geração (s)",
         ],
-        rows,
+        rows=[
+            [
+                plan.created_at,
+                plan.teacher.name,
+                plan.teacher.email,
+                plan.subject,
+                plan.grade,
+                plan.topic,
+                plan.get_status_display(),
+                plan.model_used,
+                _generation_seconds(plan),
+            ]
+            for plan in lesson_plans
+        ],
     )
 
 
-def teacher_usage_csv(**filters) -> str:
-    rows = (
-        [
-            teacher.name,
-            teacher.email,
-            "Ativo" if teacher.is_active else "Inativo",
-            " | ".join(institution_names(teacher)),
-            teacher.lesson_plans_count,
-            teacher.completed_lesson_plans_count,
-            _local_datetime(teacher.last_lesson_plan_at),
-        ]
-        for teacher in teacher_usage(**filters)
-    )
-    return _to_csv(
-        [
+def teacher_usage_table(**filters) -> ReportTable:
+    return ReportTable(
+        title="Uso por professor",
+        filename="relatorio-professores",
+        header=[
             "Professor",
             "E-mail",
             "Status",
@@ -257,5 +239,16 @@ def teacher_usage_csv(**filters) -> str:
             "Planos concluídos",
             "Último plano",
         ],
-        rows,
+        rows=[
+            [
+                teacher.name,
+                teacher.email,
+                "Ativo" if teacher.is_active else "Inativo",
+                " | ".join(institution_names(teacher)),
+                teacher.lesson_plans_count,
+                teacher.completed_lesson_plans_count,
+                teacher.last_lesson_plan_at,
+            ]
+            for teacher in teacher_usage(**filters)
+        ],
     )

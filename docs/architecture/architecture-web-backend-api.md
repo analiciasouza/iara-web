@@ -77,9 +77,9 @@ class BaseModel(models.Model):
 | `GET` | `/notifications/` | autenticado | Sino do app: as do próprio usuário, da mais recente à mais antiga |
 | `GET` | `/reports/summary/` | admin | Os três números |
 | `GET` | `/reports/lesson-plans/` | admin | Relatório de planos de aula · `?start_date=&end_date=&institution=` opcionais |
-| `GET` | `/reports/lesson-plans/export/` | admin | O mesmo filtro, um plano por linha, em CSV |
+| `GET` | `/reports/lesson-plans/export/` | admin | O mesmo filtro, um plano por linha · `?file_type=csv` (padrão) ou `xlsx` |
 | `GET` | `/reports/teachers/` | admin | Uso por professor, paginado · mesmo filtro |
-| `GET` | `/reports/teachers/export/` | admin | A tabela inteira de uso por professor, em CSV |
+| `GET` | `/reports/teachers/export/` | admin | A tabela inteira de uso por professor · `?file_type=csv` (padrão) ou `xlsx` |
 | `GET` | `/reports/daily-summary/` | autenticado | "Atividade do dia" do app · `?starts_after=&starts_before=` obrigatório |
 | `GET` `POST` | `/ai/providers/` | admin | Listar, criar provedor de IA (nasce inativo) |
 | `GET` `PATCH` `DELETE` | `/ai/providers/{id}/` | admin | Detalhar, editar, apagar · sem `PUT` |

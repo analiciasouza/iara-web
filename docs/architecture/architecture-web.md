@@ -634,7 +634,7 @@ Duas origens:
 
 ### 4.7 `reports`
 
-Sem models. Endpoints de leitura: os três números do Dashboard, o resumo do dia do app e os dois relatórios da tela de Relatórios (decisão da usuária em 25/10/2026), com exportação CSV.
+Sem models. Endpoints de leitura: os três números do Dashboard, o resumo do dia do app e os dois relatórios da tela de Relatórios (decisão da usuária em 25/10/2026), com exportação em CSV e Excel.
 
 ```python
 # reports/services.py
@@ -660,7 +660,7 @@ def daily_summary(*, teacher: User, starts_after, starts_before) -> dict:
 
 **O intervalo do dia vem do app**, como em `/schedule/lessons/`: o "hoje" é o do fuso do celular, não o `TIME_ZONE` do servidor. Planos contam em qualquer status; atividades, concluídas ou não.
 
-**Relatórios da tela.** `lesson_plan_report` e `teacher_usage` recebem `start_date`/`end_date` (datas inclusivas no `TIME_ZONE` do servidor; o fim vira o início do dia seguinte, exclusivo) e `institution` (professor com vínculo; em duas instituições, conta nas duas). Uso por professor inclui quem não gerou plano; "último plano" é de todos os tempos. O CSV usa `;`, vírgula decimal e BOM UTF-8, para o Excel em pt-BR abrir com acento e em colunas.
+**Relatórios da tela.** `lesson_plan_report` e `teacher_usage` recebem `start_date`/`end_date` (datas inclusivas no `TIME_ZONE` do servidor; o fim vira o início do dia seguinte, exclusivo) e `institution` (professor com vínculo; em duas instituições, conta nas duas). Uso por professor inclui quem não gerou plano; "último plano" é de todos os tempos. A exportação separa dado e formato: `lesson_plans_table`/`teacher_usage_table` devolvem uma `ReportTable` com valores crus, e `reports/exports.py` a escreve em CSV (`;`, vírgula decimal e BOM UTF-8, para o Excel em pt-BR abrir com acento e em colunas) ou XLSX (`openpyxl`; data e número como valor, cabeçalho fixo e filtro ligado). Nos dois, texto que começa com `=`, `+`, `-` ou `@` não vira fórmula — o tema é digitado pelo professor.
 
 **Existe como domínio separado por disciplina de escopo.** Relatório novo é escopo novo: entra só com decisão registrada no PRD.
 
@@ -739,9 +739,9 @@ class BaseModel(models.Model):
 | `GET` | `/notifications/` | autenticado | Sino do app: as do próprio usuário, da mais recente à mais antiga |
 | `GET` | `/reports/summary/` | admin | Os três números |
 | `GET` | `/reports/lesson-plans/` | admin | Relatório de planos de aula · `?start_date=&end_date=&institution=` opcionais |
-| `GET` | `/reports/lesson-plans/export/` | admin | O mesmo filtro, um plano por linha, em CSV |
+| `GET` | `/reports/lesson-plans/export/` | admin | O mesmo filtro, um plano por linha · `?file_type=csv` (padrão) ou `xlsx` |
 | `GET` | `/reports/teachers/` | admin | Uso por professor, paginado · mesmo filtro |
-| `GET` | `/reports/teachers/export/` | admin | A tabela inteira de uso por professor, em CSV |
+| `GET` | `/reports/teachers/export/` | admin | A tabela inteira de uso por professor · `?file_type=csv` (padrão) ou `xlsx` |
 | `GET` | `/reports/daily-summary/` | autenticado | "Atividade do dia" do app · `?starts_after=&starts_before=` obrigatório |
 | `GET` | `/health/` | público | Postgres + Redis |
 | `GET` | `/schema/` | público em dev | OpenAPI 3 |

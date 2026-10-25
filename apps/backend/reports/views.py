@@ -8,17 +8,21 @@ from rest_framework.views import APIView
 
 from accounts.permissions import IsAdmin
 
-from . import services
+from . import exports, services
 from .serializers import (
     DailySummaryQuerySerializer,
     DailySummarySerializer,
     LessonPlanReportSerializer,
+    ReportExportSerializer,
     ReportFilterSerializer,
     SummarySerializer,
     TeacherUsageSerializer,
 )
 
-CSV_RESPONSE = OpenApiResponse(response=OpenApiTypes.STR, description="Arquivo CSV (`;`).")
+FILE_RESPONSE = OpenApiResponse(
+    response=OpenApiTypes.BINARY,
+    description="Arquivo CSV (`;`) ou XLSX, conforme `file_type`.",
+)
 
 
 class SummaryView(APIView):
@@ -48,9 +52,15 @@ def _filters(request) -> dict:
     return query.validated_data
 
 
-def _csv_response(content: str, name: str) -> HttpResponse:
-    filename = f"{name}-{timezone.localdate():%Y-%m-%d}.csv"
-    response = HttpResponse(content, content_type="text/csv; charset=utf-8")
+def _file_response(request, build_table) -> HttpResponse:
+    query = ReportExportSerializer(data=request.query_params)
+    query.is_valid(raise_exception=True)
+    file_type = query.validated_data.pop("file_type")
+    table = build_table(**query.validated_data)
+    response = HttpResponse(
+        exports.export(table, file_type), content_type=exports.CONTENT_TYPES[file_type]
+    )
+    filename = f"{table.filename}-{timezone.localdate():%Y-%m-%d}.{file_type}"
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
 
@@ -67,13 +77,13 @@ class LessonPlanReportView(APIView):
 
 
 class LessonPlanReportExportView(APIView):
-    """`GET /reports/lesson-plans/export/` — um plano por linha, em CSV."""
+    """`GET /reports/lesson-plans/export/` — um plano por linha, em CSV ou XLSX."""
 
     permission_classes = [IsAdmin]
 
-    @extend_schema(parameters=[ReportFilterSerializer], responses={200: CSV_RESPONSE})
+    @extend_schema(parameters=[ReportExportSerializer], responses={200: FILE_RESPONSE})
     def get(self, request):
-        return _csv_response(services.lesson_plans_csv(**_filters(request)), "relatorio-planos")
+        return _file_response(request, services.lesson_plans_table)
 
 
 class TeacherUsageReportView(ListAPIView):
@@ -91,12 +101,10 @@ class TeacherUsageReportView(ListAPIView):
 
 
 class TeacherUsageReportExportView(APIView):
-    """`GET /reports/teachers/export/` — a tabela inteira de uso por professor, em CSV."""
+    """`GET /reports/teachers/export/` — a tabela inteira de uso por professor, em CSV ou XLSX."""
 
     permission_classes = [IsAdmin]
 
-    @extend_schema(parameters=[ReportFilterSerializer], responses={200: CSV_RESPONSE})
+    @extend_schema(parameters=[ReportExportSerializer], responses={200: FILE_RESPONSE})
     def get(self, request):
-        return _csv_response(
-            services.teacher_usage_csv(**_filters(request)), "relatorio-professores"
-        )
+        return _file_response(request, services.teacher_usage_table)
