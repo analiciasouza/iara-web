@@ -14,7 +14,11 @@ import {
 	TEACHER_ME,
 } from "#/test/http";
 import { renderApp } from "#/test/render-app";
-import { pageOf, TEACHERS_ROUTE } from "#/test/teacher-fixtures";
+import {
+	INSTITUTIONS_ROUTE,
+	pageOf,
+	TEACHERS_ROUTE,
+} from "#/test/teacher-fixtures";
 import { CATEGORIES_ROUTE, MODULES_ROUTE } from "#/test/wellbeing-fixtures";
 
 vi.mock("@tanstack/react-devtools", () => ({ TanStackDevtools: () => null }));
@@ -22,7 +26,12 @@ vi.mock("@tanstack/react-devtools", () => ({ TanStackDevtools: () => null }));
 const LOGOUT = "POST /api/v1/auth/logout/";
 
 // As listagens que as telas internas buscam ao abrir.
-const LIST_ROUTES = new Set([TEACHERS_ROUTE, MODULES_ROUTE, CATEGORIES_ROUTE]);
+const LIST_ROUTES = new Set([
+	TEACHERS_ROUTE,
+	INSTITUTIONS_ROUTE,
+	MODULES_ROUTE,
+	CATEGORIES_ROUTE,
+]);
 
 function startAdminSession() {
 	setTokens({ access: "a-1", refresh: "r-1" });
@@ -113,14 +122,16 @@ describe("layout autenticado", () => {
 		expect(links.map((link) => link.textContent)).toEqual([
 			"Dashboard",
 			"Professores",
+			"Instituições",
 			"Bem-estar",
 			"Modelo de IA",
 		]);
 		expect(links[0]).toHaveAttribute("aria-current", "page");
 		expect(links[0]).toHaveAttribute("href", "/");
 		expect(links[1]).toHaveAttribute("href", "/teachers");
-		expect(links[2]).toHaveAttribute("href", "/wellbeing");
-		expect(links[3]).toHaveAttribute("href", "/ai-models");
+		expect(links[2]).toHaveAttribute("href", "/institutions");
+		expect(links[3]).toHaveAttribute("href", "/wellbeing");
+		expect(links[4]).toHaveAttribute("href", "/ai-models");
 		expect(
 			within(screen.getByRole("complementary")).getByRole("img", {
 				name: "IARA",
@@ -164,7 +175,7 @@ describe("layout autenticado", () => {
 			name: "Navegação principal",
 		});
 		const icons = nav.querySelectorAll("svg");
-		expect(icons).toHaveLength(4);
+		expect(icons).toHaveLength(5);
 		for (const icon of icons) {
 			expect(icon).toHaveAttribute("aria-hidden", "true");
 		}
@@ -172,6 +183,7 @@ describe("layout autenticado", () => {
 
 	it.each([
 		["Professores", "/teachers"],
+		["Instituições", "/institutions"],
 		["Bem-estar", "/wellbeing"],
 		["Modelo de IA", "/ai-models"],
 	])(
@@ -200,7 +212,7 @@ describe("layout autenticado", () => {
 		},
 	);
 
-	it.each(["/teachers", "/wellbeing", "/ai-models"])(
+	it.each(["/teachers", "/institutions", "/wellbeing", "/ai-models"])(
 		"%s também fica atrás da guarda",
 		async (path) => {
 			const router = renderApp(path);

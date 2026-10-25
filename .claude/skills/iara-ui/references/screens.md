@@ -1,4 +1,4 @@
-# As 5 telas do painel IARA
+# As 6 telas do painel IARA
 
 Para cada tela: frame de referência no PDF, o que entra, de onde vêm os dados e o que o protótipo tem e **não** entra. Campos conferidos em `src/api/types.gen.ts` — se o schema mudar, ele vence este arquivo.
 
@@ -39,18 +39,6 @@ Frame: PDF §2.4 (só o estilo dos cartões pequenos; o conteúdo é Lorem ipsum
 - Rótulo, ícone e formato de cada número não foram desenhados: padrão do projeto, a confirmar.
 
 Não entra: os cartões médios e grandes do protótipo (não há dado para eles — `prd.md` §4.5).
-
-## 5. Modelo de IA — `/ai-models` (Fase IA-4)
-
-**Sem frame no Figma** — padrão do projeto, montado com tokens e primitivos existentes e aprovado pela usuária (`frontend-design-guidelines.md` §7). Se o Figma ganhar o frame, ele vence. Código em `components/ai-providers/`; contrato em `/ai/providers/` (`architecture-web-backend-api.md` §6.1).
-
-- Tela própria desde 25/10/2026, por decisão da usuária (antes era um bloco do Dashboard). `PageHeader` "Modelo de IA" com o botão `outline` "Adicionar modelo"; cartão e tabela no `ContentCard`. Página da tabela na URL (`?page=`), como em Professores.
-- Cartão "Em uso" (mesma caixa do `StatCard`): nome, tipo, modelo e chave mascarada. Lê o ativo da página 1 — a API lista o ativo primeiro.
-- Tabela "Modelos cadastrados" (`DataTable`): Nome, Tipo, Modelo, Chave, Status em texto ("Em uso"/"Inativo") e ações "Ativar" (com texto), editar e excluir. O ativo não tem "Ativar" nem lixeira.
-- Chave: `••••1234`; `••••` para chave curta; `null` vira "Chave ilegível, cadastre de novo" em `destructive`.
-- Diálogo de cadastro/edição: tipo (preenche a URL padrão só se a URL atual ainda for a padrão), nome, URL, chave (senha; em branco na edição mantém a atual), modelo (select de `/models/` com "Outro modelo…" e campo livre de reserva), "Testar conexão" com resultado em `aria-live`, e "Avançado" em `Collapsible` (`Switch` de JSON, tempo limite, preços).
-- "Cadastrar" salva o provedor inativo e o diálogo segue em modo edição; com alteração não salva, o botão vira "Salvar e testar". Excluir usa `ConfirmDestructiveDialog`; ativar não pede confirmação (`StatusNotice`).
-- Estados: vazio "Nenhum modelo de IA configurado", "Nenhum modelo em uso" quando há cadastrados sem ativo, skeleton e `ErrorState`.
 
 ## 3. Professores — `/teachers` (Fase 3)
 
@@ -127,6 +115,26 @@ Não entra:
 | Tamanho do arquivo na lista de anexos, "Máximo de 500 MB" | A API não devolve tamanho nem define limite |
 | Senha do administrador e "×" no diálogo "Excluir conteúdo" | Nenhum endpoint aceita a senha; o "×" é pendência |
 
+## 5. Modelo de IA — `/ai-models` (Fase IA-4)
+
+**Sem frame no Figma** — padrão do projeto, montado com tokens e primitivos existentes e aprovado pela usuária (`frontend-design-guidelines.md` §7). Se o Figma ganhar o frame, ele vence. Código em `components/ai-providers/`; contrato em `/ai/providers/` (`architecture-web-backend-api.md` §6.1).
+
+- Tela própria desde 25/10/2026, por decisão da usuária (antes era um bloco do Dashboard). `PageHeader` "Modelo de IA" com o botão `outline` "Adicionar modelo"; cartão e tabela no `ContentCard`. Página da tabela na URL (`?page=`), como em Professores.
+- Cartão "Em uso" (mesma caixa do `StatCard`): nome, tipo, modelo e chave mascarada. Lê o ativo da página 1 — a API lista o ativo primeiro.
+- Tabela "Modelos cadastrados" (`DataTable`): Nome, Tipo, Modelo, Chave, Status em texto ("Em uso"/"Inativo") e ações "Ativar" (com texto), editar e excluir. O ativo não tem "Ativar" nem lixeira.
+- Chave: `••••1234`; `••••` para chave curta; `null` vira "Chave ilegível, cadastre de novo" em `destructive`.
+- Diálogo de cadastro/edição: tipo (preenche a URL padrão só se a URL atual ainda for a padrão), nome, URL, chave (senha; em branco na edição mantém a atual), modelo (select de `/models/` com "Outro modelo…" e campo livre de reserva), "Testar conexão" com resultado em `aria-live`, e "Avançado" em `Collapsible` (`Switch` de JSON, tempo limite, preços).
+- "Cadastrar" salva o provedor inativo e o diálogo segue em modo edição; com alteração não salva, o botão vira "Salvar e testar". Excluir usa `ConfirmDestructiveDialog`; ativar não pede confirmação (`StatusNotice`).
+- Estados: vazio "Nenhum modelo de IA configurado", "Nenhum modelo em uso" quando há cadastrados sem ativo, skeleton e `ErrorState`.
+
+## 6. Instituições — `/institutions`
+
+**Sem frame no Figma** — padrão do projeto, igual à lista de Professores. Tela própria por decisão da usuária (25/10/2026).
+
+- `PageHeader`: "Instituições", descrição, botão `outline` "Cadastrar instituição" (ícone `Plus`). No menu, ícone `Building2`, entre Professores e Bem-estar.
+- Cartão com `DataTable` "Lista de instituições" (`GET /institutions/`, página na URL): Nome, Status ("Ativa"/"Inativa"), Criada em e Ações: editar (lápis), desativar (`Ban`, só na ativa) e excluir (lixeira), as duas últimas em `destructive` e com `ConfirmDestructiveDialog`. Reativar é pela edição. A recusa de excluir com professor vinculado aparece na confirmação.
+- Cadastro em `Dialog` com um campo, "Nome da instituição" (`POST /institutions/`); edição em `Dialog` com nome e Status (`PATCH`). O vínculo com o professor continua no diálogo de Professores.
+
 ## Fora de escopo
 
 Relatórios, Cadastros, Notificações, Configurações, Logs e Suporte, Minha Conta (PDF §2.7) e o app mobile inteiro (PDF páginas 1 a 11).
@@ -147,6 +155,7 @@ Relatórios, Cadastros, Notificações, Configurações, Logs e Suporte, Minha C
 - Ícones dos itens do menu ("Modelo de IA" usa `Bot` do lucide); ícone de vídeo da lista de anexos (usa `Video` do lucide).
 - SVG do logo CESMAC/CITEC. O logotipo IARA e a ilustração do Login estão em `src/assets/` desde a Fase 5; o `Sidebar` usa o logotipo em PNG (1x/2x/3x) e a `Topbar` segue com o nome em texto.
 - Rótulo, ícone e formato dos três números do Dashboard.
+- Tela "Instituições" inteira (lista e diálogo) — sem frame no Figma.
 - Tela "Modelo de IA" inteira (cartão, tabela, diálogo, "Avançado", textos e URLs padrão) — sem frame no Figma; URLs de Gemini e Anthropic a conferir na documentação dos provedores.
 - Bem-estar, diferenças do frame: diálogo de exclusão sem o "×"; linhas da tabela em 16px (frame ~14px); "Cancelar" do rodapé em semibold.
 - Bem-estar, não desenhados: campos "Título do link" e "Link (URL)" e o "Link salvo", confirmação "Remover anexo", estados vazio/carregando/erro, progresso do upload; paginação das tabelas.

@@ -2,7 +2,7 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
-from accounts.models import Role, User
+from accounts.models import Institution, Membership, Role, User
 from accounts.serializers import absolute_file_url
 
 from .factories import AdminUserFactory, InstitutionFactory, MembershipFactory, UserFactory
@@ -310,6 +310,101 @@ class TestInstitutionViewSet:
         assert response.status_code == 200
         assert response.data["count"] == 3
 
+    def test_admin_renames_institution(self) -> None:
+        institution = InstitutionFactory(name="Escola Velha")
+        auth_client = authenticated_client(AdminUserFactory())
+
+        response = auth_client.patch(
+            f"/api/v1/institutions/{institution.id}/", {"name": "Escola Nova"}
+        )
+
+        assert response.status_code == 200
+        assert response.data["name"] == "Escola Nova"
+        assert response.data["is_active"] is True
+        institution.refresh_from_db()
+        assert institution.name == "Escola Nova"
+
+    def test_deactivating_keeps_memberships_and_teacher_access(self) -> None:
+        membership = MembershipFactory()
+        institution = membership.institution
+        auth_client = authenticated_client(AdminUserFactory())
+
+        response = auth_client.patch(
+            f"/api/v1/institutions/{institution.id}/", {"is_active": False}, format="json"
+        )
+
+        assert response.status_code == 200
+        assert response.data["is_active"] is False
+        membership.refresh_from_db()
+        membership.user.refresh_from_db()
+        assert membership.is_active is True
+        assert membership.user.is_active is True
+
+    def test_admin_reactivates_institution(self) -> None:
+        institution = InstitutionFactory(is_active=False)
+        auth_client = authenticated_client(AdminUserFactory())
+
+        response = auth_client.patch(
+            f"/api/v1/institutions/{institution.id}/", {"is_active": True}, format="json"
+        )
+
+        assert response.status_code == 200
+        assert response.data["is_active"] is True
+
+    def test_update_with_blank_name_returns_validation_contract(self) -> None:
+        institution = InstitutionFactory()
+        auth_client = authenticated_client(AdminUserFactory())
+
+        response = auth_client.patch(
+            f"/api/v1/institutions/{institution.id}/", {"name": ""}, format="json"
+        )
+
+        assert response.status_code == 400
+        assert response.data["error"]["code"] == "VALIDATION"
+        assert "name" in response.data["error"]["details"]
+
+    def test_admin_deletes_institution_without_memberships(self) -> None:
+        institution = InstitutionFactory()
+        auth_client = authenticated_client(AdminUserFactory())
+
+        response = auth_client.delete(f"/api/v1/institutions/{institution.id}/")
+
+        assert response.status_code == 204
+        assert not Institution.objects.filter(id=institution.id).exists()
+
+    def test_delete_with_memberships_is_refused_and_keeps_everything(self) -> None:
+        membership = MembershipFactory()
+        institution = membership.institution
+        auth_client = authenticated_client(AdminUserFactory())
+
+        response = auth_client.delete(f"/api/v1/institutions/{institution.id}/")
+
+        assert response.status_code == 400
+        assert response.data["error"]["code"] == "VALIDATION"
+        assert response.data["error"]["details"]["memberships"] == [
+            "Instituição com professores vinculados não pode ser excluída. Desative-a."
+        ]
+        assert Institution.objects.filter(id=institution.id).exists()
+        assert Membership.objects.filter(id=membership.id).exists()
+
+    def test_teacher_cannot_update_or_delete(self) -> None:
+        institution = InstitutionFactory()
+        auth_client = authenticated_client(UserFactory(role=Role.TEACHER))
+
+        patch = auth_client.patch(f"/api/v1/institutions/{institution.id}/", {"name": "X"})
+        delete = auth_client.delete(f"/api/v1/institutions/{institution.id}/")
+
+        assert patch.status_code == 403
+        assert delete.status_code == 403
+        assert Institution.objects.filter(id=institution.id, name=institution.name).exists()
+
+    def test_unknown_institution_returns_404_on_update_and_delete(self) -> None:
+        auth_client = authenticated_client(AdminUserFactory())
+        url = "/api/v1/institutions/00000000-0000-0000-0000-000000000000/"
+
+        assert auth_client.patch(url, {"name": "X"}).status_code == 404
+        assert auth_client.delete(url).status_code == 404
+
 
 class TestMembershipCreationAction:
     def test_admin_links_existing_teacher_by_email(self) -> None:
@@ -338,6 +433,21 @@ class TestMembershipCreationAction:
 
         assert response.status_code == 201
         assert User.objects.filter(email="inedito@escola.com", role=Role.TEACHER).exists()
+
+    def test_inactive_institution_refuses_new_membership(self) -> None:
+        institution = InstitutionFactory(is_active=False)
+        auth_client = authenticated_client(AdminUserFactory())
+
+        response = auth_client.post(
+            f"/api/v1/institutions/{institution.id}/memberships/",
+            {"email": "novo@escola.com", "name": "Novo"},
+        )
+
+        assert response.status_code == 400
+        assert response.data["error"]["details"]["institution"] == [
+            "Instituição desativada não aceita novos vínculos."
+        ]
+        assert not User.objects.filter(email="novo@escola.com").exists()
 
     def test_membership_on_unknown_institution_returns_404(self) -> None:
         admin = AdminUserFactory()

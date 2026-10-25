@@ -66,7 +66,10 @@ export default function LinkInstitutionDialog({
 
 	const isSubmitting =
 		createInstitution.isPending || createMembership.isPending;
-	const options = institutions.data?.results;
+	// Instituição desativada não aceita vínculo novo: o backend recusaria.
+	const options = institutions.data?.results.filter(
+		(institution) => institution.is_active,
+	);
 
 	return (
 		<Dialog
@@ -282,8 +285,7 @@ function CreateInstitutionForm({
 			>
 				{isFirst && (
 					<p className="text-base text-foreground">
-						Nenhuma instituição cadastrada ainda. Cadastre a primeira para fazer
-						o vínculo.
+						Nenhuma instituição ativa. Cadastre uma para fazer o vínculo.
 					</p>
 				)}
 				<FormRootMessage />

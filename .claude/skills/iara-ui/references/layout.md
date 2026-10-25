@@ -42,6 +42,7 @@ O `AdminLayout` é implementado uma vez, na rota de layout `src/routes/_admin.ts
   |---|---|---|
   | Dashboard | `/` | Dashboard |
   | Professores | `/teachers` | Usuários |
+  | Instituições | `/institutions` | — (não desenhado; decisão da usuária em 25/10/2026) |
   | Bem-estar | `/wellbeing` | Conteúdo |
   | Modelo de IA | `/ai-models` | — (não desenhado; decisão da usuária em 25/10/2026) |
 

@@ -146,6 +146,14 @@ Implementado com o backend na branch `feature/wellbeing-external-link`, [PR #27]
 - [x] "Adicionar modelo" no `PageHeader` e página da tabela na URL (`?page=`), como em Professores
 - [x] Testes movidos para `-ai-models.test.tsx` e `-ai-models-form.test.tsx`; docs (`prd.md` §5, `CLAUDE.md`, `AGENTS.md`, `architecture-web-frontend.md` §11, skill `iara-ui`) atualizados
 
+### Tela "Instituições" (branch `feature/institutions-page`)
+
+- [x] Rota `/institutions`, com item no menu lateral (ícone `Building2`). Sexta tela, aprovada pela usuária em 25/10/2026
+- [x] Tabela paginada no servidor (página na URL) e "Cadastrar instituição" em diálogo. O vínculo com o professor continua em Professores
+- [x] Ações por linha: editar (nome e status, que reativa), desativar com confirmação e excluir com confirmação (recusa do backend mostrada no diálogo quando há professor vinculado). O select do vínculo em Professores esconde as inativas
+- [x] Testes em `-institutions.test.tsx`; menu em `-authenticated.test.tsx`; select sem inativas em `-teachers-link.test.tsx`
+**Turma:** não há cadastro. É a série/ano (`grade`) que o professor já informa na geração do plano (decisão da usuária, 25/10/2026)
+
 ## Pendências de documentação
 
 - [ ] `docs/architecture/architecture-web.md` voltou a ser o documento inteiro (1224 linhas, acima do limite de 300) no merge `85bc98e` e convive com os 7 arquivos `architecture-web-*.md` — conteúdo duplicado. Restaurar o índice do commit `68d1592`, levando para os arquivos divididos o que o PR #13 mudou no documento único (§9.1, §10, §11)

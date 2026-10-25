@@ -10,6 +10,11 @@ export function updateTeacherRoute(id: string) {
 	return `PATCH /api/v1/teachers/${id}/`;
 }
 
+/** Caminho de uma instituição; o teste prefixa o método (`PATCH`, `DELETE`). */
+export function institutionRoute(institutionId: string) {
+	return `/api/v1/institutions/${institutionId}/`;
+}
+
 export function membershipsRoute(institutionId: string) {
 	return `POST /api/v1/institutions/${institutionId}/memberships/`;
 }

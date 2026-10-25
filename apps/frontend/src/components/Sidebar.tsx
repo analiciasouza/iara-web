@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import {
 	Bot,
+	Building2,
 	HeartPulse,
 	LayoutDashboard,
 	LogOut,
@@ -25,6 +26,7 @@ type NavItem = {
 const NAV_ITEMS: NavItem[] = [
 	{ label: "Dashboard", to: "/", icon: LayoutDashboard, exact: true },
 	{ label: "Professores", to: "/teachers", icon: Users },
+	{ label: "Instituições", to: "/institutions", icon: Building2 },
 	{ label: "Bem-estar", to: "/wellbeing", icon: HeartPulse },
 	{ label: "Modelo de IA", to: "/ai-models", icon: Bot },
 ];

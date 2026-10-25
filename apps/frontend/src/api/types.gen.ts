@@ -242,15 +242,49 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description `GET/POST /institutions/`, `POST /institutions/{id}/memberships/` — só admin. */
+        /**
+         * @description `GET/POST /institutions/`, `GET/PATCH/DELETE /institutions/{id}/`,
+         *     `POST /institutions/{id}/memberships/` — só admin.
+         */
         get: operations["institutions_list"];
         put?: never;
-        /** @description `GET/POST /institutions/`, `POST /institutions/{id}/memberships/` — só admin. */
+        /**
+         * @description `GET/POST /institutions/`, `GET/PATCH/DELETE /institutions/{id}/`,
+         *     `POST /institutions/{id}/memberships/` — só admin.
+         */
         post: operations["institutions_create"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/institutions/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description `GET/POST /institutions/`, `GET/PATCH/DELETE /institutions/{id}/`,
+         *     `POST /institutions/{id}/memberships/` — só admin.
+         */
+        get: operations["institutions_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * @description `GET/POST /institutions/`, `GET/PATCH/DELETE /institutions/{id}/`,
+         *     `POST /institutions/{id}/memberships/` — só admin.
+         */
+        delete: operations["institutions_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description `GET/POST /institutions/`, `GET/PATCH/DELETE /institutions/{id}/`,
+         *     `POST /institutions/{id}/memberships/` — só admin.
+         */
+        patch: operations["institutions_partial_update"];
         trace?: never;
     };
     "/api/v1/institutions/{id}/memberships/": {
@@ -262,7 +296,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description `GET/POST /institutions/`, `POST /institutions/{id}/memberships/` — só admin. */
+        /**
+         * @description `GET/POST /institutions/`, `GET/PATCH/DELETE /institutions/{id}/`,
+         *     `POST /institutions/{id}/memberships/` — só admin.
+         */
         post: operations["institutions_memberships_create"];
         delete?: never;
         options?: never;
@@ -1078,6 +1115,10 @@ export interface components {
             starts_at?: string;
             is_done?: boolean;
             reminder_enabled?: boolean;
+        };
+        PatchedInstitutionUpdate: {
+            name?: string;
+            is_active?: boolean;
         };
         PatchedLessonUpdate: {
             /** Format: uuid */
@@ -1905,6 +1946,104 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Institution"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    institutions_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this institution. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Institution"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    institutions_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this institution. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    institutions_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this institution. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedInstitutionUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedInstitutionUpdate"];
+                "multipart/form-data": components["schemas"]["PatchedInstitutionUpdate"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
