@@ -364,6 +364,8 @@ LLM_MODEL=qwen-plus
 
 **Consequência arquitetural: nenhuma.** A decisão pode ficar aberta até a semana 10.
 
+**Configuração em tempo de execução (decisão 27).** Além das variáveis `LLM_*`, o administrador cadastra provedores pelo painel (bloco "Modelo de IA" no Dashboard) e escolhe qual fica ativo. A troca vale na próxima geração, sem editar `.env` nem reiniciar o worker. A chave de API de cada provedor fica **no banco, criptografada com Fernet**. A chave de criptografia `AI_ENCRYPTION_KEY` é a única coisa no `.env`. Se ela se perder, as chaves salvas são cadastradas de novo, e nenhum outro dado é afetado. Alternativa descartada: guardar a chave em texto puro, porque um dump do banco vazaria todas. `apps/ia` continua puro: recebe um `ia.LLMSettings` de quem chama. Detalhes em `architecture-web.md` §4.8 e §8.3.
+
 ### 4.6 Mobile — Expo
 
 **Interpretação do requisito "nativo":** se significa *app compilado, instalável, com push notification* — Expo atende integralmente. Se significa *Kotlin + Swift em dois codebases* — está fora de escopo para este time e prazo.
@@ -748,6 +750,7 @@ flowchart LR
     ntf["notifications<br/><i>PushDevice</i>"]
     wbg["wellbeing<br/><i>modules, media</i>"]
     rep["reports"]
+    aip["ai_providers<br/><i>AIProvider</i>"]
     core["core<br/><i>BaseModel, errors, pagination</i>"]
     ia["apps/ia"]
     push["integrations/push"]
@@ -760,6 +763,7 @@ flowchart LR
     wbg --> acc
     rep --> acc
     rep --> pln
+    pln --> aip
 
     acc --> core
     pln --> core
@@ -767,8 +771,10 @@ flowchart LR
     ntf --> core
     wbg --> core
     rep --> core
+    aip --> core
 
     pln --> ia
+    aip --> ia
     ntf --> push
 
     classDef inf fill:#eff6ff,stroke:#2563eb,color:#1e3a8a
@@ -1237,6 +1243,7 @@ Se depende de alguém fora do time entregar textos, PDFs ou vídeos, é **depend
 | 24 | Dois repositórios; schema OpenAPI como elo | 3.4 | Média | Fechada |
 | 25 | Código em inglês, texto de usuário em português | 0.1 | Baixa | Fechada |
 | 26 | Frontend não usa server functions | 4.7 | Alta | Fechada |
+| 27 | Provedor de LLM configurável pelo painel; chave no banco, criptografada (Fernet) | 4.5 | Alta | Fechada — 24/10/2026 |
 
 ---
 

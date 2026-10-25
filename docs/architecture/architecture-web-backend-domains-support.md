@@ -1,4 +1,4 @@
-# Arquitetura web — backend: `schedule`, `wellbeing`, `notifications` e `reports` (§4.4–§4.7)
+# Arquitetura web — backend: `schedule`, `wellbeing`, `notifications`, `reports` e `ai_providers` (§4.4–§4.8)
 
 Parte de [`architecture-web.md`](architecture-web.md), que traz o índice, o escopo e a convenção de idioma. A numeração das seções (§) é a do documento único original, para que as referências `architecture-web.md §N` continuem valendo.
 
@@ -212,3 +212,38 @@ def daily_summary(*, teacher: User, starts_after, starts_before) -> dict:
 **O intervalo do dia vem do app**, como em `/schedule/lessons/`: o "hoje" é o do fuso do celular, não o `TIME_ZONE` do servidor. Planos contam em qualquer status; atividades, concluídas ou não.
 
 **Existe como domínio separado por disciplina de escopo.** Enquanto relatório for um arquivo com uma função, ninguém transforma em dashboard sem perceber.
+
+### 4.8 `ai_providers`
+
+Provedores de LLM cadastrados pelo administrador. Vários cadastrados, **no máximo um ativo**, garantido por `UniqueConstraint` condicional (`is_active=True`). Decisão e motivo em `architecture-core.md` §4.5.
+
+| Campo | Observação |
+|---|---|
+| `name`, `provider_type` | `provider_type`: `openai`, `qwen`, `gemini`, `anthropic`, `groq`, `openrouter`, `ollama`, `custom` |
+| `base_url`, `model` | Endpoint OpenAI-compatível e modelo |
+| `encrypted_api_key` | Fernet com `AI_ENCRYPTION_KEY`. O texto puro nunca é gravado |
+| `json_mode`, `timeout_seconds` | Repassados ao `ia.LLMSettings` (padrão `True` e `60`) |
+| `price_input_per_million`, `price_output_per_million` | Opcionais. Vencem a tabela de `pricing.py` |
+| `is_active` | Só muda por `activate_provider` |
+
+```python
+# ai_providers/services.py
+create_provider(...)                    # nasce inativo; a chave entra criptografada
+update_provider(provider=..., api_key="", **changes)  # chave em branco mantém a atual
+delete_provider(provider=...)           # o ativo não pode ser apagado
+activate_provider(provider=...)         # transaction.atomic: desativa o anterior e ativa este
+get_active_settings() -> ia.LLMSettings | None
+```
+
+**`get_active_settings()` é o único ponto em que a chave sai do banco em texto puro**, e só para dentro do `ia.LLMSettings`, que a guarda como `SecretStr`. A chave não vai para log, mensagem de erro nem `raw_response`.
+
+**`lesson_plans.services.run_generation` lê o provedor ativo no início de cada geração**, não no boot do worker: trocar o ativo vale na próxima geração, sem reiniciar nada. Sem provedor ativo, `get_active_settings()` devolve `None` e o `ia` cai nas variáveis `LLM_*` do ambiente. Sem nenhum dos dois, o plano vai para `FAILED` com "Nenhum modelo de IA configurado".
+
+**`AI_ENCRYPTION_KEY`:**
+- **Malformada:** o Django não sobe (`ImproperlyConfigured` no `ready()` do app).
+- **Ausente:** o Django sobe e o fallback `LLM_*` continua valendo. Só salvar ou ler a chave de um provedor falha, com `EncryptionKeyError`.
+- **Trocada:** as chaves salvas ficam ilegíveis (`EncryptionKeyError`) e precisam ser cadastradas de novo.
+
+Nos dois últimos casos, o `run_generation` marca o plano como `FAILED` com mensagem clara. Ele nunca fica em `PROCESSING`.
+
+Sem endpoints nesta fase. A API do administrador está descrita em `TODO-ia.md`, Fase IA-3.

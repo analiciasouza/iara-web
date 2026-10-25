@@ -50,14 +50,14 @@ Dashboard (bloco "Modelo de IA")
 
 ## Fase IA-2 — Backend: provedores guardados no banco
 
-- [ ] App novo `ai_providers` (nome a confirmar no glossário de `architecture-web.md` §0.1), em `INSTALLED_APPS` e no `--cov` do `pytest.ini`
-- [ ] `AIProvider(BaseModel)`: `name`, `provider_type` (choices: `openai`, `qwen`, `gemini`, `anthropic`, `groq`, `openrouter`, `ollama`, `custom`), `base_url`, `model`, `encrypted_api_key`, `json_mode`, `timeout_seconds`, `price_input_per_million`/`price_output_per_million` (opcionais), `is_active`. `UniqueConstraint` condicional garante no máximo um ativo
-- [ ] `crypto.py`: `encrypt`/`decrypt` com Fernet e `AI_ENCRYPTION_KEY`. Chave ausente ou inválida gera erro claro na inicialização, não no meio de uma geração
-- [ ] `services.py`: `create_provider`, `update_provider` (chave em branco mantém a atual), `delete_provider` (o ativo não pode ser apagado), `activate_provider` (desativa o anterior na mesma transação) e `get_active_settings() -> ia.LLMSettings`
-- [ ] `lesson_plans.services.run_generation` chama `get_active_settings()` e passa o resultado para `ia.generate_lesson_plan`. Sem provedor ativo no banco, cai no fallback do ambiente. Sem nenhum dos dois, o plano vai para `FAILED` com a mensagem "Nenhum modelo de IA configurado."
-- [ ] `AI_ENCRYPTION_KEY` no `apps/backend/.env.example`, com o comando que gera uma chave nova
-- [ ] Testes: criptografia ida e volta, constraint de um ativo, troca de ativo, update sem chave, `run_generation` usando o provedor do banco, fallback e ausência total
-- [ ] Docs: domínio novo em `architecture-web-backend-domains-support.md` e decisão registrada em `architecture-core.md` (chave no banco, criptografada)
+- [x] App novo `ai_providers` (registrado no glossário de `architecture-web.md` §0.1), em `INSTALLED_APPS` e no `--cov` do `pytest.ini`
+- [x] `AIProvider(BaseModel)`: `name`, `provider_type` (choices: `openai`, `qwen`, `gemini`, `anthropic`, `groq`, `openrouter`, `ollama`, `custom`), `base_url`, `model`, `encrypted_api_key`, `json_mode`, `timeout_seconds`, `price_input_per_million`/`price_output_per_million` (opcionais), `is_active`. `UniqueConstraint` condicional garante no máximo um ativo
+- [x] `crypto.py`: `encrypt`/`decrypt` com Fernet e `AI_ENCRYPTION_KEY`. Chave malformada derruba a inicialização. Chave ausente não derruba (decisão de 24/10/2026): o fallback `LLM_*` segue valendo e só o uso de um provedor do banco falha, com erro claro e o plano em `FAILED`
+- [x] `services.py`: `create_provider`, `update_provider` (chave em branco mantém a atual), `delete_provider` (o ativo não pode ser apagado), `activate_provider` (desativa o anterior na mesma transação) e `get_active_settings() -> ia.LLMSettings`
+- [x] `lesson_plans.services.run_generation` chama `get_active_settings()` e passa o resultado para `ia.generate_lesson_plan`. Sem provedor ativo no banco, cai no fallback do ambiente. Sem nenhum dos dois, o plano vai para `FAILED` com a mensagem "Nenhum modelo de IA configurado."
+- [x] `AI_ENCRYPTION_KEY` no `apps/backend/.env.example`, com o comando que gera uma chave nova
+- [x] Testes: criptografia ida e volta, constraint de um ativo, troca de ativo, update sem chave, `run_generation` usando o provedor do banco, fallback e ausência total
+- [x] Docs: domínio novo em `architecture-web-backend-domains-support.md` e decisão registrada em `architecture-core.md` (chave no banco, criptografada)
 
 ## Fase IA-3 — Backend: endpoints do administrador
 
