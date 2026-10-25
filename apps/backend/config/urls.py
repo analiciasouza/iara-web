@@ -14,6 +14,7 @@ urlpatterns = [
     path("api/v1/wellbeing/", include("wellbeing.urls")),
     path("api/v1/notifications/", include("notifications.urls")),
     path("api/v1/reports/", include("reports.urls")),
+    path("api/v1/ai/", include("ai_providers.urls")),
 ]
 
 # Em desenvolvimento o `runserver` não entrega os arquivos enviados sozinho: sem

@@ -246,4 +246,4 @@ get_active_settings() -> ia.LLMSettings | None
 
 Nos dois últimos casos, o `run_generation` marca o plano como `FAILED` com mensagem clara. Ele nunca fica em `PROCESSING`.
 
-Sem endpoints nesta fase. A API do administrador está descrita em `TODO-ia.md`, Fase IA-3.
+**API do administrador** em `/api/v1/ai/providers/` (listar, criar, editar, apagar, `/activate/`, `/test/` e `/models/`), só admin. Rotas, códigos de resposta e erros em `architecture-web-backend-api.md` §6.1. `/test/` e `/models/` chamam `check_provider_connection` e `list_provider_models`, que usam `ia.check_connection` e `ia.list_models` com timeout de 10 s e traduzem os erros do `ia` para mensagens pt-BR sem a chave.
