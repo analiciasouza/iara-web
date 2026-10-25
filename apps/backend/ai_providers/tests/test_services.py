@@ -1,4 +1,5 @@
 from decimal import Decimal
+from types import SimpleNamespace
 
 import ia
 import pytest
@@ -157,3 +158,129 @@ class TestGetActiveSettings:
 
         with pytest.raises(crypto.EncryptionKeyError):
             services.get_active_settings()
+
+
+def _connection_check(**overrides) -> SimpleNamespace:
+    # mesmo formato de `ia.check_connection`, sem importar o submódulo interno do pacote
+    values = {"model": "gpt-4o-mini", "latency_ms": 120, "input_tokens": 9, "output_tokens": 1}
+    return SimpleNamespace(**{**values, **overrides})
+
+
+class TestBuildSettings:
+    def test_uses_the_provider_timeout_by_default(self) -> None:
+        provider = AIProviderFactory(timeout_seconds=45)
+
+        assert services.build_settings(provider).timeout_seconds == 45
+
+    def test_timeout_override_replaces_the_provider_one(self) -> None:
+        provider = AIProviderFactory(timeout_seconds=45)
+
+        settings = services.build_settings(provider, timeout_seconds=10)
+
+        assert settings.timeout_seconds == 10
+        assert settings.api_key.get_secret_value() == PLAIN_API_KEY
+
+
+class TestGetApiKeyLast4:
+    def test_returns_the_last_four_characters(self) -> None:
+        provider = AIProviderFactory()
+
+        assert services.get_api_key_last4(provider) == PLAIN_API_KEY[-4:]
+
+    def test_masks_a_short_key_entirely(self) -> None:
+        provider = AIProviderFactory(encrypted_api_key=crypto.encrypt("sk-1234"))
+
+        assert services.get_api_key_last4(provider) == "****"
+
+    def test_unreadable_key_returns_none(self, settings) -> None:
+        provider = AIProviderFactory()
+        settings.AI_ENCRYPTION_KEY = Fernet.generate_key().decode()
+
+        assert services.get_api_key_last4(provider) is None
+
+
+class TestCheckProviderConnection:
+    def test_calls_ia_with_the_short_timeout(self, monkeypatch) -> None:
+        provider = AIProviderFactory(timeout_seconds=60)
+        received = {}
+
+        def fake_check(settings):
+            received["settings"] = settings
+            return _connection_check(model="gpt-4o-mini-2024")
+
+        monkeypatch.setattr(ia, "check_connection", fake_check)
+
+        result = services.check_provider_connection(provider=provider)
+
+        assert result == services.ConnectionResult(
+            model="gpt-4o-mini-2024", latency_ms=120, input_tokens=9, output_tokens=1
+        )
+        assert received["settings"].timeout_seconds == services.CHECK_TIMEOUT_SECONDS
+        assert received["settings"].model == provider.model
+
+    def test_temporary_error_becomes_unavailable(self, monkeypatch) -> None:
+        provider = AIProviderFactory()
+
+        def fail(settings):
+            raise ia.LLMTemporaryError("Request timed out.")
+
+        monkeypatch.setattr(ia, "check_connection", fail)
+
+        with pytest.raises(services.ProviderUnavailableError, match="indisponível"):
+            services.check_provider_connection(provider=provider)
+
+    def test_permanent_error_becomes_request_error_without_the_key(self, monkeypatch) -> None:
+        provider = AIProviderFactory()
+
+        def fail(settings):
+            raise ia.LLMPermanentError(f"chave {PLAIN_API_KEY} recusada")
+
+        monkeypatch.setattr(ia, "check_connection", fail)
+
+        with pytest.raises(services.ProviderRequestError) as excinfo:
+            services.check_provider_connection(provider=provider)
+
+        assert PLAIN_API_KEY not in str(excinfo.value)
+        assert "chave *** recusada" in str(excinfo.value)
+        assert excinfo.value.__cause__ is None
+
+    def test_invalid_stored_configuration_becomes_request_error(self, monkeypatch) -> None:
+        # `LLMSettings` recusa o modelo vazio com `LLMPermanentError`, antes de chamar o `ia`
+        provider = AIProviderFactory(model="")
+        monkeypatch.setattr(ia, "check_connection", lambda settings: pytest.fail("chamou o ia"))
+
+        with pytest.raises(services.ProviderRequestError, match="model"):
+            services.check_provider_connection(provider=provider)
+
+    def test_unreadable_key_raises_encryption_error(self, settings) -> None:
+        provider = AIProviderFactory()
+        settings.AI_ENCRYPTION_KEY = Fernet.generate_key().decode()
+
+        with pytest.raises(crypto.EncryptionKeyError):
+            services.check_provider_connection(provider=provider)
+
+
+class TestListProviderModels:
+    def test_returns_the_models_from_ia(self, monkeypatch) -> None:
+        provider = AIProviderFactory()
+        received = {}
+
+        def fake_list(settings):
+            received["settings"] = settings
+            return ["gpt-4o", "gpt-4o-mini"]
+
+        monkeypatch.setattr(ia, "list_models", fake_list)
+
+        assert services.list_provider_models(provider=provider) == ["gpt-4o", "gpt-4o-mini"]
+        assert received["settings"].timeout_seconds == services.CHECK_TIMEOUT_SECONDS
+
+    def test_permanent_error_becomes_request_error(self, monkeypatch) -> None:
+        provider = AIProviderFactory()
+
+        def fail(settings):
+            raise ia.LLMPermanentError("O provedor de IA recusou a chave de API.")
+
+        monkeypatch.setattr(ia, "list_models", fail)
+
+        with pytest.raises(services.ProviderRequestError, match="recusou a chave"):
+            services.list_provider_models(provider=provider)

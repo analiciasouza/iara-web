@@ -76,6 +76,11 @@ class BaseModel(models.Model):
 | `GET` | `/notifications/` | autenticado | Sino do app: as do próprio usuário, da mais recente à mais antiga |
 | `GET` | `/reports/summary/` | admin | Os três números |
 | `GET` | `/reports/daily-summary/` | autenticado | "Atividade do dia" do app · `?starts_after=&starts_before=` obrigatório |
+| `GET` `POST` | `/ai/providers/` | admin | Listar, criar provedor de IA (nasce inativo) |
+| `GET` `PATCH` `DELETE` | `/ai/providers/{id}/` | admin | Detalhar, editar, apagar · sem `PUT` |
+| `POST` | `/ai/providers/{id}/activate/` | admin | Torna este o ativo e desativa o anterior |
+| `POST` | `/ai/providers/{id}/test/` | admin | Testa a conexão com o provedor |
+| `GET` | `/ai/providers/{id}/models/` | admin | Modelos que o provedor expõe |
 | `GET` | `/health/` | público | Postgres + Redis |
 | `GET` | `/schema/` | público em dev | OpenAPI 3 |
 
@@ -102,6 +107,13 @@ Na mídia de bem-estar, `size_bytes` vale para todo tipo e `page_count` só para
 `GET /notifications/` devolve `id`, `kind` (`ACTIVITY_REMINDER`, `LESSON_PLAN_COMPLETED` ou `LESSON_PLAN_FAILED`), `title`, `message` e `created_at`, paginado. Não há lida/não lida.
 
 `GET /reports/daily-summary/` recebe o início e o fim do dia no fuso do app (UTC na query) e devolve `lesson_plans` (criados no intervalo, em qualquer status), `lessons` (que começam no intervalo, sem as canceladas) e `activities` (que começam no intervalo). `starts_before` antes de `starts_after` volta `VALIDATION`.
+
+**`/ai/providers/`** usa `IsAdmin`, como `/teachers/`: anônimo recebe `401` e professor, `403`. A regra do `404` (§6.3) protege recurso de outro professor, e provedor de IA não tem dono. Domínio em `architecture-web-backend-domains-support.md` §4.8.
+
+- **Chave:** `api_key` é só de escrita, obrigatória no `POST`; no `PATCH`, vazia ou ausente mantém a atual. A saída traz `api_key_last4` (`"****"` para chave com menos de 8 caracteres, `null` se a chave salva não puder ser decriptada, para o administrador ainda ver o provedor e recadastrá-la). `encrypted_api_key` nunca sai.
+- **`is_active`:** é ignorado no `POST` e no `PATCH`; só muda por `/activate/`, que responde `200` com o provedor. `POST` responde `201`, e `DELETE`, `204`. Apagar o ativo volta `VALIDATION` em `is_active`.
+- **`/test/`:** responde `200` com `model`, `latency_ms`, `input_tokens` e `output_tokens`. **`/models/`:** responde `200` com `{"models": [...]}`. Os dois usam timeout de 10 s, não o `timeout_seconds` do provedor, porque o painel espera a resposta.
+- **Erros de `/test/` e `/models/`:** chave, modelo ou URL recusados (`LLMPermanentError`) → `400` `VALIDATION`; provedor fora do ar ou lento (`LLMTemporaryError`) → `503` com `code` `INTERNAL_ERROR`, já que o contrato não tem código próprio para isso; `AI_ENCRYPTION_KEY` ausente ou trocada → `500` `INTERNAL_ERROR`. A mensagem sai em pt-BR e sem a chave.
 
 Os dois endpoints de recuperação ignoram o header `Authorization` (`authentication_classes = []`): um access token vencido no app não pode virar `401` numa tela de quem está deslogado. Fluxo completo em `architecture-core.md` §5.3.
 

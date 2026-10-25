@@ -61,14 +61,14 @@ Dashboard (bloco "Modelo de IA")
 
 ## Fase IA-3 — Backend: endpoints do administrador
 
-- [ ] `AIProviderViewSet` em `/api/v1/ai/providers/` (listar, criar, editar, apagar), com a mesma permissão de administrador de `/teachers/`. Professor recebe 404 (regra 8)
-- [ ] `POST /ai/providers/{id}/activate/` torna o provedor ativo
-- [ ] `POST /ai/providers/{id}/test/` roda `ia.check_connection` com timeout curto e devolve modelo e latência, ou erro no contrato padrão
-- [ ] `GET /ai/providers/{id}/models/` lista os modelos do provedor, para a tela oferecer um select em vez de campo livre
-- [ ] Serializer: `api_key` só de escrita, `api_key_last4` só de leitura. Erros do provedor traduzidos para pt-BR no contrato `{ "error": ... }`
-- [ ] `@extend_schema` com o serializer de resposta certo (evitar o defeito já visto em outros endpoints) e `bun run gen:api` para regenerar `types.gen.ts`
-- [ ] Testes de view: permissão, isolamento, chave nunca na resposta, ativação, teste de conexão e listagem de modelos com `ia` mockado
-- [ ] Docs: endpoints em `architecture-web-backend-api.md`
+- [x] `AIProviderViewSet` em `/api/v1/ai/providers/` (listar, criar, editar, apagar), com a mesma permissão de administrador de `/teachers/`. Professor recebe 403, como em `/teachers/`: a regra 8 vale para recurso de outro professor, e provedor de IA não tem dono
+- [x] `POST /ai/providers/{id}/activate/` torna o provedor ativo
+- [x] `POST /ai/providers/{id}/test/` roda `ia.check_connection` com timeout curto e devolve modelo e latência, ou erro no contrato padrão
+- [x] `GET /ai/providers/{id}/models/` lista os modelos do provedor, para a tela oferecer um select em vez de campo livre
+- [x] Serializer: `api_key` só de escrita, `api_key_last4` só de leitura. Erros do provedor traduzidos para pt-BR no contrato `{ "error": ... }`
+- [x] `@extend_schema` com o serializer de resposta certo (evitar o defeito já visto em outros endpoints) e `bun run gen:api` para regenerar `types.gen.ts`
+- [x] Testes de view: permissão, isolamento, chave nunca na resposta, ativação, teste de conexão e listagem de modelos com `ia` mockado
+- [x] Docs: endpoints em `architecture-web-backend-api.md`
 
 ## Fase IA-4 — Painel: bloco "Modelo de IA" no Dashboard
 
