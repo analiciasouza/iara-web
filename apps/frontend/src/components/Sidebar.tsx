@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import {
+	Bot,
 	HeartPulse,
 	LayoutDashboard,
 	LogOut,
@@ -22,6 +23,7 @@ const NAV_ITEMS: NavItem[] = [
 	{ label: "Dashboard", to: "/", icon: LayoutDashboard, exact: true },
 	{ label: "Professores", to: "/teachers", icon: Users },
 	{ label: "Bem-estar", to: "/wellbeing", icon: HeartPulse },
+	{ label: "Modelo de IA", to: "/ai-models", icon: Bot },
 ];
 
 export default function Sidebar() {

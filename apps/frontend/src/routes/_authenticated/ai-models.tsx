@@ -1,23 +1,38 @@
+import { createFileRoute } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { z } from "zod";
 import {
 	type AIProvider,
 	useActivateAIProvider,
 	useAIProviders,
 } from "#/api/ai-providers";
 import { getErrorMessage } from "#/api/errors";
-import DataTable, { createDataTableColumnHelper } from "#/components/DataTable";
-import ErrorState from "#/components/ErrorState";
-import StatusNotice from "#/components/StatusNotice";
-import { Button } from "#/components/ui/button";
 import {
 	ActiveProviderCard,
 	ActiveProviderCardSkeleton,
-} from "./ActiveProviderCard";
-import AIProviderDialog from "./AIProviderDialog";
-import ApiKeyMask from "./ApiKeyMask";
-import DeleteAIProviderDialog from "./DeleteAIProviderDialog";
-import { PROVIDER_TYPE_LABELS } from "./provider-labels";
+} from "#/components/ai-providers/ActiveProviderCard";
+import AIProviderDialog from "#/components/ai-providers/AIProviderDialog";
+import ApiKeyMask from "#/components/ai-providers/ApiKeyMask";
+import DeleteAIProviderDialog from "#/components/ai-providers/DeleteAIProviderDialog";
+import { PROVIDER_TYPE_LABELS } from "#/components/ai-providers/provider-labels";
+import ContentCard from "#/components/ContentCard";
+import DataTable, { createDataTableColumnHelper } from "#/components/DataTable";
+import ErrorState from "#/components/ErrorState";
+import PageHeader from "#/components/PageHeader";
+import StatusNotice from "#/components/StatusNotice";
+import { Button } from "#/components/ui/button";
+
+const aiModelsSearchSchema = z.object({
+	// Página na URL: sobrevive a recarregar e ao botão de voltar. Valor inválido
+	// cai na primeira página em vez de quebrar a tela.
+	page: z.number().int().min(1).optional().catch(undefined),
+});
+
+export const Route = createFileRoute("/_authenticated/ai-models")({
+	validateSearch: aiModelsSearchSchema,
+	component: AIModelsPage,
+});
 
 // Mesmo tamanho de página padrão do backend.
 const PAGE_SIZE = 20;
@@ -97,10 +112,10 @@ function buildColumns({
 	]);
 }
 
-/** Bloco "Modelo de IA" do Dashboard: o provedor em uso e os cadastrados. */
-export default function AIProvidersSection() {
-	const titleId = useId();
-	const [page, setPage] = useState(1);
+/** Tela "Modelo de IA": o provedor em uso e os cadastrados. */
+function AIModelsPage() {
+	const { page = 1 } = Route.useSearch();
+	const navigate = Route.useNavigate();
 	// O backend devolve o ativo primeiro: a primeira página basta para o cartão.
 	const firstPage = useAIProviders({ page: 1, pageSize: PAGE_SIZE });
 	const currentPage = useAIProviders({ page, pageSize: PAGE_SIZE });
@@ -149,84 +164,86 @@ export default function AIProvidersSection() {
 	);
 
 	return (
-		<section
-			aria-labelledby={titleId}
-			className="mt-8 grid gap-6 border-t border-border pt-8"
-		>
-			<div className="flex flex-wrap items-start justify-between gap-4">
-				<div className="min-w-0">
-					<h2 id={titleId} className="text-2xl font-normal text-foreground">
-						Modelo de IA
-					</h2>
-					<p className="mt-1 text-sm text-foreground">
-						Modelo usado na geração de planos de aula. A troca vale na próxima
-						geração.
-					</p>
+		<>
+			<PageHeader
+				title="Modelo de IA"
+				description="Modelo usado na geração de planos de aula. A troca vale na próxima geração."
+				action={
+					<Button
+						variant="outline"
+						onClick={() => showDialog({ type: "create" })}
+					>
+						<Plus aria-hidden="true" />
+						Adicionar modelo
+					</Button>
+				}
+			/>
+			<ContentCard>
+				<div className="grid gap-6">
+					<StatusNotice message={notice} />
+					{activateProvider.isError && (
+						<p
+							role="alert"
+							className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+						>
+							{getErrorMessage(activateProvider.error)}
+						</p>
+					)}
+
+					{firstPage.isPending ? (
+						<>
+							<output className="sr-only">Carregando modelos de IA…</output>
+							<ActiveProviderCardSkeleton />
+						</>
+					) : firstPage.isError ? (
+						<ErrorState
+							message={getErrorMessage(firstPage.error)}
+							onRetry={() => void firstPage.refetch()}
+						/>
+					) : firstPage.data.count === 0 ? (
+						<p className="text-base text-foreground">
+							Nenhum modelo de IA configurado. Sem um modelo em uso, a geração
+							usa a configuração do servidor, se houver. Use "Adicionar modelo"
+							para cadastrar o primeiro.
+						</p>
+					) : (
+						<>
+							<ActiveProviderCard
+								provider={firstPage.data.results.find((item) => item.is_active)}
+								onEdit={(provider) => showDialog({ type: "edit", provider })}
+							/>
+							<DataTable
+								title="Modelos cadastrados"
+								columns={columns}
+								data={currentPage.data?.results}
+								rowCount={currentPage.data?.count}
+								pagination={{ pageIndex: page - 1, pageSize: PAGE_SIZE }}
+								onPaginationChange={({ pageIndex }) =>
+									void navigate({
+										// A primeira página não precisa aparecer na URL.
+										search: {
+											page: pageIndex === 0 ? undefined : pageIndex + 1,
+										},
+									})
+								}
+								getRowId={(provider) => provider.id}
+								isPending={currentPage.isPending}
+								isUpdating={currentPage.isFetching && !currentPage.isPending}
+								error={
+									currentPage.isError
+										? {
+												message: getErrorMessage(currentPage.error),
+												onRetry: () => void currentPage.refetch(),
+											}
+										: undefined
+								}
+								loadingLabel="Carregando modelos de IA…"
+								emptyMessage="Nenhum modelo nesta página."
+							/>
+						</>
+					)}
 				</div>
-				<Button
-					variant="outline"
-					onClick={() => showDialog({ type: "create" })}
-				>
-					<Plus aria-hidden="true" />
-					Adicionar modelo
-				</Button>
-			</div>
-
-			<StatusNotice message={notice} />
-			{activateProvider.isError && (
-				<p
-					role="alert"
-					className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-				>
-					{getErrorMessage(activateProvider.error)}
-				</p>
-			)}
-
-			{firstPage.isPending ? (
-				<>
-					<output className="sr-only">Carregando modelos de IA…</output>
-					<ActiveProviderCardSkeleton />
-				</>
-			) : firstPage.isError ? (
-				<ErrorState
-					message={getErrorMessage(firstPage.error)}
-					onRetry={() => void firstPage.refetch()}
-				/>
-			) : firstPage.data.count === 0 ? (
-				<p className="text-base text-foreground">
-					Nenhum modelo de IA configurado. Sem um modelo em uso, a geração usa a
-					configuração do servidor, se houver. Use "Adicionar modelo" para
-					cadastrar o primeiro.
-				</p>
-			) : (
-				<>
-					<ActiveProviderCard
-						provider={firstPage.data.results.find((item) => item.is_active)}
-						onEdit={(provider) => showDialog({ type: "edit", provider })}
-					/>
-					<DataTable
-						title="Modelos cadastrados"
-						columns={columns}
-						data={currentPage.data?.results}
-						rowCount={currentPage.data?.count}
-						pagination={{ pageIndex: page - 1, pageSize: PAGE_SIZE }}
-						onPaginationChange={({ pageIndex }) => setPage(pageIndex + 1)}
-						getRowId={(provider) => provider.id}
-						isPending={currentPage.isPending}
-						isUpdating={currentPage.isFetching && !currentPage.isPending}
-						error={
-							currentPage.isError
-								? {
-										message: getErrorMessage(currentPage.error),
-										onRetry: () => void currentPage.refetch(),
-									}
-								: undefined
-						}
-						loadingLabel="Carregando modelos de IA…"
-						emptyMessage="Nenhum modelo nesta página."
-					/>
-				</>
-			)}
+			</ContentCard>
 
 			{(openDialog?.type === "create" || openDialog?.type === "edit") && (
 				<AIProviderDialog
@@ -245,6 +262,6 @@ export default function AIProvidersSection() {
 					onSuccess={finishDialog}
 				/>
 			)}
-		</section>
+		</>
 	);
 }

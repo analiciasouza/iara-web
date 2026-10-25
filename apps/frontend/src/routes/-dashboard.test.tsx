@@ -47,11 +47,8 @@ describe("rota / (Dashboard)", () => {
 			),
 		).toBeInTheDocument();
 		await statCard("Professores ativos");
-		// A única ação da página é a do bloco "Modelo de IA", não do cabeçalho.
-		expect(within(main).getAllByRole("button")).toHaveLength(1);
-		expect(
-			within(main).getByRole("button", { name: "Adicionar modelo" }),
-		).toBeInTheDocument();
+		// O Dashboard só mostra números: nenhuma ação na área de conteúdo.
+		expect(within(main).queryAllByRole("button")).toHaveLength(0);
 	});
 
 	it("mostra os três números formatados em pt-BR", async () => {

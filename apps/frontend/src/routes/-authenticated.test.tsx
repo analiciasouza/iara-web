@@ -114,11 +114,13 @@ describe("layout autenticado", () => {
 			"Dashboard",
 			"Professores",
 			"Bem-estar",
+			"Modelo de IA",
 		]);
 		expect(links[0]).toHaveAttribute("aria-current", "page");
 		expect(links[0]).toHaveAttribute("href", "/");
 		expect(links[1]).toHaveAttribute("href", "/teachers");
 		expect(links[2]).toHaveAttribute("href", "/wellbeing");
+		expect(links[3]).toHaveAttribute("href", "/ai-models");
 		expect(
 			await within(screen.getByRole("banner")).findByText(ADMIN_ME.name),
 		).toBeInTheDocument();
@@ -157,7 +159,7 @@ describe("layout autenticado", () => {
 			name: "Navegação principal",
 		});
 		const icons = nav.querySelectorAll("svg");
-		expect(icons).toHaveLength(3);
+		expect(icons).toHaveLength(4);
 		for (const icon of icons) {
 			expect(icon).toHaveAttribute("aria-hidden", "true");
 		}
@@ -166,6 +168,7 @@ describe("layout autenticado", () => {
 	it.each([
 		["Professores", "/teachers"],
 		["Bem-estar", "/wellbeing"],
+		["Modelo de IA", "/ai-models"],
 	])(
 		"o menu leva à tela %s sem recarregar a página e marca o link ativo",
 		async (name, path) => {
@@ -192,7 +195,7 @@ describe("layout autenticado", () => {
 		},
 	);
 
-	it.each(["/teachers", "/wellbeing"])(
+	it.each(["/teachers", "/wellbeing", "/ai-models"])(
 		"%s também fica atrás da guarda",
 		async (path) => {
 			const router = renderApp(path);

@@ -140,6 +140,12 @@ Implementado com o backend na branch `feature/wellbeing-external-link`, [PR #27]
 - [x] `architecture-web-frontend.md` atualizado no mesmo commit
 - [ ] PR #27 mesclado em `develop`
 
+### Tela "Modelo de IA" (branch `feature/ai-models-page`)
+
+- [x] Bloco "Modelo de IA" saiu do Dashboard e virou a rota `/ai-models`, com item no menu lateral (ícone `Bot`). Exceção à regra "nenhuma tela nova sem tirar outra", aprovada pela usuária em 25/10/2026: o painel passa a ter cinco telas
+- [x] "Adicionar modelo" no `PageHeader` e página da tabela na URL (`?page=`), como em Professores
+- [x] Testes movidos para `-ai-models.test.tsx` e `-ai-models-form.test.tsx`; docs (`prd.md` §5, `CLAUDE.md`, `AGENTS.md`, `architecture-web-frontend.md` §11, skill `iara-ui`) atualizados
+
 ## Pendências de documentação
 
 - [ ] `docs/architecture/architecture-web.md` voltou a ser o documento inteiro (1224 linhas, acima do limite de 300) no merge `85bc98e` e convive com os 7 arquivos `architecture-web-*.md` — conteúdo duplicado. Restaurar o índice do commit `68d1592`, levando para os arquivos divididos o que o PR #13 mudou no documento único (§9.1, §10, §11)
