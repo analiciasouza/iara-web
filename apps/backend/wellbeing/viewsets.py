@@ -2,7 +2,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -19,7 +19,7 @@ from .serializers import (
     WellbeingModuleSerializer,
     WellbeingModuleUpdateSerializer,
 )
-from .services import MediaNotFoundError
+from .services import InvalidExternalLinkError, MediaNotFoundError
 
 
 class WellbeingCategoryViewSet(
@@ -88,7 +88,10 @@ class WellbeingModuleViewSet(
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        module = services.create_module(**serializer.validated_data)
+        try:
+            module = services.create_module(**serializer.validated_data)
+        except InvalidExternalLinkError as exc:
+            raise ValidationError({exc.field: [str(exc)]}) from exc
         return Response(WellbeingModuleSerializer(module).data, status=status.HTTP_201_CREATED)
 
     @extend_schema(
@@ -98,7 +101,10 @@ class WellbeingModuleViewSet(
         instance = self.get_object()
         serializer = self.get_serializer(instance, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        module = services.update_module(module=instance, **serializer.validated_data)
+        try:
+            module = services.update_module(module=instance, **serializer.validated_data)
+        except InvalidExternalLinkError as exc:
+            raise ValidationError({exc.field: [str(exc)]}) from exc
         return Response(WellbeingModuleSerializer(module).data)
 
     @extend_schema(

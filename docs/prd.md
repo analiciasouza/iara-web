@@ -133,11 +133,12 @@ Fixadas por decisão de escopo (`architecture-core.md` §11.8) — três número
 
 **Funcionalidades:**
 - Listar categorias de bem-estar.
-- Listar e visualizar módulos publicados, com suas mídias.
-- (Administração) Criar, editar, apagar módulos e fazer upload de mídia; controlar o que está publicado vs. rascunho.
+- Listar e visualizar módulos publicados, com suas mídias e, quando houver, um link público opcional (ex.: vídeo do YouTube) com título próprio.
+- (Administração) Criar, editar, apagar módulos, fazer upload de mídia e definir ou remover o link; controlar o que está publicado vs. rascunho.
 
 **Critérios de aceite:**
 - [ ] Professor nunca vê conteúdo em rascunho.
+- [ ] O link do módulo é no máximo um, só `https` para endereço público e sempre acompanhado de título.
 - [ ] Mídia carrega diretamente do storage, sem depender do backend estar disponível no momento do download.
 - [ ] **O sistema não coleta estado emocional do professor** — o conteúdo é de entrega (leitura/visualização), nunca de registro. Decisão de produto explícita por proteção de dado sensível (LGPD).
 
@@ -199,7 +200,7 @@ Escopo travado em **quatro telas**, decisão de produto para proteger o cronogra
 | Login | E-mail + senha |
 | Dashboard | Os três números de uso (§3.2) e, abaixo deles, o bloco "Modelo de IA" (§4.7): faz parte do Dashboard, não é tela nova |
 | Professores | Tabela, criar/editar, vincular a instituição |
-| Bem-estar | Tabela de módulos, CRUD, upload de mídia |
+| Bem-estar | Tabela de módulos, CRUD, upload de mídia, link opcional |
 
 **Regra de produto:** nenhuma tela nova entra sem que outra saia. Qualquer pedido de nova tela é, por definição, uma renegociação de escopo — não uma adição.
 
@@ -274,7 +275,7 @@ Itens que **não bloqueiam desenvolvimento**, mas precisam de decisão de produt
 | Aula | Um evento agendado no cronograma do professor, opcionalmente ligado a um plano de aula |
 | Atividade | Uma tarefa pontual do professor, com horário, que pode ou não pertencer a uma aula, e que gera lembrete |
 | Cronograma | Visão semanal/por período de aulas e atividades do professor |
-| Módulo de bem-estar | Unidade de conteúdo (texto + mídia) sobre bem-estar do professor, organizada por categoria |
+| Módulo de bem-estar | Unidade de conteúdo (texto + mídia + link opcional) sobre bem-estar do professor, organizada por categoria |
 | Instituição | Escola ou rede de ensino à qual um professor está vinculado |
 | Vínculo | A relação entre um professor e uma instituição — um professor pode ter vários |
 

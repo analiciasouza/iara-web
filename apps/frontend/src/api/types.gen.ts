@@ -1108,6 +1108,13 @@ export interface components {
             summary?: string;
             /** @description Markdown. */
             body?: string;
+            /**
+             * Format: uri
+             * @description Link público opcional (https). Vazio quando o módulo não tem link.
+             */
+            link_url?: string;
+            /** @description Obrigatório quando houver `link_url`; vazio quando não houver. */
+            link_title?: string;
             is_published?: boolean;
             position?: number;
         };
@@ -1249,6 +1256,13 @@ export interface components {
             readonly summary: string;
             /** @description Markdown. */
             readonly body: string;
+            /**
+             * Format: uri
+             * @description Link público opcional (https). Vazio quando o módulo não tem link.
+             */
+            readonly link_url: string;
+            /** @description Obrigatório quando houver `link_url`; vazio quando não houver. */
+            readonly link_title: string;
             readonly is_published: boolean;
             readonly position: number;
             readonly media: components["schemas"]["WellbeingMedia"][];
@@ -1264,6 +1278,13 @@ export interface components {
             summary?: string;
             /** @description Markdown. */
             body?: string;
+            /**
+             * Format: uri
+             * @description Link público opcional (https). Vazio quando o módulo não tem link.
+             */
+            link_url?: string;
+            /** @description Obrigatório quando houver `link_url`; vazio quando não houver. */
+            link_title?: string;
             is_published?: boolean;
             position?: number;
         };

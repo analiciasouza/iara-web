@@ -124,6 +124,8 @@ Quatro, e só.
 
 **Bem-estar.** Cadastro e edição são um formulário dentro do `ContentCard`, no lugar da lista — não diálogo nem rota nova: quem decide o que o cartão mostra é estado local de `wellbeing.tsx`. Depois de cadastrar, a tela fica no formulário em modo edição, porque o upload de mídia exige o módulo já criado.
 
+O formulário tem "Título do link" e "Link (URL)" depois de "Conteúdo (Markdown)". O cliente só confere tamanho, o `https://` e o título junto da URL; o host público só o backend valida ([§4.5](architecture-web-backend-domains-support.md#45-wellbeing)). Com link gravado, "Link salvo" mostra o título e abre a URL em nova aba. A tabela não mudou.
+
 **Dashboard.** `success_rate` chega do backend já em percentual (0–100, uma casa decimal); a tela só formata em pt-BR.
 
 **Bloco "Modelo de IA".** `AIProvidersSection` fica no mesmo `ContentCard` do Dashboard, abaixo dos três números. Não é tela nova: o painel continua com quatro. O bloco não existe no Figma ([`frontend-design-guidelines.md`](../frontend-design-guidelines.md) §7).

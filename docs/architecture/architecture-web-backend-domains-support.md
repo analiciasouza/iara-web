@@ -69,6 +69,8 @@ class WellbeingModule(BaseModel):
     title = models.CharField(max_length=200)
     summary = models.CharField(max_length=500, blank=True)
     body = models.TextField(blank=True)              # markdown
+    link_url = models.URLField(max_length=500, blank=True)    # https público
+    link_title = models.CharField(max_length=200, blank=True)
     is_published = models.BooleanField(default=False)
     position = models.PositiveIntegerField(default=0)
 
@@ -92,6 +94,13 @@ class WellbeingMedia(BaseModel):
 **`is_published` separa rascunho de conteúdo visível.** O mobile só recebe `is_published=True`; o painel enxerga tudo. Do mesmo jeito, o professor só recebe categoria com `is_active=True`.
 
 **`size_bytes` e `page_count` são calculados no upload** (`services.add_media`). As páginas do PDF vêm do `pypdf`, Python puro, sem dependência de sistema. PDF ilegível é gravado com `page_count` `null`, sem bloquear o upload. A duração de vídeo não é guardada: o app a lê do player, para não trazer `ffprobe` para o servidor. Sem esse campo, o admin edita conteúdo ao vivo na frente dos professores.
+
+**Link público opcional (`link_url` + `link_title`).** Decidido pela usuária em 25/10/2026:
+
+- Um link por módulo, em campos do próprio módulo e não como item de `media` — um tipo novo em `media` quebraria o app mobile já instalado (regra 4 do `CLAUDE.md`). Vale qualquer URL `https` pública, não só vídeo.
+- `services.validate_external_link`, chamado por `create_module` e `update_module`, é só sintático, sem resolver DNS. Recusa esquema diferente de `https`, `localhost`, sufixos `.localhost`, `.local` e `.internal` e IP literal não público (privado, loopback, link-local, reservado, multicast, inclusive IPv4 dentro de IPv6).
+- Os dois campos andam juntos: URL sem título é erro em `link_title`, e título sem URL também. Os dois vazios removem o link. No `PATCH`, o campo que não veio vale o valor gravado.
+- O Django admin salva direto no model; `WellbeingModuleAdminForm` reaplica a mesma regra.
 
 **Nunca montar URL de arquivo à mão.** Sempre `media.file.url` — é isso que permite trocar disco local por S3 sem tocar em código.
 

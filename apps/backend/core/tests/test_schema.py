@@ -315,3 +315,20 @@ def test_error_hook_skips_path_level_keys() -> None:
 
     assert result["paths"]["/x/"]["parameters"] == []
     assert "default" in result["paths"]["/x/"]["get"]["responses"]
+
+
+def test_wellbeing_module_link_fields_only_extend_the_contract(schema: dict) -> None:
+    """Regra 4: o link entra sem mudar a obrigatoriedade de nenhum campo já publicado."""
+    components = schema["components"]["schemas"]
+    read = components["WellbeingModule"]
+    create = components["WellbeingModuleCreate"]
+    update = components["PatchedWellbeingModuleUpdate"]
+
+    for name in ("link_url", "link_title"):
+        assert read["properties"][name]["type"] == "string"
+        assert name in read["required"], "a leitura sempre traz o campo, mesmo vazio"
+        assert name in create["properties"]
+        assert name in update["properties"]
+    assert read["properties"]["link_url"]["format"] == "uri"
+    assert sorted(create["required"]) == ["category", "title"]
+    assert "required" not in update

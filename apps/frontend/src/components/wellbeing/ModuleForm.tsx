@@ -66,6 +66,8 @@ export default function ModuleForm({
 	const uploadMedia = useUploadWellbeingMedia();
 	// No cadastro, o id só existe depois do primeiro "Salvar".
 	const [moduleId, setModuleId] = useState(module?.id ?? null);
+	// O link salvo exibido no formulário; no cadastro, só existe depois de salvar.
+	const [savedModule, setSavedModule] = useState(module);
 	const [notice, setNotice] = useState<string | null>(null);
 	const titleId = useId();
 	const formId = useId();
@@ -83,6 +85,7 @@ export default function ModuleForm({
 		}
 		const created = await createModule.mutateAsync(values);
 		setModuleId(created.id);
+		setSavedModule(created);
 		setNotice(
 			`Conteúdo ${values.title} cadastrado. Agora você pode adicionar anexos.`,
 		);
@@ -106,6 +109,7 @@ export default function ModuleForm({
 							module={module}
 							categories={options}
 							isEditing={moduleId !== null}
+							savedModule={savedModule}
 							onSave={save}
 						/>
 						{moduleId ? (
@@ -163,26 +167,57 @@ export default function ModuleForm({
 }
 
 const INTEGER_MESSAGE = "Informe um número inteiro.";
+const LINK_FIELDS = ["link_url", "link_title"];
+
+// A regra entre os dois campos só roda quando cada um, sozinho, é válido:
+// assim aparece junto dos erros dos outros campos, sem sobrepor o erro de https.
+const whenLinkFieldsAreValid = ({
+	issues,
+}: {
+	issues: readonly { path?: readonly PropertyKey[] }[];
+}) => !issues.some((issue) => LINK_FIELDS.includes(String(issue.path?.[0])));
 
 // Só o óbvio é validado no cliente, espelhando os limites do backend; a
 // validação que vale é a dele.
-const moduleSchema = z.object({
-	title: z
-		.string()
-		.trim()
-		.min(1, { error: "Informe o título." })
-		.max(200, { error: "O título deve ter no máximo 200 caracteres." }),
-	summary: z.string().max(500, {
-		error: "O resumo deve ter no máximo 500 caracteres.",
-	}),
-	body: z.string(),
-	category: z.string().min(1, { error: "Selecione uma categoria." }),
-	is_published: z.boolean(),
-	position: z
-		.number({ error: INTEGER_MESSAGE })
-		.int({ error: INTEGER_MESSAGE })
-		.min(0, { error: "A posição não pode ser negativa." }),
-});
+const moduleSchema = z
+	.object({
+		title: z
+			.string()
+			.trim()
+			.min(1, { error: "Informe o título." })
+			.max(200, { error: "O título deve ter no máximo 200 caracteres." }),
+		summary: z.string().max(500, {
+			error: "O resumo deve ter no máximo 500 caracteres.",
+		}),
+		body: z.string(),
+		link_title: z.string().trim().max(200, {
+			error: "O título do link deve ter no máximo 200 caracteres.",
+		}),
+		// O host público só o backend confere (`validate_external_link`).
+		link_url: z
+			.string()
+			.trim()
+			.max(500, { error: "O link deve ter no máximo 500 caracteres." })
+			.refine((url) => url === "" || /^https:\/\//i.test(url), {
+				error: "O link deve começar com https://.",
+			}),
+		category: z.string().min(1, { error: "Selecione uma categoria." }),
+		is_published: z.boolean(),
+		position: z
+			.number({ error: INTEGER_MESSAGE })
+			.int({ error: INTEGER_MESSAGE })
+			.min(0, { error: "A posição não pode ser negativa." }),
+	})
+	.refine((values) => values.link_url === "" || values.link_title !== "", {
+		path: ["link_title"],
+		error: "Informe o título do link.",
+		when: whenLinkFieldsAreValid,
+	})
+	.refine((values) => values.link_url !== "" || values.link_title === "", {
+		path: ["link_title"],
+		error: "O título só pode ser preenchido junto com o link.",
+		when: whenLinkFieldsAreValid,
+	});
 
 type ModuleValues = z.infer<typeof moduleSchema>;
 
@@ -190,6 +225,8 @@ const MODULE_FIELDS = [
 	"title",
 	"summary",
 	"body",
+	"link_title",
+	"link_url",
 	"category",
 	"is_published",
 	"position",
@@ -206,6 +243,8 @@ type ModuleFieldsProps = {
 	categories: WellbeingCategory[];
 	/** O select "Visibilidade" é cinza no cadastro e verde na edição, como no design. */
 	isEditing: boolean;
+	/** Última versão salva do conteúdo: dela vem o link exibido como "Link salvo". */
+	savedModule?: WellbeingModule;
 	/** Rejeita com o erro do backend, que o formulário leva aos campos. */
 	onSave: (values: ModuleValues) => Promise<void>;
 };
@@ -215,9 +254,11 @@ function ModuleFields({
 	module,
 	categories,
 	isEditing,
+	savedModule,
 	onSave,
 }: ModuleFieldsProps) {
 	const categoryLabelId = useId();
+	const linkHintId = useId();
 	const visibilityVariant = isEditing ? "filled-primary" : "filled-secondary";
 	const form = useForm<ModuleValues>({
 		resolver: zodResolver(moduleSchema),
@@ -225,6 +266,8 @@ function ModuleFields({
 			title: module?.title ?? "",
 			summary: module?.summary ?? "",
 			body: module?.body ?? "",
+			link_title: module?.link_title ?? "",
+			link_url: module?.link_url ?? "",
 			category: module?.category ?? "",
 			is_published: module?.is_published ?? false,
 			position: module?.position ?? 0,
@@ -281,6 +324,46 @@ function ModuleFields({
 								<Textarea {...field} />
 							</FormControl>
 							<FormMessage />
+						</FormItem>
+					)}
+				/>
+				<FormField
+					control={form.control}
+					name="link_title"
+					render={({ field }) => (
+						<FormItem>
+							<FormLabel variant="field">Título do link</FormLabel>
+							<FormControl>
+								<Input autoComplete="off" {...field} />
+							</FormControl>
+							<FormMessage />
+						</FormItem>
+					)}
+				/>
+				<FormField
+					control={form.control}
+					name="link_url"
+					render={({ field }) => (
+						<FormItem>
+							<FormLabel variant="field">Link (URL)</FormLabel>
+							<FormControl aria-describedby={linkHintId}>
+								<Input
+									type="url"
+									inputMode="url"
+									autoComplete="off"
+									{...field}
+								/>
+							</FormControl>
+							<p id={linkHintId} className="text-sm text-foreground">
+								Opcional. Ex.: um vídeo do YouTube. Use um endereço https://
+							</p>
+							<FormMessage />
+							{savedModule?.link_url && (
+								<SavedLink
+									url={savedModule.link_url}
+									title={savedModule.link_title}
+								/>
+							)}
 						</FormItem>
 					)}
 				/>
@@ -385,5 +468,23 @@ function CategoryOption({ category }: { category: WellbeingCategory }) {
 				{category.name}
 			</Label>
 		</div>
+	);
+}
+
+/** Link já salvo no conteúdo, para conferir o destino antes de trocá-lo. */
+function SavedLink({ url, title }: { url: string; title: string }) {
+	return (
+		<p className="text-sm text-foreground">
+			Link salvo:{" "}
+			{/* `url` vem da API, que só aceita https público: nunca é montada aqui. */}
+			<a
+				href={url}
+				target="_blank"
+				rel="noopener noreferrer"
+				className="rounded-lg font-medium underline outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+			>
+				{title} <span className="sr-only">(abre em nova aba)</span>
+			</a>
+		</p>
 	);
 }
