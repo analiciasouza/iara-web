@@ -197,7 +197,7 @@ Escopo travado em **quatro telas**, decisão de produto para proteger o cronogra
 | Tela | Conteúdo |
 |---|---|
 | Login | E-mail + senha |
-| Dashboard | Os três números de uso (§3.2) e o bloco "Modelo de IA" (§4.7) |
+| Dashboard | Os três números de uso (§3.2) e, abaixo deles, o bloco "Modelo de IA" (§4.7): faz parte do Dashboard, não é tela nova |
 | Professores | Tabela, criar/editar, vincular a instituição |
 | Bem-estar | Tabela de módulos, CRUD, upload de mídia |
 

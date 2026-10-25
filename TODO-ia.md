@@ -72,14 +72,14 @@ Dashboard (bloco "Modelo de IA")
 
 ## Fase IA-4 — Painel: bloco "Modelo de IA" no Dashboard
 
-- [ ] **Design:** o bloco não existe no Figma. Desenhar lá antes ou montar com os tokens e primitivos existentes e conferir com a usuária (`frontend-design-guidelines.md`)
-- [ ] Hooks em `src/api/` (`useAIProviders`, `useCreateAIProvider`, `useUpdateAIProvider`, `useActivateAIProvider`, `useTestAIProvider`, `useAIProviderModels`), com chaves em `queryKeys` e invalidação nas mutações
-- [ ] Bloco no Dashboard: provedor ativo (nome, modelo, chave mascarada `••••1234`) e lista dos cadastrados, com a ação "Ativar"
-- [ ] Diálogo de cadastro/edição: tipo de provedor (preenche a URL padrão), URL, chave (campo de senha, em branco na edição significa "manter a atual"), modelo (select vindo de `/models/`, com campo livre de reserva) e os opcionais em "Avançado"
-- [ ] Botão "Testar conexão", com o resultado anunciado (`aria-live`)
-- [ ] Estados de carregando, vazio ("Nenhum modelo de IA configurado"), erro e com dados. Erros do backend vão para os campos do formulário
-- [ ] Testes `vitest`: listagem, cadastro, edição sem trocar a chave, ativação, teste de conexão, erro de validação. `biome ci`, `tsc --noEmit` e `bun run build` verdes, cobertura ≥ 90%
-- [ ] Docs: `prd.md` §5 e `architecture-web-frontend.md` (Dashboard com o bloco), `CLAUDE.md` e `AGENTS.md` (seção "Escopo do painel web")
+- [x] **Design:** o bloco não existe no Figma. Montado com os tokens e primitivos existentes; proposta aprovada pela usuária sem frame no Figma (registrado em `frontend-design-guidelines.md` §7)
+- [x] Hooks em `src/api/` (`useAIProviders`, `useCreateAIProvider`, `useUpdateAIProvider`, `useActivateAIProvider`, `useTestAIProvider`, `useAIProviderModels`), com chaves em `queryKeys` e invalidação nas mutações
+- [x] Bloco no Dashboard: provedor ativo (nome, modelo, chave mascarada `••••1234`) e lista dos cadastrados, com a ação "Ativar"
+- [x] Diálogo de cadastro/edição: tipo de provedor (preenche a URL padrão), URL, chave (campo de senha, em branco na edição significa "manter a atual"), modelo (select vindo de `/models/`, com campo livre de reserva) e os opcionais em "Avançado"
+- [x] Botão "Testar conexão", com o resultado anunciado (`aria-live`)
+- [x] Estados de carregando, vazio ("Nenhum modelo de IA configurado"), erro e com dados. Erros do backend vão para os campos do formulário
+- [x] Testes `vitest`: listagem, cadastro, edição sem trocar a chave, ativação, teste de conexão, erro de validação. `biome ci`, `tsc --noEmit` e `bun run build` verdes, cobertura ≥ 90%
+- [x] Docs: `prd.md` §5 e `architecture-web-frontend.md` (Dashboard com o bloco), `CLAUDE.md` e `AGENTS.md` (seção "Escopo do painel web")
 
 ## Fase IA-5 — Primeira geração real e troca pelo painel
 

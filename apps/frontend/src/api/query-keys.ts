@@ -3,6 +3,7 @@
 // que invalidar a base invalide todas as variações.
 const teachers = ["teachers"] as const;
 const wellbeingModules = ["wellbeing", "modules"] as const;
+const aiProviders = ["ai", "providers"] as const;
 
 export const queryKeys = {
 	me: ["auth", "me"] as const,
@@ -17,4 +18,9 @@ export const queryKeys = {
 	wellbeingModuleDetail: (id: string) =>
 		[...wellbeingModules, "detail", id] as const,
 	reportSummary: ["reports", "summary"] as const,
+	aiProviders,
+	aiProviderList: (params: { page: number; pageSize: number }) =>
+		[...aiProviders, "list", params] as const,
+	aiProviderModels: (id: string | undefined) =>
+		[...aiProviders, "models", id] as const,
 };

@@ -41,6 +41,7 @@ Tamanhos além de `default` e `icon`: `wide` (largura fixa, par de ações do fo
   | `filled-primary` | pílula `bg-primary` com texto `background` | "Visibilidade" na edição de conteúdo |
 
 - RadioGroup (`ui/radio-group.tsx`, sobre `@radix-ui/react-radio-group`): botões de opção em linha, quatro por linha no frame, quebrando com mais opções; cada opção tem um `Label` `option`. Uso: categoria do conteúdo. O nome do grupo é um `Label` `field` ligado por `aria-labelledby`.
+- Switch (`ui/switch.tsx`, sobre `@radix-ui/react-switch`): liga/desliga com `Label` ao lado. Uso: "Resposta em JSON" no diálogo de modelo de IA. Sem frame no Figma — padrão do projeto.
 - Campo de senha: ícone de cadeado à esquerda e botão de olho à direita.
 - Estado de erro e de foco não foram desenhados: padrão de `ui-accessibility` e `backend-form-errors`.
 - Contraste da borda e do placeholder: ver "Contraste" em `tokens.md`.
@@ -97,6 +98,10 @@ Um componente só para desativar professor, excluir conteúdo e remover anexo. N
   - lixeira em `destructive` à direita (`icon-lg`).
   - Tamanho do arquivo, que o protótipo mostra, não existe na API.
 - Progresso de envio não foi desenhado e o `fetch` não informa percentual: indicação indeterminada (`ui-states`).
+
+## Collapsible
+
+`ui/collapsible.tsx`, sobre `@radix-ui/react-collapsible`: seção recolhível com gatilho de texto e chevron, fechada por padrão. Uso: "Avançado" no diálogo de modelo de IA, que abre sozinho quando o backend devolve erro num campo de dentro. Sem frame no Figma — padrão do projeto.
 
 ## StatCard (Dashboard)
 

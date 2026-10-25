@@ -78,13 +78,20 @@ function FormLabel({ className, ...props }: ComponentProps<typeof Label>) {
 	);
 }
 
-function FormControl(props: ComponentProps<typeof Slot>) {
+function FormControl({
+	"aria-describedby": hintId,
+	...props
+}: ComponentProps<typeof Slot>) {
 	const { error, formItemId, formMessageId } = useFormField();
+	// A dica do campo (`hintId`), quando houver, soma-se à mensagem de erro.
+	const describedBy = [hintId, error ? formMessageId : undefined]
+		.filter(Boolean)
+		.join(" ");
 	return (
 		<Slot
 			data-slot="form-control"
 			id={formItemId}
-			aria-describedby={error ? formMessageId : undefined}
+			aria-describedby={describedBy || undefined}
 			aria-invalid={!!error}
 			{...props}
 		/>

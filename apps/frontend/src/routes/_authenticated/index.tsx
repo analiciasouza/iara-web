@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { FileText, TrendingUp, UserCheck } from "lucide-react";
 import { getErrorMessage } from "#/api/errors";
 import { useReportSummary } from "#/api/reports";
+import AIProvidersSection from "#/components/ai-providers/AIProvidersSection";
 import ContentCard from "#/components/ContentCard";
 import ErrorState from "#/components/ErrorState";
 import PageHeader from "#/components/PageHeader";
@@ -23,7 +24,10 @@ function DashboardPage() {
 				description="Acompanhe os principais indicadores de uso da plataforma."
 			/>
 			<ContentCard>
-				<SummaryStats />
+				<section aria-label="Indicadores">
+					<SummaryStats />
+				</section>
+				<AIProvidersSection />
 			</ContentCard>
 		</>
 	);
