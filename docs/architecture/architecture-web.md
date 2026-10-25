@@ -41,6 +41,7 @@ Identificador em inglês é o padrão do ecossistema — Django, DRF, React e as
 | Bem-estar | `wellbeing` |
 | Módulo de bem-estar | `wellbeing_module` / `WellbeingModule` |
 | Dispositivo de push | `push_device` / `PushDevice` |
+| Provedor de IA (modelo de IA no painel) | `ai_provider` / `AIProvider`, app `ai_providers` |
 
 ---
 
@@ -1342,7 +1343,7 @@ Nenhuma bloqueia o início da implementação — todas foram isoladas atrás de
 | §0–§1 | Escopo, convenção de idioma e estrutura do monorepo | este arquivo |
 | §2–§3 | Backend — estrutura e camadas | [`architecture-web-backend-structure.md`](architecture-web-backend-structure.md) |
 | §4.1–§4.3 | Backend — modelo de dados, `accounts`, `lesson_plans` | [`architecture-web-backend-domains-core.md`](architecture-web-backend-domains-core.md) |
-| §4.4–§4.7 | Backend — `schedule`, `wellbeing`, `notifications`, `reports` | [`architecture-web-backend-domains-support.md`](architecture-web-backend-domains-support.md) |
+| §4.4–§4.8 | Backend — `schedule`, `wellbeing`, `notifications`, `reports`, `ai_providers` | [`architecture-web-backend-domains-support.md`](architecture-web-backend-domains-support.md) |
 | §5–§7 | Backend — `core/`, API (superfície, convenções, permissões, throttle) e configuração | [`architecture-web-backend-api.md`](architecture-web-backend-api.md) |
 | §8 | `apps/ia` | [`architecture-web-ia.md`](architecture-web-ia.md) |
 | §9–§12 | `apps/frontend` | [`architecture-web-frontend.md`](architecture-web-frontend.md) |

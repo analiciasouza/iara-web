@@ -2,8 +2,10 @@ from decimal import Decimal
 
 import ia
 import pytest
+from cryptography.fernet import Fernet
 
 from accounts.tests.factories import UserFactory
+from ai_providers.tests.factories import PLAIN_API_KEY, AIProviderFactory
 from lesson_plans import services
 from lesson_plans.models import PlanStatus
 from lesson_plans.signals import generation_finished
@@ -79,7 +81,7 @@ class TestRunGeneration:
     def test_success_marks_completed_and_fills_metadata(self, monkeypatch) -> None:
         lesson_plan = LessonPlanFactory(status=PlanStatus.PENDING)
         fake_plan = _fake_generated_plan()
-        monkeypatch.setattr(ia, "generate_lesson_plan", lambda context: fake_plan)
+        monkeypatch.setattr(ia, "generate_lesson_plan", lambda context, settings: fake_plan)
 
         services.run_generation(str(lesson_plan.id))
 
@@ -98,7 +100,7 @@ class TestRunGeneration:
     def test_sends_generation_finished_when_the_plan_ends(self, monkeypatch, fails) -> None:
         lesson_plan = LessonPlanFactory(status=PlanStatus.PENDING)
 
-        def fake_generate(context):
+        def fake_generate(context, settings):
             if fails:
                 raise ia.LLMPermanentError("schema inválido")
             return _fake_generated_plan()
@@ -123,7 +125,7 @@ class TestRunGeneration:
         )
         captured = {}
 
-        def fake_generate(context):
+        def fake_generate(context, settings):
             captured.update(context)
             return _fake_generated_plan()
 
@@ -142,7 +144,7 @@ class TestRunGeneration:
     def test_permanent_error_marks_failed_with_message(self, monkeypatch) -> None:
         lesson_plan = LessonPlanFactory(status=PlanStatus.PENDING)
 
-        def raise_permanent(context):
+        def raise_permanent(context, settings):
             raise ia.LLMPermanentError("schema irreparável mesmo após reparo")
 
         monkeypatch.setattr(ia, "generate_lesson_plan", raise_permanent)
@@ -166,10 +168,80 @@ class TestRunGeneration:
         assert lesson_plan.status == PlanStatus.FAILED
         assert "Nenhum modelo de IA configurado" in lesson_plan.error_message
 
+    def test_uses_the_active_provider_from_the_database(self, monkeypatch, settings) -> None:
+        settings.AI_ENCRYPTION_KEY = Fernet.generate_key().decode()
+        AIProviderFactory(is_active=True, model="qwen-plus")
+        lesson_plan = LessonPlanFactory(status=PlanStatus.PENDING)
+        received = []
+
+        def fake_generate(context, settings):
+            received.append(settings)
+            return _fake_generated_plan()
+
+        monkeypatch.setattr(ia, "generate_lesson_plan", fake_generate)
+
+        services.run_generation(str(lesson_plan.id))
+
+        assert received[0].model == "qwen-plus"
+        assert received[0].api_key.get_secret_value() == PLAIN_API_KEY
+
+    def test_without_active_provider_falls_back_to_environment(
+        self, monkeypatch, settings
+    ) -> None:
+        settings.AI_ENCRYPTION_KEY = Fernet.generate_key().decode()
+        AIProviderFactory(is_active=False)  # cadastro inativo não conta
+        lesson_plan = LessonPlanFactory(status=PlanStatus.PENDING)
+        received = []
+
+        def fake_generate(context, settings):
+            received.append(settings)
+            return _fake_generated_plan()
+
+        monkeypatch.setattr(ia, "generate_lesson_plan", fake_generate)
+
+        services.run_generation(str(lesson_plan.id))
+
+        # `None` é o que faz o `ia` ler as variáveis `LLM_*`
+        assert received == [None]
+
+    def test_environment_fallback_reaches_the_real_ia_package(self, monkeypatch) -> None:
+        # sem mock de `ia`: com `LLM_*` no ambiente, o pacote real usa o fallback
+        monkeypatch.setenv("LLM_BASE_URL", "https://env.invalid/v1")
+        monkeypatch.setenv("LLM_MODEL", "gpt-4o-mini")
+        monkeypatch.setenv("LLM_API_KEY", "sk-env")
+        received = []
+
+        def fake_complete_chat(messages, settings):
+            received.append(settings)
+            raise ia.LLMPermanentError("parada do teste")
+
+        monkeypatch.setattr("ia.client.complete_chat", fake_complete_chat)
+        lesson_plan = LessonPlanFactory(status=PlanStatus.PENDING)
+
+        services.run_generation(str(lesson_plan.id))
+
+        assert received[0].base_url == "https://env.invalid/v1"
+
+    def test_unreadable_provider_key_marks_failed_without_leaking_it(
+        self, monkeypatch, settings
+    ) -> None:
+        settings.AI_ENCRYPTION_KEY = Fernet.generate_key().decode()
+        AIProviderFactory(is_active=True)
+        settings.AI_ENCRYPTION_KEY = Fernet.generate_key().decode()
+        monkeypatch.setattr(ia, "generate_lesson_plan", pytest.fail)
+        lesson_plan = LessonPlanFactory(status=PlanStatus.PENDING)
+
+        services.run_generation(str(lesson_plan.id))
+
+        lesson_plan.refresh_from_db()
+        assert lesson_plan.status == PlanStatus.FAILED
+        assert "AI_ENCRYPTION_KEY" in lesson_plan.error_message
+        assert PLAIN_API_KEY not in lesson_plan.error_message
+
     def test_temporary_error_propagates_for_celery_to_retry(self, monkeypatch) -> None:
         lesson_plan = LessonPlanFactory(status=PlanStatus.PENDING)
 
-        def raise_temporary(context):
+        def raise_temporary(context, settings):
             raise ia.LLMTemporaryError("timeout")
 
         monkeypatch.setattr(ia, "generate_lesson_plan", raise_temporary)

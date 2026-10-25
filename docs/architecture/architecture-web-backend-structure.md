@@ -19,6 +19,7 @@ apps/backend/
 ├── wellbeing/                # categorias, módulos, mídia
 ├── notifications/            # PushDevice, varredura, envio
 ├── reports/                  # três números, sem models
+├── ai_providers/             # AIProvider, chave criptografada, provedor ativo
 ├── integrations/
 │   └── push/                 # fronteira com o Expo Push
 ├── core/                     # BaseModel, erros, paginação, permissões

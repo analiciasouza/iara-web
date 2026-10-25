@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "wellbeing",
     "notifications",
     "reports",
+    "ai_providers",
 ]
 
 MIDDLEWARE = [
@@ -163,6 +164,10 @@ PASSWORD_RESET_TIMEOUT = int(os.environ.get("PASSWORD_RESET_TIMEOUT", str(60 * 6
 
 # Celery
 REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+
+# Criptografa a chave de API dos provedores de IA guardados no banco (ai_providers).
+# Ausente, o Django sobe e só o uso de um provedor do banco falha.
+AI_ENCRYPTION_KEY = os.environ.get("AI_ENCRYPTION_KEY", "")
 CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True

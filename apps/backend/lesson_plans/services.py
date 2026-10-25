@@ -2,6 +2,9 @@ import ia
 from django.db import transaction
 from django.utils import timezone
 
+from ai_providers.crypto import EncryptionKeyError
+from ai_providers.services import get_active_settings
+
 from .models import LessonPlan, PlanStatus
 from .signals import generation_finished
 
@@ -61,8 +64,11 @@ def run_generation(lesson_plan_id: str) -> None:
     }
 
     try:
-        result = ia.generate_lesson_plan(context)
-    except ia.LLMPermanentError as exc:
+        # lido a cada geração: trocar o provedor ativo vale sem reiniciar o worker.
+        # Sem provedor ativo, `None` faz o `ia` cair nas variáveis `LLM_*`.
+        settings = get_active_settings()
+        result = ia.generate_lesson_plan(context, settings=settings)
+    except (ia.LLMPermanentError, EncryptionKeyError) as exc:
         lesson_plan.status = PlanStatus.FAILED
         lesson_plan.error_message = str(exc)
         lesson_plan.save()

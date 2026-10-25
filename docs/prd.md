@@ -179,6 +179,15 @@ Ver métricas em §3.2. **Decisão de escopo deliberada:** três números fixos,
 
 **Fora do MVP:** login social (Google, etc.), autenticação multifator, "lembrar-me" configurável pelo usuário.
 
+### 4.7 Modelo de IA
+
+**User story:** Como administrador, quero escolher o provedor e o modelo de IA e cadastrar a chave pelo painel, para trocar de provedor sem mexer no servidor.
+
+**Critérios de aceite:**
+- [ ] Vários provedores cadastrados, um ativo. A troca vale a partir da próxima geração de plano.
+- [ ] A chave nunca é exibida de volta: o painel mostra só os 4 últimos caracteres.
+- [ ] Sem provedor configurado, a geração falha com mensagem clara, sem ficar presa em "processando".
+
 ---
 
 ## 5. Telas — painel administrativo
@@ -188,7 +197,7 @@ Escopo travado em **quatro telas**, decisão de produto para proteger o cronogra
 | Tela | Conteúdo |
 |---|---|
 | Login | E-mail + senha |
-| Dashboard | Os três números de uso (§3.2) |
+| Dashboard | Os três números de uso (§3.2) e o bloco "Modelo de IA" (§4.7) |
 | Professores | Tabela, criar/editar, vincular a instituição |
 | Bem-estar | Tabela de módulos, CRUD, upload de mídia |
 
@@ -283,6 +292,7 @@ Cada seção deste PRD corresponde a uma peça já decidida na arquitetura — n
 | §4.4 Administração | §11.2 (`Institution`/`Membership`) | §4.2 `accounts` |
 | §4.5 Relatórios | §11.8 | §4.7 `reports` |
 | §4.6 Autenticação | §5.3, §7.6 | §12.3 (painel) |
+| §4.7 Modelo de IA | §4.5 (decisão 27) | §4.8 `ai_providers`, §8.3 |
 | §5 Telas do painel | §4.7, §10.1 | §11 |
 | §6 Requisitos não funcionais | §1.2, §7 (contratos transversais) | §5, §6.3, §6.4 |
 | §9 Pendências | §11 (Decisões pendentes) | §18 |

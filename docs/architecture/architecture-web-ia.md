@@ -108,7 +108,7 @@ client = OpenAI(
 )
 ```
 
-**Fallback para o ambiente.** Sem `settings`, `settings_from_env()` lê `LLM_BASE_URL`, `LLM_API_KEY` e `LLM_MODEL`. É o caminho de dev, testes e `python -m ia.check`, e o que o `lesson_plans` usa hoje. Trocar de provedor por esse caminho é trocar variáveis de ambiente:
+**Fallback para o ambiente.** Sem `settings`, `settings_from_env()` lê `LLM_BASE_URL`, `LLM_API_KEY` e `LLM_MODEL`. É o caminho de dev, testes e `python -m ia.check`, e o que o `lesson_plans` usa quando não há provedor ativo no banco (`architecture-web.md` §4.8). Trocar de provedor por esse caminho é trocar variáveis de ambiente:
 
 ```bash
 LLM_BASE_URL=https://api.openai.com/v1
