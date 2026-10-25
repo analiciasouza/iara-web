@@ -8,6 +8,9 @@ import {
 	type LucideIcon,
 	Users,
 } from "lucide-react";
+import iaraLogo2x from "#/assets/iara-logo@2x.png";
+import iaraLogo3x from "#/assets/iara-logo@3x.png";
+import iaraLogo from "#/assets/iara-logo.png";
 import { useAuth } from "#/auth/auth-context";
 import { Button } from "#/components/ui/button";
 
@@ -34,8 +37,14 @@ export default function Sidebar() {
 	return (
 		<aside className="sticky top-0 flex h-screen w-50 shrink-0 flex-col overflow-y-auto bg-card">
 			<div className="border-b border-border px-6 py-5">
-				<p className="text-2xl font-semibold text-foreground">IARA</p>
-				<p className="text-xs text-muted-foreground">Gerenciador WEB</p>
+				<img
+					src={iaraLogo}
+					srcSet={`${iaraLogo} 1x, ${iaraLogo2x} 2x, ${iaraLogo3x} 3x`}
+					alt="IARA"
+					width={138}
+					height={42}
+				/>
+				<p className="mt-1 text-xs text-muted-foreground">Gerenciador WEB</p>
 			</div>
 
 			<nav aria-label="Navegação principal" className="flex-1 py-6 pl-4">

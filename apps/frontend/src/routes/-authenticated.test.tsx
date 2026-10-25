@@ -122,6 +122,11 @@ describe("layout autenticado", () => {
 		expect(links[2]).toHaveAttribute("href", "/wellbeing");
 		expect(links[3]).toHaveAttribute("href", "/ai-models");
 		expect(
+			within(screen.getByRole("complementary")).getByRole("img", {
+				name: "IARA",
+			}),
+		).toBeInTheDocument();
+		expect(
 			await within(screen.getByRole("banner")).findByText(ADMIN_ME.name),
 		).toBeInTheDocument();
 	});

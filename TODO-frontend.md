@@ -69,7 +69,7 @@ Numeração própria do frontend (Fase 0 a 5), independente das fases 1–6 do b
 **Pendências de design sinalizadas na Fase 2 (não decididas sozinho):**
 - [ ] Valor provisório de `muted` em `styles.css` — o design não traz o valor exato; `foreground` e `input` foram confirmados no Figma na Fase 4
 - [x] Contraste de `#0D9488` com branco (~3,7:1) — resolvido na Fase 5: `primary` escurecido para `#0f766e` (~5,5:1)
-- [ ] SVG do logo CESMAC/CITEC — o rodapé usa o nome em texto; o logotipo IARA chegou na Fase 5 e só o Login o usa
+- [ ] SVG do logo CESMAC/CITEC — o rodapé usa o nome em texto; o logotipo IARA está no Login e, desde 25/10/2026, no topo do `Sidebar`
 - [ ] Nome do admin na `Topbar` — mantido da Fase 1, não está no design
 - [ ] Rótulos, descrições e ícones dos três números — não desenhados; "Planos de aula gerados" conta todos os planos solicitados, inclusive pendentes e com falha
 - [x] Login no `AuthLayout` do design (ilustração, logotipo e ícones nos campos) — feito na Fase 5
