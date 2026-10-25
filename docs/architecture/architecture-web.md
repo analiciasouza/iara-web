@@ -717,7 +717,8 @@ class BaseModel(models.Model):
 | `GET` `POST` | `/teachers/` | admin | Listar, criar (sem senha — o professor recebe o convite por e-mail) |
 | `GET` `PATCH` | `/teachers/{id}/` | admin | Detalhar, editar, desativar |
 | `GET` `POST` | `/institutions/` | admin | Listar, criar |
-| `POST` | `/institutions/{id}/memberships/` | admin | Vincular professor por e-mail (e-mail novo cria a conta e envia o convite) |
+| `GET` `PATCH` `DELETE` | `/institutions/{id}/` | admin | Detalhar; editar `name` e `is_active` (desativar e reativar); excluir só sem professor vinculado, senão `VALIDATION` em `details.memberships` |
+| `POST` | `/institutions/{id}/memberships/` | admin | Vincular professor por e-mail (e-mail novo cria a conta e envia o convite). Instituição inativa recusa com `VALIDATION` em `details.institution` |
 | `GET` `POST` | `/lesson-plans/` | professor | Listar os seus (`?search=` no título, `?subject=` exata) · **`POST` → 202** |
 | `GET` `DELETE` | `/lesson-plans/{id}/` | professor | Detalhar (polling), apagar |
 | `POST` | `/lesson-plans/{id}/retry/` | professor | Reenfileira quando `status=FAILED` |
@@ -1024,7 +1025,7 @@ O projeto já está scaffoldado. Esta é a stack em uso:
 
 A stack escolhida não traz biblioteca de componentes pronta — diferente de uma lib como Ant Design, tabela, modal e formulário são montados. Isso é mais trabalho.
 
-**Consequência assumida:** a disciplina de **cinco telas e nada mais** passa a ser ainda mais importante. Recomendação prática: usar primitivos acessíveis prontos (padrão Radix / shadcn, que são componentes copiados para o projeto e estilizados com Tailwind) em vez de escrever `<dialog>` e dropdown do zero. Acessibilidade de modal e menu é onde mais se perde tempo sem perceber.
+**Consequência assumida:** a disciplina de **seis telas e nada mais** passa a ser ainda mais importante. Recomendação prática: usar primitivos acessíveis prontos (padrão Radix / shadcn, que são componentes copiados para o projeto e estilizados com Tailwind) em vez de escrever `<dialog>` e dropdown do zero. Acessibilidade de modal e menu é onde mais se perde tempo sem perceber.
 
 ## 10. Estrutura
 

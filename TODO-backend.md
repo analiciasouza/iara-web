@@ -159,6 +159,15 @@ Implementado na branch `feature/wellbeing-external-link`, [PR #27](https://githu
 - [x] `prd.md` (bem-estar e tela), `architecture-web-backend-domains-support.md` §4.5 e `architecture-web-backend-api.md` atualizados no mesmo commit
 - [ ] PR #27 mesclado em `develop`
 
+## Editar, desativar e excluir instituição (branch `feature/institutions-page`)
+
+Decisão da usuária (25/10/2026): desativar é reversível e não afeta os professores já vinculados, que seguem usando o app; bloquear o acesso continua sendo "Desativar professor". Excluir só sem vínculo.
+
+- [x] `PATCH /institutions/{id}/` (`name`, `is_active`) e `DELETE /institutions/{id}/`; `services.update_institution` e `services.delete_institution`
+- [x] Excluir com professor vinculado → `VALIDATION` em `details.memberships` ("… Desative-a."), checado antes do `PROTECT` do banco
+- [x] Vínculo novo em instituição inativa → `VALIDATION` em `details.institution`, antes de criar a conta do professor
+- [x] Testes em `accounts/tests/test_views.py`; `types.gen.ts` regenerado. Contrato só ampliado
+
 ## Pendências do backend
 
 Itens de `apps/backend` e `apps/ia` que ficaram abertos nas fases 1–6 ou foram encontrados depois. Nenhum bloqueia o painel.

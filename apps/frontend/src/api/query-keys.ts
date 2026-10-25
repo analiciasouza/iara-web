@@ -4,13 +4,16 @@
 const teachers = ["teachers"] as const;
 const wellbeingModules = ["wellbeing", "modules"] as const;
 const aiProviders = ["ai", "providers"] as const;
+const institutions = ["institutions"] as const;
 
 export const queryKeys = {
 	me: ["auth", "me"] as const,
 	teachers,
 	teacherList: (params: { page: number; pageSize: number }) =>
 		[...teachers, params] as const,
-	institutions: ["institutions"] as const,
+	institutions,
+	institutionList: (params: { page: number; pageSize: number }) =>
+		[...institutions, "list", params] as const,
 	wellbeingCategories: ["wellbeing", "categories"] as const,
 	wellbeingModules,
 	wellbeingModuleList: (params: { page: number; pageSize: number }) =>

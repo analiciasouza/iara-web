@@ -28,7 +28,7 @@ O projeto já está scaffoldado. Esta é a stack em uso:
 
 A stack escolhida não traz biblioteca de componentes pronta — diferente de uma lib como Ant Design, tabela, modal e formulário são montados. Isso é mais trabalho.
 
-**Consequência assumida:** a disciplina de **cinco telas e nada mais** passa a ser ainda mais importante. Recomendação prática: usar primitivos acessíveis prontos (padrão Radix / shadcn, que são componentes copiados para o projeto e estilizados com Tailwind) em vez de escrever `<dialog>` e dropdown do zero. Acessibilidade de modal e menu é onde mais se perde tempo sem perceber.
+**Consequência assumida:** a disciplina de **seis telas e nada mais** passa a ser ainda mais importante. Recomendação prática: usar primitivos acessíveis prontos (padrão Radix / shadcn, que são componentes copiados para o projeto e estilizados com Tailwind) em vez de escrever `<dialog>` e dropdown do zero. Acessibilidade de modal e menu é onde mais se perde tempo sem perceber.
 
 ## 10. Estrutura
 
@@ -109,13 +109,14 @@ flowchart TB
 
 ## 11. Telas
 
-Cinco, e só. Eram quatro; a tela "Modelo de IA" saiu do Dashboard por decisão da usuária em 25/10/2026.
+Seis, e só. Eram quatro; "Modelo de IA" (antes um bloco do Dashboard) e "Instituições" entraram por decisão da usuária em 25/10/2026.
 
 | Rota | Tela | Conteúdo |
 |---|---|---|
 | `/login` | Login | E-mail + senha |
 | `/` | Dashboard | Os três números de `/reports/summary/` |
 | `/teachers` | Professores | Tabela + criar/editar + vincular a instituição |
+| `/institutions` | Instituições | Tabela + cadastrar, editar, desativar e excluir |
 | `/wellbeing` | Bem-estar | Tabela de conteúdos + CRUD + upload de mídia |
 | `/ai-models` | Modelo de IA | Provedor em uso + tabela dos cadastrados + cadastrar/editar/ativar/excluir |
 
@@ -126,6 +127,8 @@ Cinco, e só. Eram quatro; a tela "Modelo de IA" saiu do Dashboard por decisão 
 **Bem-estar.** Cadastro e edição são um formulário dentro do `ContentCard`, no lugar da lista — não diálogo nem rota nova: quem decide o que o cartão mostra é estado local de `wellbeing.tsx`. Depois de cadastrar, a tela fica no formulário em modo edição, porque o upload de mídia exige o módulo já criado.
 
 O formulário tem "Título do link" e "Link (URL)" depois de "Conteúdo (Markdown)". O cliente só confere tamanho, o `https://` e o título junto da URL; o host público só o backend valida ([§4.5](architecture-web-backend-domains-support.md#45-wellbeing)). Com link gravado, "Link salvo" mostra o título e abre a URL em nova aba. A tabela não mudou.
+
+**Instituições.** Tabela paginada (`useInstitutionList`, chave `institutionList`, página na URL) e diálogos de cadastro e edição (nome e status, que também reativa). Por linha: editar, desativar (só na ativa) e excluir — o botão aparece sempre e o backend recusa quando há professor vinculado, com a mensagem mostrada na confirmação. Desativar não afeta os professores já vinculados; o select do vínculo esconde as inativas. O vínculo continua no diálogo de Professores, que também cadastra; a chave base `institutions` invalida o select do vínculo e a tabela juntos.
 
 **Dashboard.** `success_rate` chega do backend já em percentual (0–100, uma casa decimal); a tela só formata em pt-BR.
 

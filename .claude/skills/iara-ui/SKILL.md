@@ -1,6 +1,6 @@
 ---
 name: iara-ui
-description: Design visual do painel administrativo IARA — cores, tipografia, layout, componentes e as 5 telas, já conferidos contra a API. Use antes de criar ou alterar qualquer tela, layout ou componente visual em apps/frontend.
+description: Design visual do painel administrativo IARA — cores, tipografia, layout, componentes e as 6 telas, já conferidos contra a API. Use antes de criar ou alterar qualquer tela, layout ou componente visual em apps/frontend.
 user-invocable: false
 ---
 
@@ -24,13 +24,13 @@ Fonte: Figma "Modelo base p/ gerenciador web", documentado em `docs/design/iara-
 | Tema, cor, fonte, raio, contraste | [`references/tokens.md`](references/tokens.md) |
 | Tela interna, menu, barra superior, cabeçalho de página, rodapé | [`references/layout.md`](references/layout.md) |
 | Criar ou estilizar componente | [`references/components.md`](references/components.md) |
-| Implementar Login, Dashboard, Professores, Bem-estar ou Modelo de IA | [`references/screens.md`](references/screens.md) |
+| Implementar Login, Dashboard, Professores, Instituições, Bem-estar ou Modelo de IA | [`references/screens.md`](references/screens.md) |
 
 ## Regras próprias desta skill
 
-1. **Dois layouts, só:** `AuthLayout` (Login) e `AdminLayout` (as outras quatro). Nenhuma tela monta menu, barra superior ou rodapé próprios.
+1. **Dois layouts, só:** `AuthLayout` (Login) e `AdminLayout` (as outras cinco). Nenhuma tela monta menu, barra superior ou rodapé próprios.
 2. **A API decide o conteúdo, o design decide a aparência.** Campo, coluna ou ação que o protótipo mostra e `src/api/types.gen.ts` não tem não entra — o corte já feito está em `references/screens.md`.
-3. **O protótipo é genérico** ("Usuários", "Conteúdo") e tem nove itens de menu; o painel tem cinco telas. O mapeamento está em `references/screens.md`.
+3. **O protótipo é genérico** ("Usuários", "Conteúdo") e tem nove itens de menu; o painel tem seis telas. O mapeamento está em `references/screens.md`.
 4. **Texto do protótipo com erro ou em Lorem ipsum não é copiado** — lista em `references/screens.md`.
 5. **O que esta skill marca como "padrão do projeto" não foi desenhado**: listar no relatório da tarefa, como pede `figma-to-code` passo 8.
 

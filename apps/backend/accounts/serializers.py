@@ -74,6 +74,11 @@ class InstitutionCreateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=200)
 
 
+class InstitutionUpdateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=200, required=False)
+    is_active = serializers.BooleanField(required=False)
+
+
 class MembershipCreateSerializer(serializers.Serializer):
     email = serializers.EmailField()
     name = serializers.CharField(max_length=150)

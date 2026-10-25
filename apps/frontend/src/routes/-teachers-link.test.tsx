@@ -96,6 +96,21 @@ async function createInstitution(
 }
 
 describe("rota /teachers — vincular a instituição", () => {
+	it("não oferece instituição desativada no select", async () => {
+		openTeachersPage({
+			...teachersList,
+			...institutionsList([SCHOOL_A, { ...SCHOOL_B, is_active: false }]),
+		});
+		const { user, dialog } = await openLinkDialog();
+
+		await user.click(await institutionSelect(dialog));
+
+		const options = await screen.findAllByRole("option");
+		expect(options.map((option) => option.textContent)).toEqual([
+			"Escola Aurora",
+		]);
+	});
+
 	it("diz de quem é o vínculo e lista as instituições no select", async () => {
 		openTeachersPage({
 			...teachersList,
@@ -333,7 +348,7 @@ describe("rota /teachers — cadastrar instituição dentro do vínculo", () => 
 
 		expect(
 			await within(dialog).findByText(
-				"Nenhuma instituição cadastrada ainda. Cadastre a primeira para fazer o vínculo.",
+				"Nenhuma instituição ativa. Cadastre uma para fazer o vínculo.",
 			),
 		).toBeInTheDocument();
 		expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();

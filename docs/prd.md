@@ -149,7 +149,7 @@ Fixadas por decisão de escopo (`architecture-core.md` §11.8) — três número
 **User story:** Como administrador, quero cadastrar professores e vinculá-los a instituições, para que possam acessar o app com suas próprias credenciais.
 
 **Funcionalidades:**
-- Criar instituição.
+- Criar, listar, editar, desativar e excluir instituições, em tela própria do painel (§5). Desativar não afeta os professores já vinculados; só impede vínculo novo. Excluir só sem professor vinculado.
 - Cadastrar professor (nome e e-mail) e vincular a uma ou mais instituições. O professor recebe um e-mail para definir a própria senha no app.
 - Listar, detalhar e desativar professores.
 
@@ -193,19 +193,18 @@ Ver métricas em §3.2. **Decisão de escopo deliberada:** três números fixos,
 
 ## 5. Telas — painel administrativo
 
-Escopo travado em **cinco telas**, decisão de produto para proteger o cronograma (o front-end React é construído do zero, sem biblioteca de componentes pronta). Eram quatro; em 25/10/2026 a usuária aprovou tirar o "Modelo de IA" do Dashboard e dar a ele uma tela própria:
+Escopo travado em **seis telas**, decisão de produto para proteger o cronograma (o front-end React é construído do zero, sem biblioteca de componentes pronta). Eram quatro; em 25/10/2026 a usuária aprovou duas telas próprias: "Modelo de IA" (antes um bloco do Dashboard) e "Instituições" (antes só um atalho no diálogo de vínculo):
 
 | Tela | Conteúdo |
 |---|---|
 | Login | E-mail + senha |
 | Dashboard | Os três números de uso (§3.2) |
 | Professores | Tabela, criar/editar, vincular a instituição |
+| Instituições | Tabela, cadastrar, editar, desativar, excluir. O vínculo com o professor continua em Professores |
 | Bem-estar | Tabela de módulos, CRUD, upload de mídia, link opcional |
 | Modelo de IA | Provedor em uso, tabela dos cadastrados, cadastrar/editar/ativar/excluir (§4.7) |
 
-**Regra de produto:** nenhuma tela nova entra sem que outra saia. Qualquer pedido de nova tela é, por definição, uma renegociação de escopo — não uma adição.
-
-O app mobile (professor) tem seu escopo de tela descrito em `architecture-mobile.md` (fora deste PRD).
+**Regra de produto:** nenhuma tela nova entra sem que outra saia. Qualquer pedido de nova tela é, por definição, uma renegociação de escopo — não uma adição. O app mobile (professor) tem seu escopo de tela descrito em `architecture-mobile.md` (fora deste PRD).
 
 ---
 
@@ -248,7 +247,7 @@ Itens **avaliados e conscientemente adiados** — não esquecidos:
 | Qualidade do plano gerado insuficiente em português pedagógico | Professor descarta a funcionalidade central | Bake-off entre provedores de LLM na semana 5–6; validação de schema obrigatória |
 | Custo de geração acima do previsto | Limite de geração precisa ficar mais restritivo que o desejável | Metadados de custo desde o primeiro plano; throttling por professor |
 | Conteúdo de bem-estar não pronto a tempo | Módulo entregue vazio não demonstra valor na banca | Responsável definido na semana 1–2 (dependência externa ao time de dev) |
-| Escopo do painel consumir tempo do mobile | App mobile — onde está o valor percebido pelo professor — atrasa | Escopo do painel travado em 5 telas; componentes prontos em vez de construídos do zero |
+| Escopo do painel consumir tempo do mobile | App mobile — onde está o valor percebido pelo professor — atrasa | Escopo do painel travado em 6 telas; componentes prontos em vez de construídos do zero |
 | Publicação em loja virar requisito tardio | Cronograma muda no meio do projeto | Confirmação explícita do orientador na semana 1 |
 | Infraestrutura de produção liberada tarde ou menor que o esperado | Demonstração final compromete o prazo | Ver `architecture-core.md` §9; nenhuma funcionalidade bloqueia por decisão de infra |
 

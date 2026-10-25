@@ -56,6 +56,14 @@ class PasswordEmailTemporaryError(Exception):
     """Falha passageira do provedor de e-mail. A task tenta de novo."""
 
 
+class InstitutionInUseError(Exception):
+    """`delete_institution` em instituição com professores vinculados."""
+
+
+class InactiveInstitutionError(Exception):
+    """Vínculo novo pedido em instituição desativada."""
+
+
 def normalize_email(email: str) -> str:
     return email.lower().strip()
 
@@ -96,9 +104,36 @@ def create_institution(*, name: str) -> Institution:
     return Institution.objects.create(name=name)
 
 
+def update_institution(
+    *, institution: Institution, name: str | None = None, is_active: bool | None = None
+) -> Institution:
+    """Desativar não mexe nos vínculos: o professor segue usando o app normalmente."""
+    update_fields = []
+    if name is not None:
+        institution.name = name
+        update_fields.append("name")
+    if is_active is not None:
+        institution.is_active = is_active
+        update_fields.append("is_active")
+    if update_fields:
+        institution.save(update_fields=[*update_fields, "updated_at"])
+    return institution
+
+
+def delete_institution(*, institution: Institution) -> None:
+    # O `PROTECT` do banco já barraria; checar antes dá a mensagem certa ao painel.
+    if institution.memberships.exists():
+        raise InstitutionInUseError(
+            "Instituição com professores vinculados não pode ser excluída. Desative-a."
+        )
+    institution.delete()
+
+
 @transaction.atomic
 def create_membership(*, email: str, name: str, institution: Institution) -> Membership:
     """`get_or_create` pelo e-mail normalizado — é o que impede professor duplicado."""
+    if not institution.is_active:
+        raise InactiveInstitutionError("Instituição desativada não aceita novos vínculos.")
     user, _ = _get_or_invite_teacher(email=email, name=name)
     membership, _ = Membership.objects.get_or_create(user=user, institution=institution)
     return membership

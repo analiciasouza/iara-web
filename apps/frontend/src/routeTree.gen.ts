@@ -13,6 +13,7 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAiModelsRouteImport } from './routes/_authenticated/ai-models'
+import { Route as AuthenticatedInstitutionsRouteImport } from './routes/_authenticated/institutions'
 import { Route as AuthenticatedTeachersRouteImport } from './routes/_authenticated/teachers'
 import { Route as AuthenticatedWellbeingRouteImport } from './routes/_authenticated/wellbeing'
 
@@ -35,6 +36,12 @@ const AuthenticatedAiModelsRoute = AuthenticatedAiModelsRouteImport.update({
   path: '/ai-models',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedInstitutionsRoute =
+  AuthenticatedInstitutionsRouteImport.update({
+    id: '/institutions',
+    path: '/institutions',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedTeachersRoute = AuthenticatedTeachersRouteImport.update({
   id: '/teachers',
   path: '/teachers',
@@ -50,12 +57,14 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/login': typeof LoginRoute
   '/ai-models': typeof AuthenticatedAiModelsRoute
+  '/institutions': typeof AuthenticatedInstitutionsRoute
   '/teachers': typeof AuthenticatedTeachersRoute
   '/wellbeing': typeof AuthenticatedWellbeingRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/ai-models': typeof AuthenticatedAiModelsRoute
+  '/institutions': typeof AuthenticatedInstitutionsRoute
   '/teachers': typeof AuthenticatedTeachersRoute
   '/wellbeing': typeof AuthenticatedWellbeingRoute
   '/': typeof AuthenticatedIndexRoute
@@ -65,20 +74,24 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/login': typeof LoginRoute
   '/_authenticated/ai-models': typeof AuthenticatedAiModelsRoute
+  '/_authenticated/institutions': typeof AuthenticatedInstitutionsRoute
   '/_authenticated/teachers': typeof AuthenticatedTeachersRoute
   '/_authenticated/wellbeing': typeof AuthenticatedWellbeingRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/ai-models' | '/teachers' | '/wellbeing'
+  fullPaths:
+    '/' | '/login' | '/ai-models' | '/institutions' | '/teachers' | '/wellbeing'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/ai-models' | '/teachers' | '/wellbeing' | '/'
+  to:
+    '/login' | '/ai-models' | '/institutions' | '/teachers' | '/wellbeing' | '/'
   id:
     | '__root__'
     | '/_authenticated'
     | '/login'
     | '/_authenticated/ai-models'
+    | '/_authenticated/institutions'
     | '/_authenticated/teachers'
     | '/_authenticated/wellbeing'
     | '/_authenticated/'
@@ -119,6 +132,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAiModelsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/institutions': {
+      id: '/_authenticated/institutions'
+      path: '/institutions'
+      fullPath: '/institutions'
+      preLoaderRoute: typeof AuthenticatedInstitutionsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/teachers': {
       id: '/_authenticated/teachers'
       path: '/teachers'
@@ -138,6 +158,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteChildren {
   AuthenticatedAiModelsRoute: typeof AuthenticatedAiModelsRoute
+  AuthenticatedInstitutionsRoute: typeof AuthenticatedInstitutionsRoute
   AuthenticatedTeachersRoute: typeof AuthenticatedTeachersRoute
   AuthenticatedWellbeingRoute: typeof AuthenticatedWellbeingRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
@@ -145,6 +166,7 @@ interface AuthenticatedRouteChildren {
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAiModelsRoute: AuthenticatedAiModelsRoute,
+  AuthenticatedInstitutionsRoute: AuthenticatedInstitutionsRoute,
   AuthenticatedTeachersRoute: AuthenticatedTeachersRoute,
   AuthenticatedWellbeingRoute: AuthenticatedWellbeingRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
