@@ -124,6 +124,15 @@ class TestList:
         assert "api_key" not in data["results"][0]
         assert_no_secret(response, PLAIN_API_KEY)
 
+    def test_active_comes_first_even_if_last_by_name(self, admin_client) -> None:
+        AIProviderFactory(name="B")
+        AIProviderFactory(name="Z", is_active=True)
+        AIProviderFactory(name="A")
+
+        response = admin_client.get(URL)
+
+        assert [item["name"] for item in response.json()["results"]] == ["Z", "A", "B"]
+
     def test_unreadable_key_does_not_break_the_list(self, admin_client, settings) -> None:
         AIProviderFactory()
         settings.AI_ENCRYPTION_KEY = Fernet.generate_key().decode()
