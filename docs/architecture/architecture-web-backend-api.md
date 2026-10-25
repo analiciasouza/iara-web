@@ -102,7 +102,7 @@ class BaseModel(models.Model):
 
 **Campo opcional de entrada não declara `default` no serializer.** O `openapi-typescript` trata campo com `default` como obrigatório no tipo gerado. O valor padrão fica no service ou no model, e `core/tests/test_schema.py` impede que isso volte.
 
-Na mídia de bem-estar, `size_bytes` vale para todo tipo e `page_count` só para PDF; os dois são `null` na mídia enviada antes de existirem. `body` do módulo é markdown, e o schema diz isso.
+Na mídia de bem-estar, `size_bytes` vale para todo tipo e `page_count` só para PDF; os dois são `null` na mídia enviada antes de existirem. `body` do módulo é markdown, e o schema diz isso. O módulo tem `link_url` e `link_title` ([§4.5](architecture-web-backend-domains-support.md#45-wellbeing)): na leitura vêm sempre, com string vazia quando não há link; no `POST` e no `PATCH` são opcionais. Link inválido volta `VALIDATION` em `link_url` ou `link_title`. Foi só acréscimo, sem quebra de contrato.
 
 `GET /notifications/` devolve `id`, `kind` (`ACTIVITY_REMINDER`, `LESSON_PLAN_COMPLETED` ou `LESSON_PLAN_FAILED`), `title`, `message` e `created_at`, paginado. Não há lida/não lida.
 

@@ -24,6 +24,10 @@ class WellbeingModule(BaseModel):
     title = models.CharField(max_length=200)
     summary = models.CharField(max_length=500, blank=True)
     body = models.TextField(blank=True)  # markdown
+    # Link público opcional (ex.: vídeo do YouTube). Os dois ficam vazios juntos ou
+    # preenchidos juntos; a regra vive em `services.validate_external_link`.
+    link_url = models.URLField(max_length=500, blank=True)
+    link_title = models.CharField(max_length=200, blank=True)
     is_published = models.BooleanField(default=False)
     position = models.PositiveIntegerField(default=0)
 

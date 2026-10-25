@@ -21,6 +21,8 @@ class WellbeingModuleFactory(DjangoModelFactory):
     title = factory.Sequence(lambda n: f"Módulo {n}")
     summary = ""
     body = ""
+    link_url = ""
+    link_title = ""
     is_published = False
     position = 0
 

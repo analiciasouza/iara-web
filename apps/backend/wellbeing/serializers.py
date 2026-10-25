@@ -5,6 +5,8 @@ from rest_framework import serializers
 from .models import MediaKind, WellbeingCategory, WellbeingMedia, WellbeingModule
 
 BODY_HELP_TEXT = "Markdown."
+LINK_URL_HELP_TEXT = "Link público opcional (https). Vazio quando o módulo não tem link."
+LINK_TITLE_HELP_TEXT = "Obrigatório quando houver `link_url`; vazio quando não houver."
 
 
 class WellbeingCategorySerializer(serializers.ModelSerializer):
@@ -42,6 +44,8 @@ class WellbeingModuleSerializer(serializers.ModelSerializer):
             "title",
             "summary",
             "body",
+            "link_url",
+            "link_title",
             "is_published",
             "position",
             "media",
@@ -49,7 +53,11 @@ class WellbeingModuleSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = fields
-        extra_kwargs = {"body": {"help_text": BODY_HELP_TEXT}}
+        extra_kwargs = {
+            "body": {"help_text": BODY_HELP_TEXT},
+            "link_url": {"help_text": LINK_URL_HELP_TEXT},
+            "link_title": {"help_text": LINK_TITLE_HELP_TEXT},
+        }
 
 
 class WellbeingModuleListQuerySerializer(serializers.Serializer):
@@ -65,6 +73,12 @@ class WellbeingModuleCreateSerializer(serializers.Serializer):
     # obrigatórios no tipo gerado. O padrão fica em `services.create_module`.
     summary = serializers.CharField(max_length=500, required=False, allow_blank=True)
     body = serializers.CharField(required=False, allow_blank=True, help_text=BODY_HELP_TEXT)
+    link_url = serializers.URLField(
+        max_length=500, required=False, allow_blank=True, help_text=LINK_URL_HELP_TEXT
+    )
+    link_title = serializers.CharField(
+        max_length=200, required=False, allow_blank=True, help_text=LINK_TITLE_HELP_TEXT
+    )
     is_published = serializers.BooleanField(required=False)
     position = serializers.IntegerField(required=False, min_value=0)
 
@@ -76,6 +90,12 @@ class WellbeingModuleUpdateSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=200, required=False)
     summary = serializers.CharField(max_length=500, required=False, allow_blank=True)
     body = serializers.CharField(required=False, allow_blank=True, help_text=BODY_HELP_TEXT)
+    link_url = serializers.URLField(
+        max_length=500, required=False, allow_blank=True, help_text=LINK_URL_HELP_TEXT
+    )
+    link_title = serializers.CharField(
+        max_length=200, required=False, allow_blank=True, help_text=LINK_TITLE_HELP_TEXT
+    )
     is_published = serializers.BooleanField(required=False)
     position = serializers.IntegerField(required=False, min_value=0)
 

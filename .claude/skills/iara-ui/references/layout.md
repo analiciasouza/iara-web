@@ -11,7 +11,7 @@ Medidas ⚠️ são lidas de imagem (ver `tokens.md`).
 
 O `AdminLayout` é implementado uma vez, na rota de layout `src/routes/_admin.tsx`, com `<Outlet />` (`architecture-web.md` §10). As três telas internas ficam em `src/routes/_admin/`.
 
-- A mesma rota de layout carrega a guarda de sessão: sem sessão ou com `role` diferente de `ADMIN` → `/login` (`TODO.md`, Frontend Fase 1).
+- A mesma rota de layout carrega a guarda de sessão: sem sessão ou com `role` diferente de `ADMIN` → `/login` (`TODO-frontend.md`, Frontend Fase 1).
 - `__root.tsx` fica só com providers e o shell HTML; o `Header` e o `Footer` do *template* saem.
 
 ## AdminLayout (frame de 1440 × 1024)

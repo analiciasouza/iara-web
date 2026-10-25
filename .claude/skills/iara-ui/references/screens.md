@@ -105,11 +105,14 @@ Título da página e item de menu são "Bem-estar"; dentro da tela os textos seg
 | `title` | Título | campo lavanda | Figma |
 | `summary` | Resumo | campo lavanda | além do Figma, mantido |
 | `body` | Conteúdo (Markdown) | textarea lavanda (markdown como texto puro) | além do Figma, mantido |
+| `link_title` | Título do link | campo lavanda | padrão do projeto |
+| `link_url` | Link (URL) | campo lavanda, com a dica "Opcional. Ex.: um vídeo do YouTube. Use um endereço https://" | padrão do projeto |
 | `category` | Categoria | botões de opção em linha, com `GET /wellbeing/categories/` | Figma |
 | `is_published` | Visibilidade | select em pílula, "Publicado" / "Rascunho": cinza (`filled-secondary`) no cadastro, verde (`filled-primary`) na edição | Figma |
 | `position` | Posição | campo numérico | além do Figma, mantido |
 
 - Endpoints: `POST /wellbeing/modules/`, `PATCH` e `DELETE /wellbeing/modules/{id}/`.
+- Link: opcional; URL e título vão juntos, e os dois vazios removem o link. Com link gravado, abaixo do campo aparece "Link salvo: <título>", abrindo em nova aba (padrão do projeto). A tabela da lista não mostra o link.
 - Anexos: rótulo "Adicionar anexo/imagem", `FileUpload` com envio direto e a lista de anexos por nome de arquivo (`components.md`). O upload (`POST /wellbeing/modules/{id}/media/`, `multipart` com `kind` e `file`) exige o conteúdo já criado: depois de cadastrar, a tela fica no formulário em modo edição, com a área de anexos. Remoção: `DELETE /wellbeing/modules/{id}/media/{media_id}/`, com confirmação "Remover anexo".
 - Rodapé do cartão: "Cancelar" (volta para a lista) + "Salvar", em `FormActions` `variant="page"`.
 - Sem categoria cadastrada, carregando ou com erro ao carregar categorias, o formulário não aparece: fica o estado e o botão "Voltar para a lista" (não desenhado).
@@ -146,9 +149,9 @@ Relatórios, Cadastros, Notificações, Configurações, Logs e Suporte, Minha C
 - Rótulo, ícone e formato dos três números do Dashboard.
 - Bloco "Modelo de IA" do Dashboard inteiro (cartão, tabela, diálogo, "Avançado", textos e URLs padrão) — sem frame no Figma; URLs de Gemini e Anthropic a conferir na documentação dos provedores.
 - Bem-estar, diferenças do frame: diálogo de exclusão sem o "×"; linhas da tabela em 16px (frame ~14px); "Cancelar" do rodapé em semibold.
-- Bem-estar, não desenhados: "Voltar para a lista", confirmação "Remover anexo", estados vazio/carregando/erro, progresso do upload; paginação das tabelas.
+- Bem-estar, não desenhados: campos "Título do link" e "Link (URL)" e o "Link salvo", confirmação "Remover anexo", estados vazio/carregando/erro, progresso do upload; paginação das tabelas.
 - Conferência das telas rodando no navegador contra os frames — a de Bem-estar foi feita pelo código e pelas imagens exportadas.
 - Dependem de backend: pesquisa, filtro e ordenação nas listas; senha do administrador na confirmação; limite de tamanho do upload; criação de categoria de bem-estar.
-- Onde fica o cadastro de instituição (`POST /institutions/`) — sem tela própria (`TODO.md`, Fase 3).
+- Onde fica o cadastro de instituição (`POST /institutions/`) — sem tela própria (`TODO-frontend.md`, Fase 3).
 
 Resolvido na Fase 4: campo lavanda com rótulo visível acima (decisão da usuária); valores de `foreground`, `input`, `destructive` e `muted-foreground`; `kind` deduzido do arquivo e `caption` fora do upload.

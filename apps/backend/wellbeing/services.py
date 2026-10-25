@@ -1,6 +1,8 @@
 """Regra de negócio de `wellbeing` — sem `rest_framework`, sem `Request`/`Response`."""
 
+import ipaddress
 import logging
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ValidationError
 from pypdf import PdfReader
@@ -13,6 +15,49 @@ logger = logging.getLogger(__name__)
 
 class MediaNotFoundError(Exception):
     """`media_id` não existe ou não pertence ao módulo informado."""
+
+
+class InvalidExternalLinkError(Exception):
+    """Link do módulo inválido. `field` diz a qual campo a mensagem pertence."""
+
+    def __init__(self, field: str, message: str) -> None:
+        super().__init__(message)
+        self.field = field
+
+
+# Sufixos que só resolvem em rede interna; o link precisa abrir no celular do professor.
+_NON_PUBLIC_HOST_SUFFIXES = (".localhost", ".local", ".internal")
+
+
+def validate_external_link(*, link_url: str, link_title: str) -> None:
+    """Validação só sintática, sem resolver DNS: https, host público e título junto."""
+    if not link_url:
+        if link_title:
+            raise InvalidExternalLinkError(
+                "link_title", "O título só pode ser preenchido junto com o link."
+            )
+        return
+    parts = urlsplit(link_url)
+    if parts.scheme.lower() != "https":
+        raise InvalidExternalLinkError("link_url", "O link deve começar com https://.")
+    if not _is_public_host(parts.hostname or ""):
+        raise InvalidExternalLinkError("link_url", "O link deve apontar para um endereço público.")
+    if not link_title:
+        raise InvalidExternalLinkError("link_title", "Informe o título do link.")
+
+
+def _is_public_host(host: str) -> bool:
+    host = host.lower().rstrip(".")
+    if not host or host == "localhost" or host.endswith(_NON_PUBLIC_HOST_SUFFIXES):
+        return False
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return True  # nome de domínio comum
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped  # `::ffff:10.0.0.1` é o IPv4 privado disfarçado
+    # `is_global` já exclui privado, loopback, link-local e reservado; multicast não.
+    return ip.is_global and not ip.is_multicast
 
 
 def list_categories(*, is_admin: bool):
@@ -43,7 +88,10 @@ def create_module(
     body: str = "",
     is_published: bool = False,
     position: int = 0,
+    link_url: str = "",
+    link_title: str = "",
 ) -> WellbeingModule:
+    validate_external_link(link_url=link_url, link_title=link_title)
     return WellbeingModule.objects.create(
         category=category,
         title=title,
@@ -51,10 +99,17 @@ def create_module(
         body=body,
         is_published=is_published,
         position=position,
+        link_url=link_url,
+        link_title=link_title,
     )
 
 
 def update_module(*, module: WellbeingModule, **data) -> WellbeingModule:
+    # PATCH parcial: o campo do link que não veio vale o que já está gravado.
+    validate_external_link(
+        link_url=data.get("link_url", module.link_url),
+        link_title=data.get("link_title", module.link_title),
+    )
     for field, value in data.items():
         setattr(module, field, value)
     module.save()
