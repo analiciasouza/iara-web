@@ -284,3 +284,60 @@ describe("apiClient — fila de refresh", () => {
 		expect(getRefreshToken()).toBeNull();
 	});
 });
+
+describe("apiClient — download", () => {
+	const EXPORT = "GET /api/v1/reports/teachers/export/";
+
+	function csvResponse(headers: Record<string, string> = {}) {
+		return new Response("Professor;E-mail\n", {
+			status: 200,
+			headers: { "Content-Type": "text/csv; charset=utf-8", ...headers },
+		});
+	}
+
+	it("pede o tipo do arquivo com Bearer e devolve o conteúdo e o nome do backend", async () => {
+		setTokens({ access: "access-1", refresh: "refresh-1" });
+		const fetchMock = mockFetch(() =>
+			csvResponse({
+				"Content-Disposition":
+					'attachment; filename="relatorio-professores-2026-10-25.csv"',
+			}),
+		);
+
+		const file = await apiClient.download(
+			"/api/v1/reports/teachers/export/",
+			"text/csv",
+			{ query: { start_date: "2026-10-01" } },
+		);
+
+		expect(await file.blob.text()).toBe("Professor;E-mail\n");
+		expect(file.filename).toBe("relatorio-professores-2026-10-25.csv");
+		const [request] = requestsTo(fetchMock, EXPORT);
+		expect(request.headers.get("Accept")).toBe("text/csv, application/json");
+		expect(request.headers.get("Authorization")).toBe("Bearer access-1");
+		expect(request.url.searchParams.get("start_date")).toBe("2026-10-01");
+	});
+
+	it("sem Content-Disposition exposto, o nome fica a cargo de quem chamou", async () => {
+		mockFetch(() => csvResponse());
+
+		const file = await apiClient.download(
+			"/api/v1/reports/teachers/export/",
+			"text/csv",
+		);
+
+		expect(file.filename).toBeUndefined();
+	});
+
+	it("traduz o envelope de erro como nas chamadas JSON", async () => {
+		mockFetch(() =>
+			errorResponse(400, "VALIDATION", "Dados inválidos.", {
+				end_date: ["A data final deve ser igual ou posterior à inicial."],
+			}),
+		);
+
+		await expect(
+			apiClient.download("/api/v1/reports/teachers/export/", "text/csv"),
+		).rejects.toMatchObject({ status: 400, code: "VALIDATION" });
+	});
+});

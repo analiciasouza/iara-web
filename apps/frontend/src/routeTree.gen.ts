@@ -14,6 +14,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAiModelsRouteImport } from './routes/_authenticated/ai-models'
 import { Route as AuthenticatedInstitutionsRouteImport } from './routes/_authenticated/institutions'
+import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedTeachersRouteImport } from './routes/_authenticated/teachers'
 import { Route as AuthenticatedWellbeingRouteImport } from './routes/_authenticated/wellbeing'
 
@@ -42,6 +43,11 @@ const AuthenticatedInstitutionsRoute =
     path: '/institutions',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedReportsRoute = AuthenticatedReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedTeachersRoute = AuthenticatedTeachersRouteImport.update({
   id: '/teachers',
   path: '/teachers',
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/ai-models': typeof AuthenticatedAiModelsRoute
   '/institutions': typeof AuthenticatedInstitutionsRoute
+  '/reports': typeof AuthenticatedReportsRoute
   '/teachers': typeof AuthenticatedTeachersRoute
   '/wellbeing': typeof AuthenticatedWellbeingRoute
 }
@@ -65,6 +72,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/ai-models': typeof AuthenticatedAiModelsRoute
   '/institutions': typeof AuthenticatedInstitutionsRoute
+  '/reports': typeof AuthenticatedReportsRoute
   '/teachers': typeof AuthenticatedTeachersRoute
   '/wellbeing': typeof AuthenticatedWellbeingRoute
   '/': typeof AuthenticatedIndexRoute
@@ -75,6 +83,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_authenticated/ai-models': typeof AuthenticatedAiModelsRoute
   '/_authenticated/institutions': typeof AuthenticatedInstitutionsRoute
+  '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/teachers': typeof AuthenticatedTeachersRoute
   '/_authenticated/wellbeing': typeof AuthenticatedWellbeingRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
@@ -82,16 +91,29 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/login' | '/ai-models' | '/institutions' | '/teachers' | '/wellbeing'
+    | '/'
+    | '/login'
+    | '/ai-models'
+    | '/institutions'
+    | '/reports'
+    | '/teachers'
+    | '/wellbeing'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/login' | '/ai-models' | '/institutions' | '/teachers' | '/wellbeing' | '/'
+    | '/login'
+    | '/ai-models'
+    | '/institutions'
+    | '/reports'
+    | '/teachers'
+    | '/wellbeing'
+    | '/'
   id:
     | '__root__'
     | '/_authenticated'
     | '/login'
     | '/_authenticated/ai-models'
     | '/_authenticated/institutions'
+    | '/_authenticated/reports'
     | '/_authenticated/teachers'
     | '/_authenticated/wellbeing'
     | '/_authenticated/'
@@ -139,6 +161,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInstitutionsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/reports': {
+      id: '/_authenticated/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof AuthenticatedReportsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/teachers': {
       id: '/_authenticated/teachers'
       path: '/teachers'
@@ -159,6 +188,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteChildren {
   AuthenticatedAiModelsRoute: typeof AuthenticatedAiModelsRoute
   AuthenticatedInstitutionsRoute: typeof AuthenticatedInstitutionsRoute
+  AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedTeachersRoute: typeof AuthenticatedTeachersRoute
   AuthenticatedWellbeingRoute: typeof AuthenticatedWellbeingRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
@@ -167,6 +197,7 @@ interface AuthenticatedRouteChildren {
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAiModelsRoute: AuthenticatedAiModelsRoute,
   AuthenticatedInstitutionsRoute: AuthenticatedInstitutionsRoute,
+  AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedTeachersRoute: AuthenticatedTeachersRoute,
   AuthenticatedWellbeingRoute: AuthenticatedWellbeingRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,

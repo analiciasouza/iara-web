@@ -10,6 +10,8 @@ type StatCardProps = {
 	value: string;
 	description: string;
 	icon: LucideIcon;
+	/** `h3` quando o cartão fica dentro de uma seção que já tem `h2`. */
+	headingLevel?: "h2" | "h3";
 };
 
 export function StatCard({
@@ -17,15 +19,16 @@ export function StatCard({
 	value,
 	description,
 	icon: Icon,
+	headingLevel: Heading = "h2",
 }: StatCardProps) {
 	const titleId = useId();
 
 	return (
 		<article aria-labelledby={titleId} className={CARD_CLASS}>
 			<div className="flex items-center justify-between gap-4">
-				<h2 id={titleId} className="text-base font-medium text-foreground">
+				<Heading id={titleId} className="text-base font-medium text-foreground">
 					{title}
-				</h2>
+				</Heading>
 				<span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
 					<Icon aria-hidden="true" className="size-5" />
 				</span>

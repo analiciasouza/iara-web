@@ -428,6 +428,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/lesson-plans/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description `GET /reports/lesson-plans/` — relatório de planos de aula, só admin. */
+        get: operations["reports_lesson_plans_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/lesson-plans/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description `GET /reports/lesson-plans/export/` — um plano por linha, em CSV. */
+        get: operations["reports_lesson_plans_export_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/summary/": {
         parameters: {
             query?: never;
@@ -437,6 +471,40 @@ export interface paths {
         };
         /** @description `GET /reports/summary/` — os três números do painel, só admin (§4.7, §6.1). */
         get: operations["reports_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/teachers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description `GET /reports/teachers/` — uso por professor, paginado, só admin. */
+        get: operations["reports_teachers_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/teachers/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description `GET /reports/teachers/export/` — a tabela inteira de uso por professor, em CSV. */
+        get: operations["reports_teachers_export_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -790,6 +858,11 @@ export interface components {
             starts_at: string;
             reminder_enabled?: boolean;
         };
+        BreakdownRow: {
+            name: string;
+            total: number;
+            completed: number;
+        };
         ConnectionCheck: {
             readonly model: string;
             readonly latency_ms: number;
@@ -890,6 +963,19 @@ export interface components {
             topic: string;
             duration_minutes?: number;
             notes?: string;
+        };
+        /** @description Só para documentação do schema (`drf-spectacular`) — não valida entrada. */
+        LessonPlanReport: {
+            total: number;
+            completed: number;
+            failed: number;
+            in_progress: number;
+            /** Format: double */
+            success_rate: number;
+            /** Format: double */
+            average_generation_seconds: number | null;
+            by_subject: components["schemas"]["BreakdownRow"][];
+            by_grade: components["schemas"]["BreakdownRow"][];
         };
         Logout: {
             refresh: string;
@@ -1032,6 +1118,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Notification"][];
+        };
+        PaginatedTeacherUsageList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["TeacherUsage"][];
         };
         PaginatedUserList: {
             /** @example 123 */
@@ -1233,6 +1334,19 @@ export interface components {
             /** Format: email */
             email: string;
             name: string;
+        };
+        TeacherUsage: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            /** Format: email */
+            readonly email: string;
+            readonly is_active: boolean;
+            readonly institutions: string[];
+            lesson_plans: number;
+            completed_lesson_plans: number;
+            /** Format: date-time */
+            last_lesson_plan_at: string | null;
         };
         TokenObtainPair: {
             email: string;
@@ -2384,6 +2498,71 @@ export interface operations {
             };
         };
     };
+    reports_lesson_plans_retrieve: {
+        parameters: {
+            query?: {
+                end_date?: string;
+                institution?: string;
+                start_date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonPlanReport"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reports_lesson_plans_export_retrieve: {
+        parameters: {
+            query?: {
+                end_date?: string;
+                institution?: string;
+                start_date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Arquivo CSV (`;`). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     reports_summary_retrieve: {
         parameters: {
             query?: never;
@@ -2399,6 +2578,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Summary"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reports_teachers_list: {
+        parameters: {
+            query?: {
+                end_date?: string;
+                institution?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                start_date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTeacherUsageList"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reports_teachers_export_retrieve: {
+        parameters: {
+            query?: {
+                end_date?: string;
+                institution?: string;
+                start_date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Arquivo CSV (`;`). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
             /** @description Erro */

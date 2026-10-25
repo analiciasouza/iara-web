@@ -15,6 +15,11 @@ import {
 } from "#/test/http";
 import { renderApp } from "#/test/render-app";
 import {
+	EMPTY_LESSON_PLAN_REPORT,
+	LESSON_PLAN_REPORT_ROUTE,
+	TEACHER_USAGE_ROUTE,
+} from "#/test/report-fixtures";
+import {
 	INSTITUTIONS_ROUTE,
 	pageOf,
 	TEACHERS_ROUTE,
@@ -28,6 +33,7 @@ const LOGOUT = "POST /api/v1/auth/logout/";
 // As listagens que as telas internas buscam ao abrir.
 const LIST_ROUTES = new Set([
 	TEACHERS_ROUTE,
+	TEACHER_USAGE_ROUTE,
 	INSTITUTIONS_ROUTE,
 	MODULES_ROUTE,
 	CATEGORIES_ROUTE,
@@ -38,6 +44,9 @@ function startAdminSession() {
 	return mockFetch(({ route }) => {
 		if (route === LOGOUT) {
 			return new Response(null, { status: 204 });
+		}
+		if (route === LESSON_PLAN_REPORT_ROUTE) {
+			return jsonResponse(200, EMPTY_LESSON_PLAN_REPORT);
 		}
 		return LIST_ROUTES.has(route)
 			? jsonResponse(200, pageOf([]))
@@ -121,6 +130,7 @@ describe("layout autenticado", () => {
 		const links = within(nav).getAllByRole("link");
 		expect(links.map((link) => link.textContent)).toEqual([
 			"Dashboard",
+			"Relatórios",
 			"Professores",
 			"Instituições",
 			"Bem-estar",
@@ -128,10 +138,11 @@ describe("layout autenticado", () => {
 		]);
 		expect(links[0]).toHaveAttribute("aria-current", "page");
 		expect(links[0]).toHaveAttribute("href", "/");
-		expect(links[1]).toHaveAttribute("href", "/teachers");
-		expect(links[2]).toHaveAttribute("href", "/institutions");
-		expect(links[3]).toHaveAttribute("href", "/wellbeing");
-		expect(links[4]).toHaveAttribute("href", "/ai-models");
+		expect(links[1]).toHaveAttribute("href", "/reports");
+		expect(links[2]).toHaveAttribute("href", "/teachers");
+		expect(links[3]).toHaveAttribute("href", "/institutions");
+		expect(links[4]).toHaveAttribute("href", "/wellbeing");
+		expect(links[5]).toHaveAttribute("href", "/ai-models");
 		expect(
 			within(screen.getByRole("complementary")).getByRole("img", {
 				name: "IARA",
@@ -175,13 +186,14 @@ describe("layout autenticado", () => {
 			name: "Navegação principal",
 		});
 		const icons = nav.querySelectorAll("svg");
-		expect(icons).toHaveLength(5);
+		expect(icons).toHaveLength(6);
 		for (const icon of icons) {
 			expect(icon).toHaveAttribute("aria-hidden", "true");
 		}
 	});
 
 	it.each([
+		["Relatórios", "/reports"],
 		["Professores", "/teachers"],
 		["Instituições", "/institutions"],
 		["Bem-estar", "/wellbeing"],
@@ -212,15 +224,18 @@ describe("layout autenticado", () => {
 		},
 	);
 
-	it.each(["/teachers", "/institutions", "/wellbeing", "/ai-models"])(
-		"%s também fica atrás da guarda",
-		async (path) => {
-			const router = renderApp(path);
+	it.each([
+		"/reports",
+		"/teachers",
+		"/institutions",
+		"/wellbeing",
+		"/ai-models",
+	])("%s também fica atrás da guarda", async (path) => {
+		const router = renderApp(path);
 
-			await expectLoginPage();
-			expect(router.state.location.pathname).toBe("/login");
-		},
-	);
+		await expectLoginPage();
+		expect(router.state.location.pathname).toBe("/login");
+	});
 
 	it("sair revoga o refresh no backend e volta para o login", async () => {
 		const fetchMock = startAdminSession();

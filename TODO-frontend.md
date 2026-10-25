@@ -154,6 +154,14 @@ Implementado com o backend na branch `feature/wellbeing-external-link`, [PR #27]
 - [x] Testes em `-institutions.test.tsx`; menu em `-authenticated.test.tsx`; select sem inativas em `-teachers-link.test.tsx`
 **Turma:** não há cadastro. É a série/ano (`grade`) que o professor já informa na geração do plano (decisão da usuária, 25/10/2026)
 
+### Tela "Relatórios" (branch `feature/reports-page`)
+
+- [x] Rota `/reports`, com item no menu logo depois do Dashboard (ícone `BarChart3`). Sétima tela, aprovada pela usuária em 25/10/2026
+- [x] Filtro de período (padrão: últimos 30 dias) e instituição, na URL; período inválido não busca nem exporta
+- [x] Planos de aula: cinco números e tabelas por disciplina e série. Uso por professor: tabela paginada pelo servidor
+- [x] "Exportar CSV" nos dois relatórios (`apiClient.download` + `lib/download.ts`)
+- [x] Testes em `-reports.test.tsx`, `client.test.ts`, `report-period.test.ts` e `format.test.ts`; menu em `-authenticated.test.tsx`
+
 ## Pendências de documentação
 
 - [ ] `docs/architecture/architecture-web.md` voltou a ser o documento inteiro (1224 linhas, acima do limite de 300) no merge `85bc98e` e convive com os 7 arquivos `architecture-web-*.md` — conteúdo duplicado. Restaurar o índice do commit `68d1592`, levando para os arquivos divididos o que o PR #13 mudou no documento único (§9.1, §10, §11)
