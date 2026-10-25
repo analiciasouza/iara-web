@@ -30,3 +30,12 @@ class GeneratedPlan(BaseModel):
     output_tokens: int
     cost: Decimal
     prompt_version: str
+
+
+class ConnectionCheck(BaseModel):
+    """Resultado de `check_connection`: o modelo que respondeu, a latência e o consumo."""
+
+    model: str
+    latency_ms: int
+    input_tokens: int
+    output_tokens: int

@@ -153,6 +153,19 @@ class TestRunGeneration:
         assert lesson_plan.status == PlanStatus.FAILED
         assert lesson_plan.error_message == "schema irreparável mesmo após reparo"
 
+    def test_missing_llm_configuration_marks_failed_not_processing(self, monkeypatch) -> None:
+        # sem mock de `ia`: é o pacote real que precisa transformar a configuração
+        # ausente em `LLMPermanentError`, senão o plano fica preso em PROCESSING
+        for var in ("LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY"):
+            monkeypatch.delenv(var, raising=False)
+        lesson_plan = LessonPlanFactory(status=PlanStatus.PENDING)
+
+        services.run_generation(str(lesson_plan.id))
+
+        lesson_plan.refresh_from_db()
+        assert lesson_plan.status == PlanStatus.FAILED
+        assert "Nenhum modelo de IA configurado" in lesson_plan.error_message
+
     def test_temporary_error_propagates_for_celery_to_retry(self, monkeypatch) -> None:
         lesson_plan = LessonPlanFactory(status=PlanStatus.PENDING)
 

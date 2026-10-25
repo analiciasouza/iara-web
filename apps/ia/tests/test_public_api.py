@@ -1,4 +1,4 @@
-"""Garante que `ia.__all__` documenta exatamente os cinco símbolos do §8.2 da arquitetura.
+"""Garante que `ia.__all__` documenta exatamente os símbolos do §8.2 da arquitetura.
 
 Python não impede `from ia.client import ...`: a fronteira contra submódulo interno
 (`architecture-web.md` §8.5, `backend-engineering-guidelines.md`) é convenção de code
@@ -9,6 +9,9 @@ import ia
 
 EXPECTED_PUBLIC_SYMBOLS = {
     "generate_lesson_plan",
+    "list_models",
+    "check_connection",
+    "LLMSettings",
     "GeneratedPlan",
     "PlanContent",
     "LLMTemporaryError",

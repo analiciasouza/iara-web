@@ -3,7 +3,25 @@ from collections.abc import Callable
 import pytest
 
 from ia import service as _ia_service
+from ia.config import LLMSettings
 from ia.prompts import LessonPlanContext
+
+SECRET_KEY = "sk-test-super-secreta-123"
+
+
+@pytest.fixture(autouse=True)
+def llm_env(monkeypatch):
+    """Fallback do ambiente sempre válido; quem testa a ausência apaga a variável."""
+    monkeypatch.setenv("LLM_BASE_URL", "https://example.invalid/v1")
+    monkeypatch.setenv("LLM_MODEL", "gpt-4o-mini")
+    monkeypatch.setenv("LLM_API_KEY", SECRET_KEY)
+
+
+@pytest.fixture
+def llm_settings() -> LLMSettings:
+    return LLMSettings(
+        base_url="https://provider.invalid/v1", api_key=SECRET_KEY, model="qwen-plus"
+    )
 
 
 @pytest.fixture

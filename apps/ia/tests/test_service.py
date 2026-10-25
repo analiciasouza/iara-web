@@ -4,6 +4,7 @@ Nenhum destes testes bate em rede real: o cliente OpenAI nunca é instanciado aq
 """
 
 import json
+from decimal import Decimal
 
 import pytest
 
@@ -30,7 +31,7 @@ def test_generate_lesson_plan_valid_on_first_try(
     raw = raw_response_factory(content=json.dumps(VALID_CONTENT))
     calls = []
 
-    def fake_complete_chat(messages):
+    def fake_complete_chat(messages, settings):
         calls.append(messages)
         return raw
 
@@ -57,7 +58,7 @@ def test_generate_lesson_plan_repairs_successfully(
     ]
     calls = []
 
-    def fake_complete_chat(messages):
+    def fake_complete_chat(messages, settings):
         calls.append(messages)
         return responses.pop(0)
 
@@ -79,7 +80,7 @@ def test_generate_lesson_plan_repair_fails_raises_permanent_error(
     ]
     calls = []
 
-    def fake_complete_chat(messages):
+    def fake_complete_chat(messages, settings):
         calls.append(messages)
         return responses.pop(0)
 
@@ -97,7 +98,7 @@ def test_generate_lesson_plan_propagates_temporary_error_without_repair(
 ):
     calls = []
 
-    def fake_complete_chat(messages):
+    def fake_complete_chat(messages, settings):
         calls.append(messages)
         raise LLMTemporaryError(error_message)
 
@@ -118,7 +119,7 @@ def test_generate_lesson_plan_with_null_content_triggers_repair(
         raw_response_factory(content=json.dumps(VALID_CONTENT)),
     ]
 
-    def fake_complete_chat(messages):
+    def fake_complete_chat(messages, settings):
         return responses.pop(0)
 
     patch_complete_chat(fake_complete_chat)
@@ -134,7 +135,7 @@ def test_generate_lesson_plan_with_empty_choices_raises_permanent_error(
     raw = raw_response_factory(content=json.dumps(VALID_CONTENT))
     raw["choices"] = []
 
-    def fake_complete_chat(messages):
+    def fake_complete_chat(messages, settings):
         return raw
 
     patch_complete_chat(fake_complete_chat)
@@ -151,7 +152,7 @@ def test_generate_lesson_plan_with_malformed_json_triggers_repair(
         raw_response_factory(content=json.dumps(VALID_CONTENT)),
     ]
 
-    def fake_complete_chat(messages):
+    def fake_complete_chat(messages, settings):
         return responses.pop(0)
 
     patch_complete_chat(fake_complete_chat)
@@ -159,3 +160,73 @@ def test_generate_lesson_plan_with_malformed_json_triggers_repair(
     result = generate_lesson_plan(sample_context)
 
     assert result.content.assessment == VALID_CONTENT["assessment"]
+
+
+def test_generate_lesson_plan_uses_explicit_settings(
+    sample_context, raw_response_factory, patch_complete_chat, llm_settings, monkeypatch
+):
+    # sem nenhuma variável `LLM_*`: o settings explícito basta
+    for var in ("LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY"):
+        monkeypatch.delenv(var)
+    settings = llm_settings.model_copy(
+        update={"price_input_per_million": Decimal("0"), "price_output_per_million": Decimal("0")}
+    )
+    received = []
+
+    def fake_complete_chat(messages, settings):
+        received.append(settings)
+        return raw_response_factory(content=json.dumps(VALID_CONTENT))
+
+    patch_complete_chat(fake_complete_chat)
+
+    result = generate_lesson_plan(sample_context, settings=settings)
+
+    assert received == [settings]
+    assert result.cost == Decimal("0")
+
+
+def test_generate_lesson_plan_without_settings_falls_back_to_env(
+    sample_context, raw_response_factory, patch_complete_chat
+):
+    received = []
+
+    def fake_complete_chat(messages, settings):
+        received.append(settings)
+        return raw_response_factory(content=json.dumps(VALID_CONTENT))
+
+    patch_complete_chat(fake_complete_chat)
+
+    generate_lesson_plan(sample_context)
+
+    assert received[0].base_url == "https://example.invalid/v1"
+    assert received[0].model == "gpt-4o-mini"
+
+
+def test_generate_lesson_plan_repair_reuses_the_same_settings(
+    sample_context, raw_response_factory, patch_complete_chat, llm_settings
+):
+    responses = [
+        raw_response_factory(content=json.dumps(INVALID_CONTENT)),
+        raw_response_factory(content=json.dumps(VALID_CONTENT)),
+    ]
+    received = []
+
+    def fake_complete_chat(messages, settings):
+        received.append(settings)
+        return responses.pop(0)
+
+    patch_complete_chat(fake_complete_chat)
+
+    generate_lesson_plan(sample_context, settings=llm_settings)
+
+    assert received == [llm_settings, llm_settings]
+
+
+def test_generate_lesson_plan_without_any_configuration_raises_permanent_error(
+    sample_context, patch_complete_chat, monkeypatch
+):
+    monkeypatch.delenv("LLM_API_KEY")
+    patch_complete_chat(pytest.fail)
+
+    with pytest.raises(LLMPermanentError, match="LLM_API_KEY"):
+        generate_lesson_plan(sample_context)

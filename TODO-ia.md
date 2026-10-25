@@ -37,16 +37,16 @@ Dashboard (bloco "Modelo de IA")
 
 ## Fase IA-1 — `apps/ia` aceita configuração explícita
 
-- [ ] `src/ia/config.py`: `LLMSettings` (Pydantic, imutável) com `base_url`, `api_key`, `model`, `json_mode`, `timeout_seconds` e os preços opcionais por milhão de tokens. `settings_from_env()` monta o objeto a partir das variáveis `LLM_*`
-- [ ] `generate_lesson_plan(context, settings=None)`: sem `settings`, usa `settings_from_env()`. `client.py` usa `timeout` e só manda `response_format` com `json_mode` ligado
-- [ ] Configuração ausente ou inválida vira `LLMPermanentError`, com mensagem em pt-BR que diz o que falta, sem a chave. Isso corrige o plano preso em `PROCESSING`
-- [ ] `estimate_cost` usa o preço do `LLMSettings` quando informado e a tabela de `pricing.py` como fallback. Modelo desconhecido gera `logging.warning`
-- [ ] Funções públicas novas: `ia.list_models(settings)` (`GET /v1/models` do provedor) e `ia.check_connection(settings)` (pedido mínimo, devolve modelo, latência e tokens). As duas mapeiam erro para as exceções do pacote
-- [ ] `ia.__all__` ganha `LLMSettings`, `list_models` e `check_connection`. `test_public_api.py` atualizado
-- [ ] `python -m ia.check`: roda `check_connection` com a configuração do ambiente, para depurar fora do Django
-- [ ] Testes com mock só na fronteira de rede: settings explícito × ambiente, `json_mode`, timeout, configuração faltando, preço do settings × tabela, `list_models`, `check_connection`, chave fora de toda mensagem de erro
-- [ ] `architecture-web-ia.md` §8.2–§8.4 atualizados (superfície pública, configuração vinda de quem chama)
-- [ ] `ruff check` e `pytest --cov` verdes, cobertura ≥ 90% no código novo (regra 12)
+- [x] `src/ia/config.py`: `LLMSettings` (Pydantic, imutável) com `base_url`, `api_key`, `model`, `json_mode`, `timeout_seconds` e os preços opcionais por milhão de tokens. `settings_from_env()` monta o objeto a partir das variáveis `LLM_*`
+- [x] `generate_lesson_plan(context, settings=None)`: sem `settings`, usa `settings_from_env()`. `client.py` usa `timeout` e só manda `response_format` com `json_mode` ligado
+- [x] Configuração ausente ou inválida vira `LLMPermanentError`, com mensagem em pt-BR que diz o que falta, sem a chave. Isso corrige o plano preso em `PROCESSING`
+- [x] `estimate_cost` usa o preço do `LLMSettings` quando informado e a tabela de `pricing.py` como fallback. Modelo desconhecido gera `logging.warning`
+- [x] Funções públicas novas: `ia.list_models(settings)` (`GET /v1/models` do provedor) e `ia.check_connection(settings)` (pedido mínimo, devolve modelo, latência e tokens). As duas mapeiam erro para as exceções do pacote
+- [x] `ia.__all__` ganha `LLMSettings`, `list_models` e `check_connection`. `test_public_api.py` atualizado
+- [x] `python -m ia.check`: roda `check_connection` com a configuração do ambiente, para depurar fora do Django
+- [x] Testes com mock só na fronteira de rede: settings explícito × ambiente, `json_mode`, timeout, configuração faltando, preço do settings × tabela, `list_models`, `check_connection`, chave fora de toda mensagem de erro
+- [x] `architecture-web-ia.md` §8.2–§8.4 atualizados (superfície pública, configuração vinda de quem chama)
+- [x] `ruff check` e `pytest --cov` verdes, cobertura ≥ 90% no código novo (regra 12)
 
 ## Fase IA-2 — Backend: provedores guardados no banco
 
