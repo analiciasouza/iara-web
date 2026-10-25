@@ -83,11 +83,19 @@ Dashboard (bloco "Modelo de IA")
 
 ## Fase IA-5 — Primeira geração real e troca pelo painel
 
-- [ ] Cadastrar um provedor real pelo painel, "Testar conexão" verde
-- [ ] Com `honcho` rodando: `POST /api/v1/lesson-plans/` → o plano chega a `COMPLETED`, com `content`, `model_used`, tokens, `estimated_cost` e `prompt_version` gravados
-- [ ] Cadastrar um segundo provedor, ativar pelo painel e gerar de novo **sem reiniciar o worker**. É a prova da troca dinâmica
-- [ ] Caminhos de erro de verdade: chave inválida → `FAILED` com mensagem; modelo inexistente → `FAILED`; provedor fora do ar → retry da task
-- [ ] Revisar o prompt `v1` com as respostas reais e subir para `v2` se mudar (pendência da Fase 2 do backend)
+- [x] Cadastrar um provedor real pelo painel, "Testar conexão" verde. DeepSeek (25/10/2026), tipo "Outro compatível", URL `https://api.deepseek.com`, `json_mode` ligado
+- [x] Com `honcho` rodando: `POST /api/v1/lesson-plans/` → o plano chega a `COMPLETED`, com `content`, `model_used`, tokens, `estimated_cost` e `prompt_version` gravados. Resultado: `COMPLETED` em 9,1 s, JSON válido na primeira tentativa (sem reparo), 189 tokens de entrada e 931 de saída, `prompt_version` `v1`. O cadastro pedia `deepseek-chat` e o provedor gravou `deepseek-flash` em `model_used`: é um apelido, e o banco guarda o nome que o provedor devolve. `estimated_cost` saiu zerado porque os preços do provedor ficaram em branco e o modelo não está em `pricing.py`
+- [ ] Cadastrar um segundo provedor, ativar pelo painel e gerar de novo **sem reiniciar o worker**. É a prova da troca dinâmica. **Pendente:** à espera de um segundo provedor. Alternativa possível: um segundo cadastro do DeepSeek com `deepseek-v4-pro`
+- [ ] Caminhos de erro de verdade: chave inválida → `FAILED` com mensagem; modelo inexistente → `FAILED`; provedor fora do ar → retry da task. **Pendente**, junto com o item anterior
+- [ ] Revisar o prompt `v1` com as respostas reais e subir para `v2` se mudar (pendência da Fase 2 do backend). **Parcial:** a primeira resposta (Matemática, 6º ano) veio coerente, em pt-BR, com as etapas somando exatamente os 50 min pedidos; ainda não há motivo para `v2`. Falta revisar com mais contextos e provedores
+
+**Testes pendentes da IA-5.** Cada um é um cadastro novo no painel. Ao terminar, reativar o provedor bom e excluir os cadastros de teste.
+
+- [ ] **Troca dinâmica:** cadastrar e ativar um segundo provedor real, ou o DeepSeek com outro modelo (`deepseek-v4-pro`). Gerar um plano sem reiniciar o worker e conferir que `model_used` mudou em relação a `deepseek-flash`
+- [ ] **Chave inválida:** cadastro com a URL certa e a chave `sk-invalida`, depois ativar e gerar. Esperado: `FAILED`, com `error_message` em pt-BR e sem a chave
+- [ ] **Modelo inexistente:** cadastro com a chave certa e o modelo `modelo-que-nao-existe`, depois ativar e gerar. Esperado: `FAILED`, com mensagem
+- [ ] **Provedor fora do ar:** cadastro com a URL `http://localhost:9`, depois ativar e gerar. Esperado: retry da task visível no log do worker (`worker.1` no `honcho`) e, esgotadas as tentativas, `FAILED`
+- [ ] **Custo:** preencher os preços do DeepSeek em "Avançado", gerar de novo e conferir `estimated_cost` diferente de zero
 
 ## Fase IA-6 — Comparação de provedores e decisão
 
