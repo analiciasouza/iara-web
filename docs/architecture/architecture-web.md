@@ -1024,7 +1024,7 @@ O projeto já está scaffoldado. Esta é a stack em uso:
 
 A stack escolhida não traz biblioteca de componentes pronta — diferente de uma lib como Ant Design, tabela, modal e formulário são montados. Isso é mais trabalho.
 
-**Consequência assumida:** a disciplina de **quatro telas e nada mais** passa a ser ainda mais importante. Recomendação prática: usar primitivos acessíveis prontos (padrão Radix / shadcn, que são componentes copiados para o projeto e estilizados com Tailwind) em vez de escrever `<dialog>` e dropdown do zero. Acessibilidade de modal e menu é onde mais se perde tempo sem perceber.
+**Consequência assumida:** a disciplina de **cinco telas e nada mais** passa a ser ainda mais importante. Recomendação prática: usar primitivos acessíveis prontos (padrão Radix / shadcn, que são componentes copiados para o projeto e estilizados com Tailwind) em vez de escrever `<dialog>` e dropdown do zero. Acessibilidade de modal e menu é onde mais se perde tempo sem perceber.
 
 ## 10. Estrutura
 

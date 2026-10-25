@@ -23,7 +23,7 @@ Equivalente deste `CLAUDE.md` para o Cursor — mesmo repositório, mesma regra,
 
 ## Escopo do painel web — travado
 
-Quatro telas, nenhuma nova sem tirar outra: **Login**, **Dashboard** (3 números de `/reports/summary/` e, abaixo, o bloco "Modelo de IA", que não é tela nova), **Professores**, **Bem-estar**. Detalhe em `CLAUDE.md` e `docs/prd.md` §5.
+Cinco telas, nenhuma nova sem tirar outra: **Login**, **Dashboard** (3 números de `/reports/summary/`), **Professores**, **Bem-estar** e **Modelo de IA** (`/ai-models`, decisão da usuária em 25/10/2026). Detalhe em `CLAUDE.md` e `docs/prd.md` §5.
 
 ## Mapa de documentação
 

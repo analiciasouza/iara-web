@@ -364,7 +364,7 @@ LLM_MODEL=qwen-plus
 
 **Consequência arquitetural: nenhuma.** A decisão pode ficar aberta até a semana 10.
 
-**Configuração em tempo de execução (decisão 27).** Além das variáveis `LLM_*`, o administrador cadastra provedores pelo painel (bloco "Modelo de IA" no Dashboard) e escolhe qual fica ativo. A troca vale na próxima geração, sem editar `.env` nem reiniciar o worker. A chave de API de cada provedor fica **no banco, criptografada com Fernet**. A chave de criptografia `AI_ENCRYPTION_KEY` é a única coisa no `.env`. Se ela se perder, as chaves salvas são cadastradas de novo, e nenhum outro dado é afetado. Alternativa descartada: guardar a chave em texto puro, porque um dump do banco vazaria todas. `apps/ia` continua puro: recebe um `ia.LLMSettings` de quem chama. Detalhes em `architecture-web.md` §4.8 e §8.3.
+**Configuração em tempo de execução (decisão 27).** Além das variáveis `LLM_*`, o administrador cadastra provedores pelo painel (tela "Modelo de IA") e escolhe qual fica ativo. A troca vale na próxima geração, sem editar `.env` nem reiniciar o worker. A chave de API de cada provedor fica **no banco, criptografada com Fernet**. A chave de criptografia `AI_ENCRYPTION_KEY` é a única coisa no `.env`. Se ela se perder, as chaves salvas são cadastradas de novo, e nenhum outro dado é afetado. Alternativa descartada: guardar a chave em texto puro, porque um dump do banco vazaria todas. `apps/ia` continua puro: recebe um `ia.LLMSettings` de quem chama. Detalhes em `architecture-web.md` §4.8 e §8.3.
 
 ### 4.6 Mobile — Expo
 

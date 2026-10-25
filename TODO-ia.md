@@ -4,7 +4,7 @@ Checklist da integração real de `apps/ia` com um provedor de LLM. O backend fi
 
 ## Objetivo
 
-O administrador escolhe o provedor e o modelo de IA e cadastra a chave **pelo painel web**, em um bloco "Modelo de IA" no Dashboard. A troca vale a partir da próxima geração de plano, sem editar o `.env`, sem reiniciar o worker e sem tocar em código.
+O administrador escolhe o provedor e o modelo de IA e cadastra a chave **pelo painel web**, na tela "Modelo de IA" (`/ai-models`). Até 25/10/2026 era um bloco do Dashboard. A troca vale a partir da próxima geração de plano, sem editar o `.env`, sem reiniciar o worker e sem tocar em código.
 
 ## Ponto de partida (o que já existe)
 
@@ -21,7 +21,7 @@ O administrador escolhe o provedor e o modelo de IA e cadastra a chave **pelo pa
 ## Desenho
 
 ```
-Dashboard (bloco "Modelo de IA")
+Tela "Modelo de IA" (/ai-models)
   → /api/v1/ai/providers/ (só administrador)
   → banco: AIProvider (URL, modelo, chave criptografada, is_active)
   → lesson_plans.services.run_generation lê o provedor ativo a cada geração

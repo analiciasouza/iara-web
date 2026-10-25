@@ -1,21 +1,15 @@
 import { screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { jsonResponse, REPORT_SUMMARY, REPORT_SUMMARY_ROUTE } from "./http";
 import { openAdminPage, type RouteHandlers } from "./open-admin-page";
 
-/** Abre o Dashboard com sessão de admin, os três números e as rotas declaradas. */
-export function openDashboard(handlers: RouteHandlers) {
-	return openAdminPage(
-		{
-			[REPORT_SUMMARY_ROUTE]: () => jsonResponse(200, REPORT_SUMMARY),
-			...handlers,
-		},
-		"/",
-	);
+/** Abre a tela "Modelo de IA" com sessão de admin e as rotas declaradas. */
+export function openAIModelsPage(handlers: RouteHandlers) {
+	return openAdminPage(handlers, "/ai-models");
 }
 
-export function aiProvidersBlock() {
-	return screen.findByRole("region", { name: "Modelo de IA" });
+/** Área de conteúdo da tela, sem o menu lateral. */
+export function aiModelsMain() {
+	return screen.findByRole("main");
 }
 
 /** Linha da tabela de modelos, pelo nome do provedor. */

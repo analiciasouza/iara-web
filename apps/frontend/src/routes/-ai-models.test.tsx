@@ -18,10 +18,10 @@ import {
 	requestsTo,
 } from "#/test/http";
 import {
-	aiProvidersBlock,
-	openDashboard,
+	aiModelsMain,
+	openAIModelsPage,
 	providerRow,
-} from "#/test/open-dashboard";
+} from "#/test/open-ai-models-page";
 
 vi.mock("@tanstack/react-devtools", () => ({ TanStackDevtools: () => null }));
 
@@ -40,9 +40,9 @@ function activeCard() {
 	return screen.findByRole("article", { name: "Em uso" });
 }
 
-describe("Dashboard — bloco Modelo de IA", () => {
+describe("rota /ai-models (Modelo de IA)", () => {
 	it("mostra o provedor em uso com tipo, modelo e chave mascarada", async () => {
-		openDashboard(listOf());
+		openAIModelsPage(listOf());
 
 		const card = await activeCard();
 		expect(
@@ -58,7 +58,7 @@ describe("Dashboard — bloco Modelo de IA", () => {
 	});
 
 	it("lista os cadastrados com as ações de cada um, sem ativar nem excluir o que está em uso", async () => {
-		const { fetchMock } = openDashboard(listOf());
+		const { fetchMock } = openAIModelsPage(listOf());
 
 		const table = await screen.findByRole("table", {
 			name: "Modelos cadastrados",
@@ -106,7 +106,7 @@ describe("Dashboard — bloco Modelo de IA", () => {
 	});
 
 	it("sem provedor ativo, o cartão diz para ativar um dos cadastrados", async () => {
-		openDashboard(listOf(providerPage([GROQ_PROVIDER])));
+		openAIModelsPage(listOf(providerPage([GROQ_PROVIDER])));
 
 		expect(
 			within(await activeCard()).getByText(
@@ -116,9 +116,9 @@ describe("Dashboard — bloco Modelo de IA", () => {
 	});
 
 	it("sem provedor cadastrado, diz que não há modelo e como cadastrar", async () => {
-		openDashboard(listOf(providerPage([])));
+		openAIModelsPage(listOf(providerPage([])));
 
-		const block = await aiProvidersBlock();
+		const block = await aiModelsMain();
 		expect(
 			await within(block).findByText(/Nenhum modelo de IA configurado\./),
 		).toBeInTheDocument();
@@ -131,9 +131,9 @@ describe("Dashboard — bloco Modelo de IA", () => {
 
 	it("enquanto carrega, mostra o skeleton do cartão", async () => {
 		const pendingList = deferredResponse();
-		openDashboard({ [AI_PROVIDERS_ROUTE]: () => pendingList.promise });
+		openAIModelsPage({ [AI_PROVIDERS_ROUTE]: () => pendingList.promise });
 
-		const block = await aiProvidersBlock();
+		const block = await aiModelsMain();
 		expect(
 			await within(block).findByText("Carregando modelos de IA…"),
 		).toBeInTheDocument();
@@ -145,9 +145,9 @@ describe("Dashboard — bloco Modelo de IA", () => {
 		expect(block.querySelector('[data-slot="skeleton"]')).toBeNull();
 	});
 
-	it("em erro, mostra a mensagem, mantém os números e busca de novo ao tentar novamente", async () => {
+	it("em erro, mostra a mensagem e busca de novo ao tentar novamente", async () => {
 		let attempts = 0;
-		const { fetchMock } = openDashboard({
+		const { fetchMock } = openAIModelsPage({
 			[AI_PROVIDERS_ROUTE]: () => {
 				attempts += 1;
 				return attempts === 1
@@ -157,13 +157,10 @@ describe("Dashboard — bloco Modelo de IA", () => {
 		});
 		const user = userEvent.setup();
 
-		const block = await aiProvidersBlock();
+		const block = await aiModelsMain();
 		expect(await within(block).findByRole("alert")).toHaveTextContent(
 			"Você não tem permissão.",
 		);
-		expect(
-			await screen.findByRole("article", { name: "Professores ativos" }),
-		).toBeInTheDocument();
 
 		await user.click(
 			within(block).getByRole("button", { name: "Tentar novamente" }),
@@ -173,8 +170,8 @@ describe("Dashboard — bloco Modelo de IA", () => {
 		expect(requestsTo(fetchMock, AI_PROVIDERS_ROUTE)).toHaveLength(2);
 	});
 
-	it("pagina pelo servidor", async () => {
-		const { fetchMock } = openDashboard({
+	it("pagina pelo servidor e guarda a página na URL", async () => {
+		const { fetchMock, router } = openAIModelsPage({
 			[AI_PROVIDERS_ROUTE]: ({ url }) =>
 				jsonResponse(
 					200,
@@ -190,6 +187,7 @@ describe("Dashboard — bloco Modelo de IA", () => {
 
 		await providerRow("OpenAI teste");
 		expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
+		expect(router.state.location.search).toEqual({ page: 2 });
 		// O cartão continua lendo o ativo da primeira página.
 		expect(within(await activeCard()).getByText("Qwen produção")).toBeVisible();
 		const pages = requestsTo(fetchMock, AI_PROVIDERS_ROUTE).map((request) =>
@@ -199,10 +197,10 @@ describe("Dashboard — bloco Modelo de IA", () => {
 	});
 });
 
-describe("Dashboard — erro ao trocar de página", () => {
+describe("Modelo de IA — erro ao trocar de página", () => {
 	it("mostra o erro na tabela, mantém o cartão e tenta de novo", async () => {
 		let secondPageAttempts = 0;
-		openDashboard({
+		openAIModelsPage({
 			[AI_PROVIDERS_ROUTE]: ({ url }) => {
 				if (url.searchParams.get("page") !== "2") {
 					return jsonResponse(200, providerPage([ACTIVE_PROVIDER], 21));
@@ -228,11 +226,11 @@ describe("Dashboard — erro ao trocar de página", () => {
 	});
 });
 
-describe("Dashboard — ativar modelo", () => {
+describe("Modelo de IA — ativar modelo", () => {
 	it("ativa sem confirmação, avisa e atualiza o cartão", async () => {
 		let activated = false;
 		const pendingActivation = deferredResponse();
-		const { fetchMock } = openDashboard({
+		const { fetchMock } = openAIModelsPage({
 			[AI_PROVIDERS_ROUTE]: () =>
 				jsonResponse(
 					200,
@@ -276,7 +274,7 @@ describe("Dashboard — ativar modelo", () => {
 	});
 
 	it("mostra o erro da ativação em alerta", async () => {
-		openDashboard({
+		openAIModelsPage({
 			...listOf(providerPage([ACTIVE_PROVIDER, GROQ_PROVIDER])),
 			[activateRoute(GROQ_PROVIDER.id)]: () =>
 				errorResponse(500, "INTERNAL_ERROR", "Erro interno do servidor."),
@@ -295,11 +293,11 @@ describe("Dashboard — ativar modelo", () => {
 	});
 });
 
-describe("Dashboard — excluir modelo", () => {
+describe("Modelo de IA — excluir modelo", () => {
 	it("pede confirmação com o nome e exclui", async () => {
 		let deleted = false;
 		const deleteRoute = aiProviderRoute("DELETE", GROQ_PROVIDER.id);
-		const { fetchMock } = openDashboard({
+		const { fetchMock } = openAIModelsPage({
 			[AI_PROVIDERS_ROUTE]: () =>
 				jsonResponse(
 					200,
@@ -339,7 +337,7 @@ describe("Dashboard — excluir modelo", () => {
 	});
 
 	it("mostra no diálogo a recusa de excluir o modelo em uso", async () => {
-		openDashboard({
+		openAIModelsPage({
 			...listOf(providerPage([ACTIVE_PROVIDER, GROQ_PROVIDER])),
 			[aiProviderRoute("DELETE", GROQ_PROVIDER.id)]: () =>
 				errorResponse(400, "VALIDATION", "Dados inválidos.", {

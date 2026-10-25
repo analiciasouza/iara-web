@@ -22,9 +22,9 @@ import {
 import type { RouteHandlers } from "#/test/open-admin-page";
 import {
 	chooseOption,
-	openDashboard,
+	openAIModelsPage,
 	providerRow,
-} from "#/test/open-dashboard";
+} from "#/test/open-ai-models-page";
 
 vi.mock("@tanstack/react-devtools", () => ({ TanStackDevtools: () => null }));
 
@@ -66,14 +66,14 @@ async function openCreateDialog() {
 	return { user, dialog };
 }
 
-describe("Dashboard — cadastrar modelo de IA", () => {
+describe("Modelo de IA — cadastrar modelo de IA", () => {
 	it("cadastra e segue no diálogo em modo de edição, com teste e modelos", async () => {
 		const created: AIProvider = {
 			...GROQ_PROVIDER,
 			name: "Groq novo",
 			model: "llama-3.3-70b",
 		};
-		const { fetchMock } = openDashboard(
+		const { fetchMock } = openAIModelsPage(
 			withList(
 				{
 					[CREATE_AI_PROVIDER_ROUTE]: () => jsonResponse(201, created),
@@ -139,7 +139,7 @@ describe("Dashboard — cadastrar modelo de IA", () => {
 	});
 
 	it("valida o óbvio no cliente, sem enviar", async () => {
-		const { fetchMock } = openDashboard(withList());
+		const { fetchMock } = openAIModelsPage(withList());
 		const { user, dialog } = await openCreateDialog();
 
 		await user.click(within(dialog).getByRole("button", { name: "Cadastrar" }));
@@ -156,7 +156,7 @@ describe("Dashboard — cadastrar modelo de IA", () => {
 	});
 
 	it("troca de tipo só substitui a URL padrão, nunca a digitada", async () => {
-		openDashboard(withList());
+		openAIModelsPage(withList());
 		const { user, dialog } = await openCreateDialog();
 		const url = within(dialog).getByLabelText("URL da API");
 
@@ -174,7 +174,7 @@ describe("Dashboard — cadastrar modelo de IA", () => {
 	});
 
 	it("leva o erro de validação do backend ao campo e abre Avançado", async () => {
-		openDashboard(
+		openAIModelsPage(
 			withList({
 				[CREATE_AI_PROVIDER_ROUTE]: () =>
 					errorResponse(400, "VALIDATION", "Dados inválidos.", {
@@ -214,7 +214,7 @@ describe("Dashboard — cadastrar modelo de IA", () => {
 	});
 
 	it("validação local de campo avançado também abre a seção", async () => {
-		openDashboard(withList());
+		openAIModelsPage(withList());
 		const { user, dialog } = await openCreateDialog();
 
 		await user.click(within(dialog).getByRole("button", { name: "Avançado" }));
@@ -233,7 +233,7 @@ describe("Dashboard — cadastrar modelo de IA", () => {
 	});
 
 	it("erro que não é de campo vai para o alerta do formulário", async () => {
-		openDashboard(
+		openAIModelsPage(
 			withList({
 				[CREATE_AI_PROVIDER_ROUTE]: () =>
 					errorResponse(500, "INTERNAL_ERROR", "Erro interno do servidor."),
@@ -253,7 +253,7 @@ describe("Dashboard — cadastrar modelo de IA", () => {
 	});
 
 	it("falha de rede no cadastro vira alerta do formulário, sem detalhe técnico", async () => {
-		openDashboard(
+		openAIModelsPage(
 			withList({
 				[CREATE_AI_PROVIDER_ROUTE]: () => {
 					throw new TypeError("Failed to fetch");
@@ -274,7 +274,7 @@ describe("Dashboard — cadastrar modelo de IA", () => {
 	});
 
 	it("Esc fecha o diálogo sem enviar", async () => {
-		const { fetchMock } = openDashboard(withList());
+		const { fetchMock } = openAIModelsPage(withList());
 		const { user } = await openCreateDialog();
 
 		await user.keyboard("{Escape}");
@@ -286,7 +286,7 @@ describe("Dashboard — cadastrar modelo de IA", () => {
 	});
 
 	it("mostra e esconde a chave digitada", async () => {
-		openDashboard(withList());
+		openAIModelsPage(withList());
 		const { user, dialog } = await openCreateDialog();
 		const key = within(dialog).getByLabelText("Chave da API");
 		const toggle = within(dialog).getByRole("button", {
@@ -302,9 +302,9 @@ describe("Dashboard — cadastrar modelo de IA", () => {
 	});
 });
 
-describe("Dashboard — editar modelo de IA", () => {
+describe("Modelo de IA — editar modelo de IA", () => {
 	it("salva sem trocar a chave: o PATCH vai sem api_key", async () => {
-		const { fetchMock } = openDashboard(
+		const { fetchMock } = openAIModelsPage(
 			withList({
 				[UPDATE_GROQ]: ({ body }) =>
 					jsonResponse(200, { ...GROQ_PROVIDER, ...(body as object) }),
@@ -349,7 +349,7 @@ describe("Dashboard — editar modelo de IA", () => {
 	});
 
 	it("envia a chave nova quando ela é digitada", async () => {
-		const { fetchMock } = openDashboard(
+		const { fetchMock } = openAIModelsPage(
 			withList({ [UPDATE_GROQ]: () => jsonResponse(200, GROQ_PROVIDER) }),
 		);
 		const { user, dialog } = await openEditDialog();
@@ -368,7 +368,7 @@ describe("Dashboard — editar modelo de IA", () => {
 	});
 
 	it("abre a edição pelo cartão do modelo em uso e avisa da chave ilegível", async () => {
-		openDashboard(
+		openAIModelsPage(
 			withList(
 				{
 					[modelsRoute(BROKEN_KEY_PROVIDER.id)]: () =>
@@ -403,7 +403,7 @@ describe("Dashboard — editar modelo de IA", () => {
 	});
 
 	it("escolhe o modelo da lista ou digita outro no campo livre", async () => {
-		const { fetchMock } = openDashboard(
+		const { fetchMock } = openAIModelsPage(
 			withList({ [UPDATE_GROQ]: () => jsonResponse(200, GROQ_PROVIDER) }),
 		);
 		const { user, dialog } = await openEditDialog();
@@ -440,7 +440,7 @@ describe("Dashboard — editar modelo de IA", () => {
 	});
 
 	it("modelo salvo fora da lista abre no campo livre; voltar à lista o esconde", async () => {
-		openDashboard(
+		openAIModelsPage(
 			withList({}, [ACTIVE_PROVIDER, { ...GROQ_PROVIDER, model: "custom-1" }]),
 		);
 		const { user, dialog } = await openEditDialog();
@@ -460,7 +460,7 @@ describe("Dashboard — editar modelo de IA", () => {
 
 	it("enquanto lista os modelos, o select fica desabilitado; em erro, sobra o campo livre", async () => {
 		const pendingModels = deferredResponse();
-		openDashboard(
+		openAIModelsPage(
 			withList({
 				[modelsRoute(GROQ_PROVIDER.id)]: () => pendingModels.promise,
 			}),
@@ -489,7 +489,7 @@ describe("Dashboard — editar modelo de IA", () => {
 	});
 
 	it("leva o erro do backend no modelo ao select", async () => {
-		openDashboard(
+		openAIModelsPage(
 			withList({
 				[UPDATE_GROQ]: () =>
 					errorResponse(400, "VALIDATION", "Dados inválidos.", {
@@ -510,10 +510,10 @@ describe("Dashboard — editar modelo de IA", () => {
 	});
 });
 
-describe("Dashboard — testar conexão", () => {
+describe("Modelo de IA — testar conexão", () => {
 	it("anuncia o resultado e desabilita o botão durante o teste", async () => {
 		const pendingTest = deferredResponse();
-		openDashboard(
+		openAIModelsPage(
 			withList({ [testRoute(GROQ_PROVIDER.id)]: () => pendingTest.promise }),
 		);
 		const { user, dialog } = await openEditDialog();
@@ -570,7 +570,7 @@ describe("Dashboard — testar conexão", () => {
 			"O provedor de IA não respondeu a tempo ou está indisponível. Tente novamente em instantes.",
 		],
 	])("mostra em alerta a %s", async (_case, response, message) => {
-		openDashboard(
+		openAIModelsPage(
 			withList({ [testRoute(GROQ_PROVIDER.id)]: () => response.clone() }),
 		);
 		const { user, dialog } = await openEditDialog();
@@ -590,7 +590,7 @@ describe("Dashboard — testar conexão", () => {
 	it("com alteração pendente, salva e depois testa, sem fechar o diálogo", async () => {
 		const calls: string[] = [];
 		const pendingSave = deferredResponse();
-		const { fetchMock } = openDashboard(
+		const { fetchMock } = openAIModelsPage(
 			withList({
 				[UPDATE_GROQ]: () => {
 					calls.push("patch");
@@ -642,7 +642,7 @@ describe("Dashboard — testar conexão", () => {
 	});
 
 	it("salvar e testar com erro de validação não testa", async () => {
-		const { fetchMock } = openDashboard(withList());
+		const { fetchMock } = openAIModelsPage(withList());
 		const { user, dialog } = await openEditDialog();
 
 		await user.clear(within(dialog).getByLabelText("Nome"));
@@ -656,7 +656,7 @@ describe("Dashboard — testar conexão", () => {
 	});
 
 	it("salvar e testar leva o erro do backend ao campo", async () => {
-		const { fetchMock } = openDashboard(
+		const { fetchMock } = openAIModelsPage(
 			withList({
 				[UPDATE_GROQ]: () =>
 					errorResponse(400, "VALIDATION", "Dados inválidos.", {

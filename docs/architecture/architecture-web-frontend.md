@@ -28,7 +28,7 @@ O projeto já está scaffoldado. Esta é a stack em uso:
 
 A stack escolhida não traz biblioteca de componentes pronta — diferente de uma lib como Ant Design, tabela, modal e formulário são montados. Isso é mais trabalho.
 
-**Consequência assumida:** a disciplina de **quatro telas e nada mais** passa a ser ainda mais importante. Recomendação prática: usar primitivos acessíveis prontos (padrão Radix / shadcn, que são componentes copiados para o projeto e estilizados com Tailwind) em vez de escrever `<dialog>` e dropdown do zero. Acessibilidade de modal e menu é onde mais se perde tempo sem perceber.
+**Consequência assumida:** a disciplina de **cinco telas e nada mais** passa a ser ainda mais importante. Recomendação prática: usar primitivos acessíveis prontos (padrão Radix / shadcn, que são componentes copiados para o projeto e estilizados com Tailwind) em vez de escrever `<dialog>` e dropdown do zero. Acessibilidade de modal e menu é onde mais se perde tempo sem perceber.
 
 ## 10. Estrutura
 
@@ -67,7 +67,7 @@ apps/frontend/
 │   │   ├── ui/                    # primitivos shadcn (button, input, label, form, skeleton, dialog, alert-dialog, select, radio-group, switch, collapsible, table, textarea)
 │   │   ├── teachers/              # diálogos da tela Professores (criar, editar, desativar, vincular)
 │   │   ├── wellbeing/             # ModuleForm.tsx (cadastro/edição no cartão), anexos, diálogo de exclusão, media-file.ts e module-labels.ts
-│   │   ├── ai-providers/          # bloco "Modelo de IA" do Dashboard: seção, cartão "Em uso", diálogos, provider-form.ts e provider-labels.ts
+│   │   ├── ai-providers/          # tela "Modelo de IA": cartão "Em uso", diálogos, provider-form.ts e provider-labels.ts
 │   │   ├── DataTable.tsx          # tabela paginada no servidor, com os quatro estados
 │   │   ├── ConfirmDestructiveDialog.tsx
 │   │   ├── FileUpload.tsx         # área de arrastar/selecionar arquivo; quem usa inicia o envio
@@ -109,14 +109,15 @@ flowchart TB
 
 ## 11. Telas
 
-Quatro, e só.
+Cinco, e só. Eram quatro; a tela "Modelo de IA" saiu do Dashboard por decisão da usuária em 25/10/2026.
 
 | Rota | Tela | Conteúdo |
 |---|---|---|
 | `/login` | Login | E-mail + senha |
-| `/` | Dashboard | Os três números de `/reports/summary/` e, abaixo, o bloco "Modelo de IA" |
+| `/` | Dashboard | Os três números de `/reports/summary/` |
 | `/teachers` | Professores | Tabela + criar/editar + vincular a instituição |
 | `/wellbeing` | Bem-estar | Tabela de conteúdos + CRUD + upload de mídia |
+| `/ai-models` | Modelo de IA | Provedor em uso + tabela dos cadastrados + cadastrar/editar/ativar/excluir |
 
 > Nenhuma tela nova sem tirar outra. O painel é o único item cujo escopo cresce sem ninguém autorizar.
 
@@ -128,7 +129,7 @@ O formulário tem "Título do link" e "Link (URL)" depois de "Conteúdo (Markdow
 
 **Dashboard.** `success_rate` chega do backend já em percentual (0–100, uma casa decimal); a tela só formata em pt-BR.
 
-**Bloco "Modelo de IA".** `AIProvidersSection` fica no mesmo `ContentCard` do Dashboard, abaixo dos três números. Não é tela nova: o painel continua com quatro. O bloco não existe no Figma ([`frontend-design-guidelines.md`](../frontend-design-guidelines.md) §7).
+**Modelo de IA.** A rota `ai-models.tsx` segue o formato de Professores: "Adicionar modelo" no `PageHeader` e a página da tabela na URL (`?page=`). A tela não existe no Figma ([`frontend-design-guidelines.md`](../frontend-design-guidelines.md) §7).
 
 - **Hooks** (`api/ai-providers.ts`): `useAIProviders`, `useAIProviderModels`, `useCreateAIProvider`, `useUpdateAIProvider`, `useDeleteAIProvider`, `useActivateAIProvider` e `useTestAIProvider`. Só o teste não invalida cache, porque não muda nada no servidor (chaves na §12.4).
 - **Cartão "Em uso"** e tabela "Modelos cadastrados" (`DataTable`, paginada). A API lista o ativo primeiro (`architecture-web-backend-api.md` §6.1), então o cartão lê o ativo da página 1, seja qual for a página aberta na tabela.

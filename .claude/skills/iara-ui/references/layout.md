@@ -43,6 +43,7 @@ O `AdminLayout` é implementado uma vez, na rota de layout `src/routes/_admin.ts
   | Dashboard | `/` | Dashboard |
   | Professores | `/teachers` | Usuários |
   | Bem-estar | `/wellbeing` | Conteúdo |
+  | Modelo de IA | `/ai-models` | — (não desenhado; decisão da usuária em 25/10/2026) |
 
 - Os outros itens do protótipo (Relatórios, Cadastros, Notificações, Configurações, Logs e Suporte) **não entram** — escopo travado.
 - Item ativo: fundo `primary`, texto e ícone `primary-foreground`, arredondado **só à esquerda** e encostado na borda direita do menu. Vem de `activeProps` do `<Link>`, nunca de estado manual.

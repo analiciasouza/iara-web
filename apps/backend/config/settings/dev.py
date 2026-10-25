@@ -4,7 +4,7 @@ from .base import *  # noqa: F403
 
 DEBUG = True
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "192.168.0.144"]
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "192.168.0.144", "192.168.0.141"]
 
 CORS_ALLOWED_ORIGINS = ["http://localhost:3000"]  # porta do Vite neste projeto
 
