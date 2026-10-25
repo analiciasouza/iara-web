@@ -5,6 +5,13 @@ const teachers = ["teachers"] as const;
 const wellbeingModules = ["wellbeing", "modules"] as const;
 const aiProviders = ["ai", "providers"] as const;
 const institutions = ["institutions"] as const;
+const reports = ["reports"] as const;
+
+export type ReportFilters = {
+	startDate: string;
+	endDate: string;
+	institution?: string;
+};
 
 export const queryKeys = {
 	me: ["auth", "me"] as const,
@@ -20,7 +27,12 @@ export const queryKeys = {
 		[...wellbeingModules, "list", params] as const,
 	wellbeingModuleDetail: (id: string) =>
 		[...wellbeingModules, "detail", id] as const,
-	reportSummary: ["reports", "summary"] as const,
+	reportSummary: [...reports, "summary"] as const,
+	lessonPlanReport: (filters: ReportFilters) =>
+		[...reports, "lesson-plans", filters] as const,
+	teacherUsageReport: (
+		params: ReportFilters & { page: number; pageSize: number },
+	) => [...reports, "teachers", params] as const,
 	aiProviders,
 	aiProviderList: (params: { page: number; pageSize: number }) =>
 		[...aiProviders, "list", params] as const,

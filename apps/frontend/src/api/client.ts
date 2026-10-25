@@ -91,6 +91,8 @@ type RawOptions = {
 	body?: unknown;
 	signal?: AbortSignal;
 	auth?: boolean;
+	/** Tipo aceito no sucesso; o erro continua vindo no envelope JSON. */
+	accept?: string;
 };
 
 function apiBaseUrl(): string {
@@ -132,7 +134,11 @@ function send(
 	options: RawOptions,
 	accessToken: string | null,
 ): Promise<Response> {
-	const headers = new Headers({ Accept: "application/json" });
+	const headers = new Headers({
+		Accept: options.accept
+			? `${options.accept}, application/json`
+			: "application/json",
+	});
 	if (accessToken) {
 		headers.set("Authorization", `Bearer ${accessToken}`);
 	}
@@ -163,11 +169,11 @@ async function readJson(response: Response): Promise<unknown> {
 	}
 }
 
-async function request(
+async function sendWithRefresh(
 	method: string,
 	path: string,
-	options: RawOptions = {},
-): Promise<unknown> {
+	options: RawOptions,
+): Promise<Response> {
 	const url = buildUrl(path, options.params, options.query);
 	const useAuth = options.auth ?? true;
 
@@ -191,11 +197,25 @@ async function request(
 		}
 	}
 
-	const payload = await readJson(response);
 	if (!response.ok) {
-		throw toApiError(response.status, payload);
+		throw toApiError(response.status, await readJson(response));
 	}
-	return payload;
+	return response;
+}
+
+async function request(
+	method: string,
+	path: string,
+	options: RawOptions = {},
+): Promise<unknown> {
+	return readJson(await sendWithRefresh(method, path, options));
+}
+
+export type DownloadedFile = { blob: Blob; filename: string | undefined };
+
+function filenameFrom(response: Response): string | undefined {
+	const disposition = response.headers.get("Content-Disposition") ?? "";
+	return /filename="([^"]+)"/.exec(disposition)?.[1];
 }
 
 async function requestTokenRefresh(refreshToken: string) {
@@ -226,4 +246,16 @@ export const apiClient = {
 	put: bindMethod("put"),
 	patch: bindMethod("patch"),
 	delete: bindMethod("delete"),
+	/** `GET` de arquivo (ex.: CSV), com o mesmo Bearer, refresh e tradução de erro. */
+	download: async <P extends PathsWith<"get">>(
+		path: P,
+		accept: string,
+		...[options]: OptionsArg<Operation<P, "get">>
+	): Promise<DownloadedFile> => {
+		const response = await sendWithRefresh("GET", path, {
+			...options,
+			accept,
+		});
+		return { blob: await response.blob(), filename: filenameFrom(response) };
+	},
 };

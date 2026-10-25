@@ -67,7 +67,7 @@ Demonstrar, com um sistema funcional de ponta a ponta, que é possível reduzir 
 
 ### 3.2 Métricas expostas no produto (painel web)
 
-Fixadas por decisão de escopo (`architecture-core.md` §11.8) — três números, sem filtro de data, sem exportação:
+Fixadas por decisão de escopo (`architecture-core.md` §11.8) — três números no Dashboard, sem filtro; o detalhamento com filtro e exportação (CSV e Excel) fica na tela de Relatórios (§4.5):
 
 | Métrica | O que mede | Por que importa |
 |---|---|---|
@@ -163,7 +163,7 @@ Fixadas por decisão de escopo (`architecture-core.md` §11.8) — três número
 
 ### 4.5 Relatórios
 
-Ver métricas em §3.2. **Decisão de escopo deliberada:** três números fixos, sem tela dedicada, sem filtro, sem exportação — para impedir que "relatórios" cresça sem ninguém autorizar.
+Ver métricas em §3.2. **Revisto em 25/10/2026 pela usuária:** além dos três números do Dashboard, uma tela de Relatórios com dois relatórios fixos — planos de aula (totais por status, taxa de sucesso, tempo médio de geração, recortes por disciplina e série) e uso por professor (planos no período, concluídos, último plano, instituições) —, filtro por período (padrão: últimos 30 dias) e instituição, e exportação em CSV e Excel (XLSX). Sem gráfico. Relatório novo é escopo novo, não ajuste.
 
 ### 4.6 Autenticação
 
@@ -193,12 +193,13 @@ Ver métricas em §3.2. **Decisão de escopo deliberada:** três números fixos,
 
 ## 5. Telas — painel administrativo
 
-Escopo travado em **seis telas**, decisão de produto para proteger o cronograma (o front-end React é construído do zero, sem biblioteca de componentes pronta). Eram quatro; em 25/10/2026 a usuária aprovou duas telas próprias: "Modelo de IA" (antes um bloco do Dashboard) e "Instituições" (antes só um atalho no diálogo de vínculo):
+Escopo travado em **sete telas**, decisão de produto para proteger o cronograma (o front-end React é construído do zero, sem biblioteca de componentes pronta). Eram quatro; em 25/10/2026 a usuária aprovou três telas próprias: "Modelo de IA" (antes um bloco do Dashboard), "Instituições" (antes só um atalho no diálogo de vínculo) e "Relatórios" (§4.5):
 
 | Tela | Conteúdo |
 |---|---|
 | Login | E-mail + senha |
 | Dashboard | Os três números de uso (§3.2) |
+| Relatórios | Planos de aula e uso por professor, com filtro de período e instituição e exportação em CSV e Excel (§4.5) |
 | Professores | Tabela, criar/editar, vincular a instituição |
 | Instituições | Tabela, cadastrar, editar, desativar, excluir. O vínculo com o professor continua em Professores |
 | Bem-estar | Tabela de módulos, CRUD, upload de mídia, link opcional |
@@ -236,7 +237,7 @@ Itens **avaliados e conscientemente adiados** — não esquecidos:
 | Integração com Google Calendar | Escopo próprio de consentimento e sincronização bidirecional; apenas um campo de preparação existe no modelo de dados |
 | Registro de estado emocional no módulo de bem-estar | Mudaria a categoria do dado para sensível sob LGPD — decisão de não coletar |
 | Notificação em tempo real (WebSocket) | Consulta periódica (polling) resolve com uma fração da complexidade, aceitável dado que o usuário já espera a geração demorar |
-| Relatórios avançados (filtro, exportação, gráfico) | Três números fixos bastam para o MVP; ver §3.2 |
+| Gráficos e relatórios além dos dois da tela de Relatórios | Números e tabelas bastam; filtro e exportação (CSV e Excel) entraram em 25/10/2026 (§4.5) |
 
 ---
 
@@ -247,7 +248,7 @@ Itens **avaliados e conscientemente adiados** — não esquecidos:
 | Qualidade do plano gerado insuficiente em português pedagógico | Professor descarta a funcionalidade central | Bake-off entre provedores de LLM na semana 5–6; validação de schema obrigatória |
 | Custo de geração acima do previsto | Limite de geração precisa ficar mais restritivo que o desejável | Metadados de custo desde o primeiro plano; throttling por professor |
 | Conteúdo de bem-estar não pronto a tempo | Módulo entregue vazio não demonstra valor na banca | Responsável definido na semana 1–2 (dependência externa ao time de dev) |
-| Escopo do painel consumir tempo do mobile | App mobile — onde está o valor percebido pelo professor — atrasa | Escopo do painel travado em 6 telas; componentes prontos em vez de construídos do zero |
+| Escopo do painel consumir tempo do mobile | App mobile — onde está o valor percebido pelo professor — atrasa | Escopo do painel travado em 7 telas; componentes prontos em vez de construídos do zero |
 | Publicação em loja virar requisito tardio | Cronograma muda no meio do projeto | Confirmação explícita do orientador na semana 1 |
 | Infraestrutura de produção liberada tarde ou menor que o esperado | Demonstração final compromete o prazo | Ver `architecture-core.md` §9; nenhuma funcionalidade bloqueia por decisão de infra |
 

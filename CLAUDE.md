@@ -36,7 +36,7 @@ docs/
 └── prd.md
 ```
 
-**Estado atual:** o backend (`accounts`, `lesson_plans`, `schedule`, `wellbeing`, `notifications`, `reports`, `ai_providers`) e o pacote `apps/ia` estão implementados. `apps/frontend` tem o setup da Fase 0 (SPA sem Nitro, TanStack Query/Table, react-hook-form + zod, vitest com gate de cobertura, `types.gen.ts` gerado) a Fase 1 (camada de API, autenticação, Login e layout autenticado), a Fase 2 (tokens do design, `AdminLayout` e Dashboard), a Fase 3 (tela de Professores, com primitivos de dialog, select e tabela) e a Fase 4 (tela de Bem-estar, com upload de mídia), todas mescladas em `develop`. As seis telas do painel estão implementadas, e a Fase 5, de fechamento, está em andamento. A integração com a IA (provedor e modelo escolhidos pelo painel, na tela "Modelo de IA") tem as Fases IA-1 a IA-4 prontas; falta a primeira geração real. Progresso detalhado em [`TODO-backend.md`](TODO-backend.md), [`TODO-frontend.md`](TODO-frontend.md) e [`TODO-ia.md`](TODO-ia.md).
+**Estado atual:** o backend (`accounts`, `lesson_plans`, `schedule`, `wellbeing`, `notifications`, `reports`, `ai_providers`) e o pacote `apps/ia` estão implementados. `apps/frontend` tem o setup da Fase 0 (SPA sem Nitro, TanStack Query/Table, react-hook-form + zod, vitest com gate de cobertura, `types.gen.ts` gerado) a Fase 1 (camada de API, autenticação, Login e layout autenticado), a Fase 2 (tokens do design, `AdminLayout` e Dashboard), a Fase 3 (tela de Professores, com primitivos de dialog, select e tabela) e a Fase 4 (tela de Bem-estar, com upload de mídia), todas mescladas em `develop`. As sete telas do painel estão implementadas, e a Fase 5, de fechamento, está em andamento. A integração com a IA (provedor e modelo escolhidos pelo painel, na tela "Modelo de IA") tem as Fases IA-1 a IA-4 prontas; falta a primeira geração real. Progresso detalhado em [`TODO-backend.md`](TODO-backend.md), [`TODO-frontend.md`](TODO-frontend.md) e [`TODO-ia.md`](TODO-ia.md).
 
 ## Regras não negociáveis
 
@@ -113,7 +113,7 @@ cd apps/frontend && bun run dev                    # :3000
 
 ## Escopo do painel web — travado
 
-Seis telas, nenhuma nova sem tirar outra: **Login**, **Dashboard** (3 números de `/reports/summary/`), **Professores**, **Instituições** (`/institutions`), **Bem-estar** e **Modelo de IA** (`/ai-models`). As duas últimas foram decisão da usuária em 25/10/2026. Ver `docs/prd.md` §5 e `architecture-web.md` §11. Não construir componentes do zero — usar primitivos acessíveis prontos (padrão Radix/shadcn) estilizados com Tailwind.
+Sete telas, nenhuma nova sem tirar outra: **Login**, **Dashboard** (3 números de `/reports/summary/`), **Relatórios** (`/reports`), **Professores**, **Instituições** (`/institutions`), **Bem-estar** e **Modelo de IA** (`/ai-models`). Relatórios, Instituições e Modelo de IA foram decisão da usuária em 25/10/2026. Ver `docs/prd.md` §5 e `architecture-web.md` §11. Não construir componentes do zero — usar primitivos acessíveis prontos (padrão Radix/shadcn) estilizados com Tailwind.
 
 ## Pendências abertas (não bloqueiam código, mas afetam decisões)
 

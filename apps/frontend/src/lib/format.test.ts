@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatInteger, formatPercentage } from "./format";
+import {
+	formatDate,
+	formatDuration,
+	formatInteger,
+	formatPercentage,
+} from "./format";
 
 describe("formatDate", () => {
 	it("formata a data ISO da API como dia/mês/ano", () => {
@@ -27,5 +32,18 @@ describe("formatPercentage", () => {
 		[100, "100%"],
 	])("recebe %d na escala 0–100 e formata como %s", (value, expected) => {
 		expect(formatPercentage(value)).toBe(expected);
+	});
+});
+
+describe("formatDuration", () => {
+	it.each([
+		[0, "0 s"],
+		[8.25, "8,3 s"],
+		[59.9, "59,9 s"],
+		[60, "1 min"],
+		[75, "1 min 15 s"],
+		[134.6, "2 min 15 s"],
+	])("formata %d segundos como %s", (value, expected) => {
+		expect(formatDuration(value)).toBe(expected);
 	});
 });

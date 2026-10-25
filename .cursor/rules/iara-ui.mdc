@@ -1,5 +1,5 @@
 ---
-description: Design visual do painel administrativo IARA — cores, tipografia, layout, componentes e as 6 telas, já conferidos contra a API. Use antes de criar ou alterar qualquer tela, layout ou componente visual em apps/frontend.
+description: Design visual do painel administrativo IARA — cores, tipografia, layout, componentes e as 7 telas, já conferidos contra a API. Use antes de criar ou alterar qualquer tela, layout ou componente visual em apps/frontend.
 globs: apps/frontend/**
 alwaysApply: false
 ---

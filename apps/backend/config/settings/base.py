@@ -103,6 +103,10 @@ STATIC_URL = "static/"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# O painel lê o nome do CSV exportado; sem isto o navegador esconde o cabeçalho
+# em requisição de outra origem.
+CORS_EXPOSE_HEADERS = ["Content-Disposition"]
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",

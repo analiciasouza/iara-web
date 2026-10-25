@@ -1,4 +1,4 @@
-# As 6 telas do painel IARA
+# As 7 telas do painel IARA
 
 Para cada tela: frame de referência no PDF, o que entra, de onde vêm os dados e o que o protótipo tem e **não** entra. Campos conferidos em `src/api/types.gen.ts` — se o schema mudar, ele vence este arquivo.
 
@@ -135,6 +135,15 @@ Não entra:
 - Cartão com `DataTable` "Lista de instituições" (`GET /institutions/`, página na URL): Nome, Status ("Ativa"/"Inativa"), Criada em e Ações: editar (lápis), desativar (`Ban`, só na ativa) e excluir (lixeira), as duas últimas em `destructive` e com `ConfirmDestructiveDialog`. Reativar é pela edição. A recusa de excluir com professor vinculado aparece na confirmação.
 - Cadastro em `Dialog` com um campo, "Nome da instituição" (`POST /institutions/`); edição em `Dialog` com nome e Status (`PATCH`). O vínculo com o professor continua no diálogo de Professores.
 
+## 7. Relatórios — `/reports`
+
+**Sem frame no Figma** — padrão do projeto, com `StatCard`, `DataTable` e o campo lavanda. Tela própria por decisão da usuária (25/10/2026).
+
+- `PageHeader` "Relatórios" sem botão. No menu, ícone `BarChart3`, logo depois do Dashboard.
+- Filtros no topo do cartão: "Data inicial" e "Data final" (`Input type="date"`) e "Instituição" (`Select` com "Todas as instituições"). Erro de período abaixo da data final, em `destructive`.
+- "Planos de aula" (`h2`, botões `outline` "Exportar CSV" e "Exportar Excel" com `Download`; um arquivo por vez): cinco `StatCard` com título `h3` e, abaixo, duas tabelas simples lado a lado em telas largas, "Por disciplina" e "Por série".
+- "Uso por professor": `DataTable` com Professor, E-mail, Instituições, Status, Planos no período, Concluídos e Último plano ("Nunca gerou" quando não há); "Exportar CSV" e "Exportar Excel" no lugar do botão de cadastro.
+
 ## Fora de escopo
 
 Relatórios, Cadastros, Notificações, Configurações, Logs e Suporte, Minha Conta (PDF §2.7) e o app mobile inteiro (PDF páginas 1 a 11).
@@ -155,7 +164,7 @@ Relatórios, Cadastros, Notificações, Configurações, Logs e Suporte, Minha C
 - Ícones dos itens do menu ("Modelo de IA" usa `Bot` do lucide); ícone de vídeo da lista de anexos (usa `Video` do lucide).
 - SVG do logo CESMAC/CITEC. O logotipo IARA e a ilustração do Login estão em `src/assets/` desde a Fase 5; o `Sidebar` usa o logotipo em PNG (1x/2x/3x) e a `Topbar` segue com o nome em texto.
 - Rótulo, ícone e formato dos três números do Dashboard.
-- Tela "Instituições" inteira (lista e diálogo) — sem frame no Figma.
+- Telas "Instituições" e "Relatórios" inteiras — sem frame no Figma.
 - Tela "Modelo de IA" inteira (cartão, tabela, diálogo, "Avançado", textos e URLs padrão) — sem frame no Figma; URLs de Gemini e Anthropic a conferir na documentação dos provedores.
 - Bem-estar, diferenças do frame: diálogo de exclusão sem o "×"; linhas da tabela em 16px (frame ~14px); "Cancelar" do rodapé em semibold.
 - Bem-estar, não desenhados: campos "Título do link" e "Link (URL)" e o "Link salvo", confirmação "Remover anexo", estados vazio/carregando/erro, progresso do upload; paginação das tabelas.
