@@ -1,6 +1,6 @@
 # TODO — Integração com a IA
 
-Checklist da integração real de `apps/ia` com um provedor de LLM. Fica fora do [`TODO.md`](TODO.md) porque ele já está no limite de 300 linhas. Fonte da verdade do desenho atual: `docs/architecture/architecture-web-ia.md` §8.
+Checklist da integração real de `apps/ia` com um provedor de LLM. O backend fica em [`TODO-backend.md`](TODO-backend.md) e o painel em [`TODO-frontend.md`](TODO-frontend.md). Fonte da verdade do desenho atual: `docs/architecture/architecture-web-ia.md` §8.
 
 ## Objetivo
 
@@ -101,5 +101,5 @@ Dashboard (bloco "Modelo de IA")
 
 - [ ] Conjunto fixo de 5 a 10 contextos (disciplinas e séries variadas), gerado com cada provedor candidato
 - [ ] Comparar: JSON válido na primeira tentativa, necessidade de reparo, qualidade (avaliada pela equipe), latência e custo por plano
-- [ ] Registrar a escolha em `docs/prd.md` §9 e `architecture-core.md` §11 e fechar a pendência "Provedor de LLM final" do `TODO.md` e do `CLAUDE.md`
+- [ ] Registrar a escolha em `docs/prd.md` §9 e `architecture-core.md` §11 e fechar a pendência "Provedor de LLM final" do `TODO-backend.md` e do `CLAUDE.md`
 - [ ] Ajustar a tabela de `pricing.py` para os modelos escolhidos

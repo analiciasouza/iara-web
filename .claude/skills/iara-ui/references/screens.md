@@ -152,6 +152,6 @@ Relatórios, Cadastros, Notificações, Configurações, Logs e Suporte, Minha C
 - Bem-estar, não desenhados: campos "Título do link" e "Link (URL)" e o "Link salvo", confirmação "Remover anexo", estados vazio/carregando/erro, progresso do upload; paginação das tabelas.
 - Conferência das telas rodando no navegador contra os frames — a de Bem-estar foi feita pelo código e pelas imagens exportadas.
 - Dependem de backend: pesquisa, filtro e ordenação nas listas; senha do administrador na confirmação; limite de tamanho do upload; criação de categoria de bem-estar.
-- Onde fica o cadastro de instituição (`POST /institutions/`) — sem tela própria (`TODO.md`, Fase 3).
+- Onde fica o cadastro de instituição (`POST /institutions/`) — sem tela própria (`TODO-frontend.md`, Fase 3).
 
 Resolvido na Fase 4: campo lavanda com rótulo visível acima (decisão da usuária); valores de `foreground`, `input`, `destructive` e `muted-foreground`; `kind` deduzido do arquivo e `caption` fora do upload.
