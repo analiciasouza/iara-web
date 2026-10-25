@@ -86,6 +86,7 @@ export function requestsTo(
 
 export const ME_ROUTE = "GET /api/v1/auth/me/";
 export const REPORT_SUMMARY_ROUTE = "GET /api/v1/reports/summary/";
+export const AI_PROVIDERS_ROUTE = "GET /api/v1/ai/providers/";
 
 export const REPORT_SUMMARY: ReportSummary = {
 	active_teachers: 1234,
@@ -111,10 +112,12 @@ export const TEACHER_ME: Me = {
 	role: "TEACHER",
 };
 
+const NO_AI_PROVIDERS = { count: 0, next: null, previous: null, results: [] };
+
 /** Respostas de sucesso das chamadas que o painel faz ao abrir no Dashboard. */
 export function sessionResponse(route: string, me: Me = ADMIN_ME): Response {
-	return jsonResponse(
-		200,
-		route === REPORT_SUMMARY_ROUTE ? REPORT_SUMMARY : me,
-	);
+	if (route === REPORT_SUMMARY_ROUTE) {
+		return jsonResponse(200, REPORT_SUMMARY);
+	}
+	return jsonResponse(200, route === AI_PROVIDERS_ROUTE ? NO_AI_PROVIDERS : me);
 }

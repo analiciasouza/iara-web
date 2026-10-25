@@ -21,6 +21,10 @@ Equivalente deste `CLAUDE.md` para o Cursor — mesmo repositório, mesma regra,
 11. Nenhum caminho de arquivo montado à mão — sempre via API de storage do Django (`FileField`, `.url`).
 12. Todo arquivo novo roda a bateria de testes completa, cobertura ≥ 90% no código novo, antes de a tarefa ser dada como concluída.
 
+## Escopo do painel web — travado
+
+Quatro telas, nenhuma nova sem tirar outra: **Login**, **Dashboard** (3 números de `/reports/summary/` e, abaixo, o bloco "Modelo de IA", que não é tela nova), **Professores**, **Bem-estar**. Detalhe em `CLAUDE.md` e `docs/prd.md` §5.
+
 ## Mapa de documentação
 
 Mesmo índice de `CLAUDE.md`: `docs/prd.md` (o quê o produto entrega), `docs/architecture/*.md` (como o sistema é feito), `docs/git-workflow.md`, `docs/*-engineering-guidelines.md`, `docs/documentation-guidelines.md`. Para o mecanismo específico do Cursor (`.cursor/rules`, `.cursor/commands`, `.cursor/agents`), ver [`docs/cursor-agents-guide.md`](docs/cursor-agents-guide.md).

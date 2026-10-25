@@ -108,7 +108,7 @@ Na mídia de bem-estar, `size_bytes` vale para todo tipo e `page_count` só para
 
 `GET /reports/daily-summary/` recebe o início e o fim do dia no fuso do app (UTC na query) e devolve `lesson_plans` (criados no intervalo, em qualquer status), `lessons` (que começam no intervalo, sem as canceladas) e `activities` (que começam no intervalo). `starts_before` antes de `starts_after` volta `VALIDATION`.
 
-**`/ai/providers/`** usa `IsAdmin`, como `/teachers/`: anônimo recebe `401` e professor, `403`. A regra do `404` (§6.3) protege recurso de outro professor, e provedor de IA não tem dono. Domínio em `architecture-web-backend-domains-support.md` §4.8.
+**`/ai/providers/`** usa `IsAdmin`, como `/teachers/`: anônimo recebe `401` e professor, `403`. A listagem traz o provedor ativo primeiro e depois ordena por nome. A regra do `404` (§6.3) protege recurso de outro professor, e provedor de IA não tem dono. Domínio em `architecture-web-backend-domains-support.md` §4.8.
 
 - **Chave:** `api_key` é só de escrita, obrigatória no `POST`; no `PATCH`, vazia ou ausente mantém a atual. A saída traz `api_key_last4` (`"****"` para chave com menos de 8 caracteres, `null` se a chave salva não puder ser decriptada, para o administrador ainda ver o provedor e recadastrá-la). `encrypted_api_key` nunca sai.
 - **`is_active`:** é ignorado no `POST` e no `PATCH`; só muda por `/activate/`, que responde `200` com o provedor. `POST` responde `201`, e `DELETE`, `204`. Apagar o ativo volta `VALIDATION` em `is_active`.

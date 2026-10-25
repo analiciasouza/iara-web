@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { setTokens } from "#/auth/storage";
 import {
-	ADMIN_ME,
 	deferredResponse,
 	errorResponse,
 	jsonResponse,
@@ -11,6 +10,7 @@ import {
 	REPORT_SUMMARY,
 	REPORT_SUMMARY_ROUTE,
 	requestsTo,
+	sessionResponse,
 } from "#/test/http";
 import { renderApp } from "#/test/render-app";
 
@@ -19,9 +19,7 @@ vi.mock("@tanstack/react-devtools", () => ({ TanStackDevtools: () => null }));
 function openDashboard(summaryResponse: () => Response | Promise<Response>) {
 	setTokens({ access: "a-1", refresh: "r-1" });
 	const fetchMock = mockFetch(({ route }) =>
-		route === REPORT_SUMMARY_ROUTE
-			? summaryResponse()
-			: jsonResponse(200, ADMIN_ME),
+		route === REPORT_SUMMARY_ROUTE ? summaryResponse() : sessionResponse(route),
 	);
 	renderApp("/");
 	return fetchMock;
@@ -29,6 +27,10 @@ function openDashboard(summaryResponse: () => Response | Promise<Response>) {
 
 function statCard(name: string) {
 	return screen.findByRole("article", { name });
+}
+
+function statsRegion() {
+	return screen.findByRole("region", { name: "Indicadores" });
 }
 
 describe("rota / (Dashboard)", () => {
@@ -45,7 +47,11 @@ describe("rota / (Dashboard)", () => {
 			),
 		).toBeInTheDocument();
 		await statCard("Professores ativos");
-		expect(within(main).queryByRole("button")).not.toBeInTheDocument();
+		// A única ação da página é a do bloco "Modelo de IA", não do cabeçalho.
+		expect(within(main).getAllByRole("button")).toHaveLength(1);
+		expect(
+			within(main).getByRole("button", { name: "Adicionar modelo" }),
+		).toBeInTheDocument();
 	});
 
 	it("mostra os três números formatados em pt-BR", async () => {
@@ -61,8 +67,9 @@ describe("rota / (Dashboard)", () => {
 		expect(
 			within(await statCard("Taxa de sucesso")).getByText("87,5%"),
 		).toBeInTheDocument();
-		expect(screen.getAllByRole("article")).toHaveLength(3);
-		expect(screen.queryByRole("status")).not.toBeInTheDocument();
+		const stats = await statsRegion();
+		expect(within(stats).getAllByRole("article")).toHaveLength(3);
+		expect(within(stats).queryByRole("status")).not.toBeInTheDocument();
 	});
 
 	it("mostra zeros quando ainda não há professor nem plano", async () => {
@@ -86,19 +93,19 @@ describe("rota / (Dashboard)", () => {
 		const pendingSummary = deferredResponse();
 		openDashboard(() => pendingSummary.promise);
 
-		expect(await screen.findByRole("status")).toHaveTextContent(
+		const stats = await statsRegion();
+		expect(await within(stats).findByRole("status")).toHaveTextContent(
 			"Carregando indicadores…",
 		);
-		const main = screen.getByRole("main");
 		// Quatro blocos por cartão: título, ícone, valor e descrição.
-		expect(main.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(12);
-		expect(screen.queryByRole("article")).not.toBeInTheDocument();
+		expect(stats.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(12);
+		expect(within(stats).queryByRole("article")).not.toBeInTheDocument();
 
 		pendingSummary.resolve(jsonResponse(200, REPORT_SUMMARY));
 
 		await statCard("Professores ativos");
-		expect(screen.queryByRole("status")).not.toBeInTheDocument();
-		expect(main.querySelector('[data-slot="skeleton"]')).toBeNull();
+		expect(within(stats).queryByRole("status")).not.toBeInTheDocument();
+		expect(stats.querySelector('[data-slot="skeleton"]')).toBeNull();
 	});
 
 	it("em erro, mostra a mensagem do backend e busca de novo ao tentar novamente", async () => {
@@ -114,7 +121,9 @@ describe("rota / (Dashboard)", () => {
 		expect(await screen.findByRole("alert")).toHaveTextContent(
 			"Você não tem permissão.",
 		);
-		expect(screen.queryByRole("article")).not.toBeInTheDocument();
+		expect(
+			within(await statsRegion()).queryByRole("article"),
+		).not.toBeInTheDocument();
 		// O cabeçalho da página continua visível: o erro é só do bloco de dados.
 		expect(
 			screen.getByRole("heading", { level: 1, name: "Dashboard" }),
@@ -142,9 +151,9 @@ describe("rota / (Dashboard)", () => {
 			await screen.findByRole("button", { name: "Tentar novamente" }),
 		);
 
-		expect(await screen.findByRole("status")).toHaveTextContent(
-			"Carregando indicadores…",
-		);
+		expect(
+			await within(await statsRegion()).findByRole("status"),
+		).toHaveTextContent("Carregando indicadores…");
 		// Sem botão durante a tentativa: não há como disparar a busca em dobro.
 		expect(
 			screen.queryByRole("button", { name: "Tentar novamente" }),

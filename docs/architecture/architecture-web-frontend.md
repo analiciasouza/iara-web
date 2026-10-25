@@ -14,7 +14,7 @@ O projeto já está scaffoldado. Esta é a stack em uso:
 | Estado de servidor | `@tanstack/react-query` 5. Sem Redux |
 | Tabelas | `@tanstack/react-table` **9** — a API difere da v8; não copiar exemplo da v8 |
 | Formulários | `react-hook-form` 7 + `zod` 4 + `@hookform/resolvers` |
-| Primitivos de UI | Padrão shadcn em `src/components/ui/`, sobre `@radix-ui/react-slot`, `react-label`, `react-dialog`, `react-alert-dialog`, `react-select` e `react-radio-group`; variantes com `class-variance-authority`, classes combinadas por `cn()` (`clsx` + `tailwind-merge`, em `lib/utils.ts`) |
+| Primitivos de UI | Padrão shadcn em `src/components/ui/`, sobre `@radix-ui/react-slot`, `react-label`, `react-dialog`, `react-alert-dialog`, `react-select`, `react-radio-group`, `react-switch` e `react-collapsible`; variantes com `class-variance-authority`, classes combinadas por `cn()` (`clsx` + `tailwind-merge`, em `lib/utils.ts`) |
 | Ícones | `lucide-react` 1 — única biblioteca de ícones |
 | Tokens e tema | Tokens semânticos do design em `src/styles.css`, fonte Inter; só tema claro (o design não tem tema escuro) |
 | Tipos da API | `openapi-typescript` 7 (`bun run gen:api`) |
@@ -55,7 +55,8 @@ apps/frontend/
 │   │   ├── reports.ts             # useReportSummary
 │   │   ├── teachers.ts            # listar, criar, editar/desativar
 │   │   ├── institutions.ts        # listar, criar, vincular professor
-│   │   └── wellbeing.ts           # categorias, módulos (CRUD) e mídia (upload multipart, remoção)
+│   │   ├── wellbeing.ts           # categorias, módulos (CRUD) e mídia (upload multipart, remoção)
+│   │   └── ai-providers.ts        # modelos de IA: CRUD, ativar, testar conexão, listar modelos
 │   ├── auth/
 │   │   ├── auth-context.tsx
 │   │   ├── storage.ts             # localStorage + sync de logout entre abas
@@ -63,9 +64,10 @@ apps/frontend/
 │   │   └── session.ts             # ensureAdminSession, endSession
 │   ├── assets/                    # imagens exportadas do Figma (ícones de tipo de arquivo)
 │   ├── components/
-│   │   ├── ui/                    # primitivos shadcn (button, input, label, form, skeleton, dialog, alert-dialog, select, radio-group, table, textarea)
+│   │   ├── ui/                    # primitivos shadcn (button, input, label, form, skeleton, dialog, alert-dialog, select, radio-group, switch, collapsible, table, textarea)
 │   │   ├── teachers/              # diálogos da tela Professores (criar, editar, desativar, vincular)
 │   │   ├── wellbeing/             # ModuleForm.tsx (cadastro/edição no cartão), anexos, diálogo de exclusão, media-file.ts e module-labels.ts
+│   │   ├── ai-providers/          # bloco "Modelo de IA" do Dashboard: seção, cartão "Em uso", diálogos, provider-form.ts e provider-labels.ts
 │   │   ├── DataTable.tsx          # tabela paginada no servidor, com os quatro estados
 │   │   ├── ConfirmDestructiveDialog.tsx
 │   │   ├── FileUpload.tsx         # área de arrastar/selecionar arquivo; quem usa inicia o envio
@@ -112,7 +114,7 @@ Quatro, e só.
 | Rota | Tela | Conteúdo |
 |---|---|---|
 | `/login` | Login | E-mail + senha |
-| `/` | Dashboard | Os três números de `/reports/summary/` |
+| `/` | Dashboard | Os três números de `/reports/summary/` e, abaixo, o bloco "Modelo de IA" |
 | `/teachers` | Professores | Tabela + criar/editar + vincular a instituição |
 | `/wellbeing` | Bem-estar | Tabela de conteúdos + CRUD + upload de mídia |
 
@@ -123,6 +125,16 @@ Quatro, e só.
 **Bem-estar.** Cadastro e edição são um formulário dentro do `ContentCard`, no lugar da lista — não diálogo nem rota nova: quem decide o que o cartão mostra é estado local de `wellbeing.tsx`. Depois de cadastrar, a tela fica no formulário em modo edição, porque o upload de mídia exige o módulo já criado.
 
 **Dashboard.** `success_rate` chega do backend já em percentual (0–100, uma casa decimal); a tela só formata em pt-BR.
+
+**Bloco "Modelo de IA".** `AIProvidersSection` fica no mesmo `ContentCard` do Dashboard, abaixo dos três números. Não é tela nova: o painel continua com quatro. O bloco não existe no Figma ([`frontend-design-guidelines.md`](../frontend-design-guidelines.md) §7).
+
+- **Hooks** (`api/ai-providers.ts`): `useAIProviders`, `useAIProviderModels`, `useCreateAIProvider`, `useUpdateAIProvider`, `useDeleteAIProvider`, `useActivateAIProvider` e `useTestAIProvider`. Só o teste não invalida cache, porque não muda nada no servidor (chaves na §12.4).
+- **Cartão "Em uso"** e tabela "Modelos cadastrados" (`DataTable`, paginada). A API lista o ativo primeiro (`architecture-web-backend-api.md` §6.1), então o cartão lê o ativo da página 1, seja qual for a página aberta na tabela.
+- **Ações por linha:** "Editar" em todos; "Ativar" e "Excluir" só nos inativos, porque o backend recusa excluir o ativo. Excluir pede confirmação (`ConfirmDestructiveDialog`); ativar não pede.
+- **Cadastro:** "Cadastrar" salva o provedor inativo e o diálogo continua aberto em modo edição. "Testar conexão" (`/test/`) e o select de modelos (`/models/`) usam os dados salvos e só funcionam depois disso — o mesmo motivo do Bem-estar com o upload.
+- **Edição:** com alteração não salva, o botão de teste vira "Salvar e testar" (`PATCH` e depois `/test/`). Chave em branco mantém a atual: o `PATCH` vai sem `api_key`.
+- **Modelo:** select com a lista de `/models/` e campo livre de reserva ("Outro modelo…", lista vazia ou falha ao listar). `/models/` não repete em erro: cada tentativa espera o provedor por até 10 s.
+- **Tipo e "Avançado":** trocar o tipo preenche a URL padrão só se a atual estiver vazia ou ainda for a padrão do tipo anterior. Os opcionais ficam em "Avançado" (`Collapsible`), que abre sozinho quando o erro cai num deles.
 
 **Todo texto visível é em português.** Só o código é em inglês.
 
@@ -210,6 +222,7 @@ sequenceDiagram
 ```ts
 const teachers = ["teachers"] as const
 const wellbeingModules = ["wellbeing", "modules"] as const
+const aiProviders = ["ai", "providers"] as const
 
 export const queryKeys = {
 	me: ["auth", "me"] as const,
@@ -224,11 +237,16 @@ export const queryKeys = {
 	wellbeingModuleDetail: (id: string) =>
 		[...wellbeingModules, "detail", id] as const,
 	reportSummary: ["reports", "summary"] as const,
+	aiProviders,
+	aiProviderList: (params: { page: number; pageSize: number }) =>
+		[...aiProviders, "list", params] as const,
+	aiProviderModels: (id: string | undefined) =>
+		[...aiProviders, "models", id] as const,
 }
 ```
 
 - Uma chave por recurso, exportada de um lugar só — chave inline duplicada é cache que não invalida.
-- Chave com parâmetro deriva da base (`teacherList`, `wellbeingModuleList`, `wellbeingModuleDetail`): invalidar `teachers` ou `wellbeingModules` invalida todas as variações.
+- Chave com parâmetro deriva da base (`teacherList`, `wellbeingModuleList`, `wellbeingModuleDetail`, `aiProviderList`, `aiProviderModels`): invalidar `teachers`, `wellbeingModules` ou `aiProviders` invalida todas as variações. As mutações de modelo de IA invalidam `aiProviders` inteiro, porque mudar a URL ou a chave muda também a lista de modelos.
 - Toda mutação invalida a chave que afeta, no `onSuccess`.
 - `useState` só para o que é de fato local: modal aberto, campo de busca, passo do formulário.
 - **Retry** (`api/query-client.ts`): query não repete em erro 4xx (resposta definitiva do backend); em rede ou 5xx, até 2 tentativas. Mutation nunca repete.

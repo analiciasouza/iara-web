@@ -35,7 +35,8 @@ class AIProvider(BaseModel):
     is_active = models.BooleanField(default=False)
 
     class Meta:
-        ordering = ["name"]
+        # Ativo primeiro: o painel lê o provedor em uso da página 1
+        ordering = ["-is_active", "name"]
         constraints = [
             models.UniqueConstraint(
                 fields=["is_active"],
