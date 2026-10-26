@@ -35,7 +35,7 @@ def uid_for(user: User) -> str:
 
 
 def link_params(body: str) -> dict[str, str]:
-    link = next(line for line in body.splitlines() if line.startswith("iara://"))
+    link = next(line for line in body.splitlines() if "/password/new/?" in line)
     return {key: values[0] for key, values in parse_qs(urlsplit(link).query).items()}
 
 

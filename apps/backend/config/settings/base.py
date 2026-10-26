@@ -158,10 +158,11 @@ EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "true").lower() == "true"
 EMAIL_TIMEOUT = 10
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "IARA <nao-responda@localhost>")
 
-# Link do e-mail de definição de senha. Abre a tela "Nova senha" do app mobile; `{uid}` e
-# `{token}` são preenchidos pelo backend.
+# Link do e-mail de definição de senha: a página web `/password/new/` deste backend, que
+# abre em qualquer cliente de e-mail (link `iara://` não fica clicável no Gmail).
+# `{uid}` e `{token}` são preenchidos pelo backend; em produção, o host vem do ambiente.
 PASSWORD_RESET_URL = os.environ.get(
-    "PASSWORD_RESET_URL", "iara://new-password?uid={uid}&token={token}"
+    "PASSWORD_RESET_URL", "http://localhost:8000/password/new/?uid={uid}&token={token}"
 )
 # Vale para recuperação e para o convite do professor recém-criado.
 PASSWORD_RESET_TIMEOUT = int(os.environ.get("PASSWORD_RESET_TIMEOUT", str(60 * 60 * 24 * 3)))

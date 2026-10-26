@@ -174,7 +174,7 @@ Ver métricas em §3.2. **Revisto em 25/10/2026 pela usuária:** além dos três
 - [ ] Sessão longa (até 14 dias) sem exigir novo login, com renovação automática e transparente ao usuário.
 - [ ] Se o token de sessão for revogado ou expirar de vez, o usuário retorna à tela de login sem erro confuso.
 - [ ] Dispositivo perdido/trocado não deixa a conta vulnerável indefinidamente (expiração de sessão finita).
-- [ ] "Esqueceu a senha?" envia por e-mail um link de uso único, válido por 72 horas, que abre a tela "Nova senha" do app. A resposta é a mesma para e-mail com ou sem conta.
+- [ ] "Esqueceu a senha?" e o convite enviam por e-mail um link de uso único, válido por 72 horas, que abre a página web "Definir senha" do backend — no celular ou no computador (decisão da usuária, 25/10/2026). A resposta é a mesma para e-mail com ou sem conta.
 - [ ] A nova senha (convite, recuperação ou troca logada) exige no mínimo 8 caracteres, uma maiúscula, uma minúscula, um número e um caractere especial.
 - [ ] Definir a senha pelo link encerra as sessões abertas da conta.
 

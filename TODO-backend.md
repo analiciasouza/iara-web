@@ -176,6 +176,17 @@ Decisão da usuária (25/10/2026), revendo o "três números, sem tela" do PRD: 
 - [x] `GET /reports/lesson-plans/export/` e `/reports/teachers/export/` em CSV (`;`, vírgula decimal, BOM) ou XLSX (`?file_type=xlsx`, `openpyxl` em `requirements/base.txt`), com proteção contra fórmula e nome datado no `Content-Disposition`; `CORS_EXPOSE_HEADERS` libera o cabeçalho para o painel
 - [x] Testes em `reports/tests/test_panel_reports.py`; `types.gen.ts` regenerado. Contrato só ampliado
 
+## Página web de definir senha (branch `feature/password-web-page`)
+
+Decisão da usuária (25/10/2026): o link do e-mail de convite e de recuperação abre uma página web do backend em vez de `iara://`, que o Gmail não deixa clicável.
+
+- [x] `GET/POST /password/new/?uid=&token=` (`accounts/pages.py`, `forms.py`, template `password_set.html` com o logotipo embutido): formulário com confirmação, erros da política no campo, estado "link inválido ou expirado" e "senha definida"
+- [x] `services.password_link_user` confere o link sem gastar o token; `confirm_password_reset` passa a usá-lo
+- [x] `PASSWORD_RESET_URL` padrão aponta para a página; textos dos dois e-mails ajustados ("no celular ou no computador")
+- [x] Testes em `accounts/tests/test_password_page.py` (CSRF, uso único, cabeçalhos, erros)
+- [ ] Produção: `PASSWORD_RESET_URL` com o domínio público da API em `https`
+- [ ] App mobile: a tela "Nova senha" aberta por `iara://` deixa de ser usada pelo e-mail — fora deste repositório
+
 ## Pendências do backend
 
 Itens de `apps/backend` e `apps/ia` que ficaram abertos nas fases 1–6 ou foram encontrados depois. Nenhum bloqueia o painel.
