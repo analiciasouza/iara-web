@@ -13,20 +13,26 @@ import {
 	CATEGORIES_ROUTE,
 	CATEGORY_BREATHING,
 	CATEGORY_SLEEP,
+	CREATE_CATEGORY_ROUTE,
 	CREATE_MODULE_ROUTE,
 	DRAFT_MODULE,
+	deleteCategoryRoute,
 	deleteMediaRoute,
 	MODULES_ROUTE,
 	moduleRoute,
 	PDF_MEDIA,
 	PUBLISHED_MODULE,
+	updateCategoryRoute,
 	uploadMediaRoute,
 } from "#/test/wellbeing-fixtures";
 import { queryKeys } from "./query-keys";
 import {
+	useCreateWellbeingCategory,
 	useCreateWellbeingModule,
+	useDeleteWellbeingCategory,
 	useDeleteWellbeingMedia,
 	useDeleteWellbeingModule,
+	useUpdateWellbeingCategory,
 	useUpdateWellbeingModule,
 	useUploadWellbeingMedia,
 	useWellbeingCategories,
@@ -353,5 +359,88 @@ describe("useDeleteWellbeingMedia", () => {
 			requestsTo(fetchMock, deleteMediaRoute(MODULE_ID, PDF_MEDIA.id)),
 		).toHaveLength(1);
 		expect(invalidate).toHaveBeenCalledWith(MODULES_INVALIDATION);
+	});
+});
+
+const CATEGORIES_INVALIDATION = { queryKey: queryKeys.wellbeingCategories };
+
+describe("useCreateWellbeingCategory", () => {
+	it("envia o nome, devolve a categoria criada e invalida as categorias", async () => {
+		startSession();
+		const fetchMock = mockFetch(() => jsonResponse(201, CATEGORY_SLEEP));
+		const { invalidate, Wrapper } = createSpiedWrapper();
+
+		const { result } = renderHook(() => useCreateWellbeingCategory(), {
+			wrapper: Wrapper,
+		});
+		result.current.mutate({ name: "Sono" });
+
+		await waitFor(() => expect(result.current.isSuccess).toBe(true));
+		expect(requestsTo(fetchMock, CREATE_CATEGORY_ROUTE)[0].body).toEqual({
+			name: "Sono",
+		});
+		expect(result.current.data).toEqual(CATEGORY_SLEEP);
+		expect(invalidate).toHaveBeenCalledWith(CATEGORIES_INVALIDATION);
+	});
+});
+
+describe("useDeleteWellbeingCategory", () => {
+	it("faz DELETE na categoria certa e invalida as categorias", async () => {
+		startSession();
+		const fetchMock = mockFetch(() => new Response(null, { status: 204 }));
+		const { invalidate, Wrapper } = createSpiedWrapper();
+
+		const { result } = renderHook(() => useDeleteWellbeingCategory(), {
+			wrapper: Wrapper,
+		});
+		result.current.mutate(CATEGORY_SLEEP.id);
+
+		await waitFor(() => expect(result.current.isSuccess).toBe(true));
+		expect(
+			requestsTo(fetchMock, deleteCategoryRoute(CATEGORY_SLEEP.id)),
+		).toHaveLength(1);
+		expect(invalidate).toHaveBeenCalledWith(CATEGORIES_INVALIDATION);
+	});
+
+	it("expõe a recusa por conteúdo vinculado sem invalidar", async () => {
+		startSession();
+		mockFetch(() =>
+			errorResponse(400, "VALIDATION", "Dados inválidos.", {
+				modules: ["Categoria com módulos vinculados não pode ser excluída."],
+			}),
+		);
+		const { invalidate, Wrapper } = createSpiedWrapper();
+
+		const { result } = renderHook(() => useDeleteWellbeingCategory(), {
+			wrapper: Wrapper,
+		});
+		result.current.mutate(CATEGORY_SLEEP.id);
+
+		await waitFor(() => expect(result.current.isError).toBe(true));
+		expect(invalidate).not.toHaveBeenCalled();
+	});
+});
+
+describe("useUpdateWellbeingCategory", () => {
+	it("faz PATCH só com o que mudou e invalida as categorias", async () => {
+		startSession();
+		const fetchMock = mockFetch(() =>
+			jsonResponse(200, { ...CATEGORY_SLEEP, is_active: false }),
+		);
+		const { invalidate, Wrapper } = createSpiedWrapper();
+
+		const { result } = renderHook(() => useUpdateWellbeingCategory(), {
+			wrapper: Wrapper,
+		});
+		result.current.mutate({
+			id: CATEGORY_SLEEP.id,
+			changes: { is_active: false },
+		});
+
+		await waitFor(() => expect(result.current.isSuccess).toBe(true));
+		expect(
+			requestsTo(fetchMock, updateCategoryRoute(CATEGORY_SLEEP.id))[0].body,
+		).toEqual({ is_active: false });
+		expect(invalidate).toHaveBeenCalledWith(CATEGORIES_INVALIDATION);
 	});
 });

@@ -3,7 +3,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
 from accounts.tests.factories import AdminUserFactory, UserFactory
-from wellbeing.models import MediaKind
+from wellbeing.models import MediaKind, WellbeingCategory
 
 from .factories import WellbeingCategoryFactory, WellbeingMediaFactory, WellbeingModuleFactory
 
@@ -154,9 +154,7 @@ class TestWellbeingModuleViewSetWritePermissions:
         module = WellbeingModuleFactory(title="Antigo")
         client = authenticated_client(AdminUserFactory())
 
-        response = client.patch(
-            f"/api/v1/wellbeing/modules/{module.id}/", {"title": "Atualizado"}
-        )
+        response = client.patch(f"/api/v1/wellbeing/modules/{module.id}/", {"title": "Atualizado"})
 
         assert response.status_code == 200
         assert response.data["title"] == "Atualizado"
@@ -229,3 +227,157 @@ class TestWellbeingModuleMediaSubRoute:
 
         assert response.status_code == 404
         assert response.data["error"]["code"] == "NOT_FOUND"
+
+
+class TestWellbeingCategoryAdmin:
+    URL = "/api/v1/wellbeing/categories/"
+
+    def test_admin_creates_category(self) -> None:
+        response = authenticated_client(AdminUserFactory()).post(
+            self.URL, {"name": "Sono", "position": 2}, format="json"
+        )
+
+        assert response.status_code == 201
+        assert response.data["name"] == "Sono"
+        assert response.data["position"] == 2
+        assert response.data["is_active"] is True
+
+    def test_duplicate_name_ignores_case(self) -> None:
+        WellbeingCategoryFactory(name="Sono")
+
+        response = authenticated_client(AdminUserFactory()).post(
+            self.URL, {"name": "sono"}, format="json"
+        )
+
+        assert response.status_code == 400
+        assert response.data["error"]["code"] == "VALIDATION"
+        assert response.data["error"]["details"]["name"] == [
+            "Já existe uma categoria com este nome."
+        ]
+
+    def test_name_is_required(self) -> None:
+        response = authenticated_client(AdminUserFactory()).post(self.URL, {}, format="json")
+
+        assert response.status_code == 400
+        assert "name" in response.data["error"]["details"]
+
+    def test_teacher_cannot_create_category(self) -> None:
+        response = authenticated_client(UserFactory()).post(
+            self.URL, {"name": "Sono"}, format="json"
+        )
+
+        assert response.status_code == 403
+
+    def test_admin_deletes_category_without_modules(self) -> None:
+        category = WellbeingCategoryFactory()
+
+        response = authenticated_client(AdminUserFactory()).delete(f"{self.URL}{category.id}/")
+
+        assert response.status_code == 204
+        assert not WellbeingCategory.objects.filter(id=category.id).exists()
+
+    def test_category_with_modules_is_not_deleted(self) -> None:
+        module = WellbeingModuleFactory()
+
+        response = authenticated_client(AdminUserFactory()).delete(
+            f"{self.URL}{module.category_id}/"
+        )
+
+        assert response.status_code == 400
+        assert "modules" in response.data["error"]["details"]
+        assert WellbeingCategory.objects.filter(id=module.category_id).exists()
+
+    def test_teacher_cannot_delete_category(self) -> None:
+        category = WellbeingCategoryFactory()
+
+        response = authenticated_client(UserFactory()).delete(f"{self.URL}{category.id}/")
+
+        assert response.status_code == 403
+        assert WellbeingCategory.objects.filter(id=category.id).exists()
+
+    def test_admin_renames_category(self) -> None:
+        category = WellbeingCategoryFactory(name="Sono")
+
+        response = authenticated_client(AdminUserFactory()).patch(
+            f"{self.URL}{category.id}/", {"name": "Sono e descanso"}, format="json"
+        )
+
+        assert response.status_code == 200
+        assert response.data["name"] == "Sono e descanso"
+        category.refresh_from_db()
+        assert category.name == "Sono e descanso"
+        assert category.is_active is True
+
+    def test_admin_deactivates_and_reactivates_category(self) -> None:
+        category = WellbeingCategoryFactory()
+        client = authenticated_client(AdminUserFactory())
+
+        client.patch(f"{self.URL}{category.id}/", {"is_active": False}, format="json")
+        category.refresh_from_db()
+        assert category.is_active is False
+
+        response = client.patch(f"{self.URL}{category.id}/", {"is_active": True}, format="json")
+        assert response.status_code == 200
+        category.refresh_from_db()
+        assert category.is_active is True
+
+    def test_deactivated_category_disappears_for_teacher(self) -> None:
+        category = WellbeingCategoryFactory()
+        authenticated_client(AdminUserFactory()).patch(
+            f"{self.URL}{category.id}/", {"is_active": False}, format="json"
+        )
+
+        response = authenticated_client(UserFactory()).get(self.URL)
+
+        assert str(category.id) not in [item["id"] for item in response.data["results"]]
+
+    def test_keeping_own_name_with_other_case_is_allowed(self) -> None:
+        category = WellbeingCategoryFactory(name="Sono")
+
+        response = authenticated_client(AdminUserFactory()).patch(
+            f"{self.URL}{category.id}/", {"name": "SONO"}, format="json"
+        )
+
+        assert response.status_code == 200
+        assert response.data["name"] == "SONO"
+
+    def test_rename_to_another_category_name_is_validation_error(self) -> None:
+        WellbeingCategoryFactory(name="Respiração")
+        category = WellbeingCategoryFactory(name="Sono")
+
+        response = authenticated_client(AdminUserFactory()).patch(
+            f"{self.URL}{category.id}/", {"name": "respiração"}, format="json"
+        )
+
+        assert response.status_code == 400
+        assert response.data["error"]["details"]["name"] == [
+            "Já existe uma categoria com este nome."
+        ]
+
+    def test_teacher_cannot_update_category(self) -> None:
+        category = WellbeingCategoryFactory()
+
+        response = authenticated_client(UserFactory()).patch(
+            f"{self.URL}{category.id}/", {"is_active": False}, format="json"
+        )
+
+        assert response.status_code == 403
+        category.refresh_from_db()
+        assert category.is_active is True
+
+    def test_teacher_does_not_get_modules_of_inactive_category(self) -> None:
+        hidden = WellbeingModuleFactory(is_published=True, category__is_active=False)
+        visible = WellbeingModuleFactory(is_published=True)
+
+        response = authenticated_client(UserFactory()).get("/api/v1/wellbeing/modules/")
+
+        ids = [item["id"] for item in response.data["results"]]
+        assert str(visible.id) in ids
+        assert str(hidden.id) not in ids
+
+    def test_admin_still_gets_modules_of_inactive_category(self) -> None:
+        module = WellbeingModuleFactory(category__is_active=False)
+
+        response = authenticated_client(AdminUserFactory()).get("/api/v1/wellbeing/modules/")
+
+        assert str(module.id) in [item["id"] for item in response.data["results"]]

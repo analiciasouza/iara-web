@@ -91,7 +91,7 @@ class WellbeingMedia(BaseModel):
     page_count = models.PositiveIntegerField(null=True, blank=True)  # só PDF
 ```
 
-**`is_published` separa rascunho de conteúdo visível.** O mobile só recebe `is_published=True`; o painel enxerga tudo. Do mesmo jeito, o professor só recebe categoria com `is_active=True`.
+**`is_published` separa rascunho de conteúdo visível.** O mobile só recebe `is_published=True`; o painel enxerga tudo. Do mesmo jeito, o professor só recebe categoria com `is_active=True` — e só módulo de categoria ativa: desativar a categoria tira do app ela e os módulos dela, sem excluir nada.
 
 **`size_bytes` e `page_count` são calculados no upload** (`services.add_media`). As páginas do PDF vêm do `pypdf`, Python puro, sem dependência de sistema. PDF ilegível é gravado com `page_count` `null`, sem bloquear o upload. A duração de vídeo não é guardada: o app a lê do player, para não trazer `ffprobe` para o servidor. Sem esse campo, o admin edita conteúdo ao vivo na frente dos professores.
 

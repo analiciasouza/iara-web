@@ -11,6 +11,15 @@ import { pageOf } from "./teacher-fixtures";
 export const CATEGORIES_ROUTE = "GET /api/v1/wellbeing/categories/";
 export const MODULES_ROUTE = "GET /api/v1/wellbeing/modules/";
 export const CREATE_MODULE_ROUTE = "POST /api/v1/wellbeing/modules/";
+export const CREATE_CATEGORY_ROUTE = "POST /api/v1/wellbeing/categories/";
+
+export function deleteCategoryRoute(id: string) {
+	return `DELETE /api/v1/wellbeing/categories/${id}/`;
+}
+
+export function updateCategoryRoute(id: string) {
+	return `PATCH /api/v1/wellbeing/categories/${id}/`;
+}
 
 export function moduleRoute(method: "GET" | "PATCH" | "DELETE", id: string) {
 	return `${method} /api/v1/wellbeing/modules/${id}/`;
@@ -120,6 +129,11 @@ export function openWellbeingPage(
 	path = "/wellbeing",
 ) {
 	return openAdminPage(handlers, path);
+}
+
+/** Tabela "Categorias", abaixo da lista de conteúdo. */
+export function categoriesTable() {
+	return screen.findByRole("table", { name: "Categorias" });
 }
 
 /** Linha da tabela de um módulo, pelo título. */

@@ -11,7 +11,9 @@ from accounts.permissions import IsAdmin
 
 from . import services
 from .serializers import (
+    WellbeingCategoryCreateSerializer,
     WellbeingCategorySerializer,
+    WellbeingCategoryUpdateSerializer,
     WellbeingMediaCreateSerializer,
     WellbeingMediaSerializer,
     WellbeingModuleCreateSerializer,
@@ -19,19 +21,55 @@ from .serializers import (
     WellbeingModuleSerializer,
     WellbeingModuleUpdateSerializer,
 )
-from .services import InvalidExternalLinkError, MediaNotFoundError
+from .services import CategoryInUseError, InvalidExternalLinkError, MediaNotFoundError
 
 
 class WellbeingCategoryViewSet(
-    mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet
+    mixins.ListModelMixin,
+    mixins.CreateModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet,
 ):
-    """`GET /wellbeing/categories/` — qualquer usuário autenticado (§6.1)."""
+    """`GET` para qualquer autenticado; `POST`/`PATCH`/`DELETE` só `IsAdmin` (§6.1)."""
 
     serializer_class = WellbeingCategorySerializer
-    http_method_names = ["get", "head", "options"]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def get_permissions(self):
+        if self.action in {"list", "retrieve"}:
+            return [IsAuthenticated()]
+        return [IsAdmin()]
 
     def get_queryset(self):
         return services.list_categories(is_admin=self.request.user.role == Role.ADMIN)
+
+    @extend_schema(
+        request=WellbeingCategoryCreateSerializer, responses={201: WellbeingCategorySerializer}
+    )
+    def create(self, request, *args, **kwargs):
+        serializer = WellbeingCategoryCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        category = services.create_category(**serializer.validated_data)
+        return Response(WellbeingCategorySerializer(category).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        request=WellbeingCategoryUpdateSerializer, responses={200: WellbeingCategorySerializer}
+    )
+    def partial_update(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = WellbeingCategoryUpdateSerializer(instance, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        category = services.update_category(category=instance, **serializer.validated_data)
+        return Response(WellbeingCategorySerializer(category).data)
+
+    def destroy(self, request, *args, **kwargs):
+        try:
+            services.delete_category(category=self.get_object())
+        except CategoryInUseError as exc:
+            raise ValidationError({"modules": [str(exc)]}) from exc
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class WellbeingModuleViewSet(

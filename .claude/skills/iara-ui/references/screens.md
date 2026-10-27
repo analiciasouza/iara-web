@@ -106,6 +106,12 @@ Título da página e item de menu são "Bem-estar"; dentro da tela os textos seg
 - Sem categoria cadastrada, carregando ou com erro ao carregar categorias, o formulário não aparece: fica o estado e o botão "Voltar para a lista" (não desenhado).
 - Excluir: `ConfirmDestructiveDialog` "Excluir conteúdo".
 
+**Categorias** — sem frame no Figma, padrão do projeto (decisão da usuária em 26/10/2026), no modelo da tela de Instituições.
+
+- No mesmo cartão, abaixo da lista de conteúdo e só no modo lista: `DataTable` "Categorias" sem paginação (todas numa página), colunas Nome (negrito), Status ("Ativa"/"Inativa") e Ações: editar (lápis), desativar (`Ban`, só na ativa) e excluir (lixeira), as duas últimas em `ghost-destructive`; botão `outline` "Cadastrar categoria" (ícone `Plus`).
+- Cadastro em `Dialog` com um campo, "Nome da categoria" (`POST /wellbeing/categories/`); edição em `Dialog` com nome e Status (`PATCH`) — reativar é por aqui. "Desativar categoria" e "Excluir categoria" em `ConfirmDestructiveDialog`; a recusa por conteúdo vinculado aparece na confirmação.
+- Carregando e erro das categorias ficam na lista de conteúdo, que já depende delas; a tabela de categorias só aparece com a lista carregada.
+
 Não entra:
 
 | Protótipo | Motivo |

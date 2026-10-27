@@ -545,7 +545,7 @@ class WellbeingMedia(BaseModel):
     page_count = models.PositiveIntegerField(null=True, blank=True)  # só PDF
 ```
 
-**`is_published` separa rascunho de conteúdo visível.** O mobile só recebe `is_published=True`; o painel enxerga tudo. Do mesmo jeito, o professor só recebe categoria com `is_active=True`.
+**`is_published` separa rascunho de conteúdo visível.** O mobile só recebe `is_published=True`; o painel enxerga tudo. Do mesmo jeito, o professor só recebe categoria com `is_active=True` — e só módulo de categoria ativa: desativar a categoria tira do app ela e os módulos dela, sem excluir nada.
 
 **`size_bytes` e `page_count` são calculados no upload** (`services.add_media`). As páginas do PDF vêm do `pypdf`, Python puro, sem dependência de sistema. PDF ilegível é gravado com `page_count` `null`, sem bloquear o upload. A duração de vídeo não é guardada: o app a lê do player, para não trazer `ffprobe` para o servidor. Sem esse campo, o admin edita conteúdo ao vivo na frente dos professores.
 
@@ -737,7 +737,9 @@ class BaseModel(models.Model):
 | `GET` `POST` | `/schedule/activities/` | professor | `?has_lesson=true\|false` opcional |
 | `GET` `PATCH` `DELETE` | `/schedule/activities/{id}/` | professor | Detalhar, concluir, editar, ligar/desligar lembrete, apagar |
 | `GET` | `/wellbeing/categories/` | autenticado | Professor vê só `is_active=True` |
-| `GET` | `/wellbeing/modules/` | autenticado | Professor vê só `is_published=True` · `?category=` opcional |
+| `POST` | `/wellbeing/categories/` | admin | Criar (`name`, `position` opcional). Nome repetido, sem diferenciar maiúscula, recusa com `VALIDATION` em `details.name` |
+| `PATCH` `DELETE` | `/wellbeing/categories/{id}/` | admin | Editar `name` e `is_active` (desativar e reativar); excluir só sem módulo vinculado, senão `VALIDATION` em `details.modules` |
+| `GET` | `/wellbeing/modules/` | autenticado | Professor vê só `is_published=True` em categoria ativa · `?category=` opcional |
 | `POST` | `/wellbeing/modules/` | admin | Criar |
 | `GET` `PATCH` `DELETE` | `/wellbeing/modules/{id}/` | autenticado (leitura) · admin (escrita) | Detalhar, editar, apagar |
 | `POST` | `/wellbeing/modules/{id}/media/` | admin | Upload de mídia (`multipart/form-data`) |

@@ -13,6 +13,7 @@ import DataTable, { createDataTableColumnHelper } from "#/components/DataTable";
 import PageHeader from "#/components/PageHeader";
 import StatusNotice from "#/components/StatusNotice";
 import { Button } from "#/components/ui/button";
+import CategoriesSection from "#/components/wellbeing/CategoriesSection";
 import DeleteModuleDialog from "#/components/wellbeing/DeleteModuleDialog";
 import ModuleForm from "#/components/wellbeing/ModuleForm";
 import { modulePublicationLabel } from "#/components/wellbeing/module-labels";
@@ -211,6 +212,11 @@ function WellbeingPage() {
 								loadingLabel="Carregando conteúdos…"
 								emptyMessage='Nenhum conteúdo cadastrado ainda. Use "Cadastrar conteúdo" para criar o primeiro.'
 							/>
+							{categoryList && (
+								<div className="mt-12">
+									<CategoriesSection categories={categoryList} />
+								</div>
+							)}
 						</>
 					)}
 				</div>

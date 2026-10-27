@@ -134,7 +134,7 @@ Fixadas por decisão de escopo (`architecture-core.md` §11.8) — três número
 **Funcionalidades:**
 - Listar categorias de bem-estar.
 - Listar e visualizar módulos publicados, com suas mídias e, quando houver, um link público opcional (ex.: vídeo do YouTube) com título próprio.
-- (Administração) Criar, editar, apagar módulos, fazer upload de mídia e definir ou remover o link; controlar o que está publicado vs. rascunho.
+- (Administração) Criar, editar, apagar módulos, fazer upload de mídia e definir ou remover o link; controlar o que está publicado vs. rascunho; cadastrar, editar, ativar/desativar e excluir categorias (categoria inativa some do app junto com seus módulos; excluir só sem módulo vinculado — decisão da usuária em 26/10/2026).
 
 **Critérios de aceite:**
 - [ ] Professor nunca vê conteúdo em rascunho.

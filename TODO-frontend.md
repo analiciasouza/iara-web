@@ -122,7 +122,7 @@ A primeira versão saiu da transcrição da skill `iara-ui`; depois a usuária f
 - [ ] Continuam da primeira versão: categorias limitadas às 100 primeiras (teto de `page_size`) e sem endpoint para criá-las pelo painel; excluir a única linha de uma página > 1 volta para a página anterior (o backend devolve 404 para página que deixou de existir)
 
 ### Frontend Fase 5 — Fechamento (em andamento, branch `chore/frontend-wrap-up`)
-- [x] Teste manual ponta a ponta contra o backend local — Login, refresh expirado, Dashboard, Professores, Bem-estar (cadastro, anexos, edição, exclusão) e sair aprovados pela usuária em 23/10/2026. Ambiente: banco `iara` criado no Postgres 18 da porta 5432 (`.env` local ajustado), sem Redis (só o Celery usa); categorias de bem-estar criadas pelo Django admin, porque não há seed nem tela para isso
+- [x] Teste manual ponta a ponta contra o backend local — Login, refresh expirado, Dashboard, Professores, Bem-estar (cadastro, anexos, edição, exclusão) e sair aprovados pela usuária em 23/10/2026. Ambiente: banco `iara` criado no Postgres 18 da porta 5432 (`.env` local ajustado), sem Redis (só o Celery usa); categorias de bem-estar criadas pelo Django admin, porque não havia seed nem tela para isso (a tela veio depois, em `feature/wellbeing-categories-admin`)
 - [x] Aviso "Salve o conteúdo para adicionar anexos." no cadastro de conteúdo, no lugar da área de anexos (não desenhado; achado do teste manual: a área só aparece depois do primeiro salvamento)
 - [x] Revisão de acessibilidade (foco, teclado, rótulos) e de textos em pt-BR, pelo código das 4 telas. Decidido pela usuária: título da aba "IARA — Painel administrativo"; "Cadastrar" no diálogo de cadastro de professor; "Excluir" no lugar de "Deletar"; `Plus` em "Cadastrar conteúdo"; tokens escurecidos para o WCAG AA (`tokens.md`)
 - [x] Login no `AuthLayout` do Figma (frame "Login", node `1:2`): ilustração e logotipo em `src/assets/`, ícones nos campos, botão "Mostrar senha", token `text-auth-title`; `src/assets` fora do Biome (SVG exportado não é código). Conferido no navegador pela usuária: igual ao Figma
@@ -138,6 +138,14 @@ Implementado com o backend na branch `feature/wellbeing-external-link`, [PR #27]
 - [x] Não desenhado no Figma, feito no padrão do projeto — registrado em `frontend-design-guidelines.md` e em `screens.md` da skill `iara-ui`; se o Figma ganhar o frame, ele vence
 - [x] `types.gen.ts` regenerado; 10 testes em `src/routes/-wellbeing-link.test.tsx`; `biome ci`, `tsc --noEmit` e `vitest run --coverage` verdes — 99,89% das linhas
 - [x] `architecture-web-frontend.md` atualizado no mesmo commit
+
+### Categorias de bem-estar
+
+Decisão da usuária em 26/10/2026, branch `feature/wellbeing-categories-admin`. Antes, as categorias só eram criadas pelo Django admin.
+
+- [x] Backend: `POST`, `PATCH` e `DELETE` em `/wellbeing/categories/` (admin); nome repetido sem diferenciar maiúscula e exclusão com módulo vinculado recusados com `VALIDATION`. Professor deixa de receber módulo de categoria inativa
+- [x] Tabela "Categorias" abaixo da lista de conteúdo, com Status; cadastro e edição (nome e status) em diálogo, "Desativar categoria" e "Excluir categoria" com confirmação — padrão do projeto, sem frame no Figma
+- [x] `types.gen.ts` regenerado; testes em `src/routes/-wellbeing-categories.test.tsx`
 - [ ] PR #27 mesclado em `develop`
 
 ### Tela "Modelo de IA" (branch `feature/ai-models-page`)

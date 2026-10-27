@@ -67,7 +67,9 @@ class BaseModel(models.Model):
 | `GET` `POST` | `/schedule/activities/` | professor | `?has_lesson=true\|false` opcional |
 | `GET` `PATCH` `DELETE` | `/schedule/activities/{id}/` | professor | Detalhar, concluir, editar, ligar/desligar lembrete, apagar |
 | `GET` | `/wellbeing/categories/` | autenticado | Professor vê só `is_active=True` |
-| `GET` | `/wellbeing/modules/` | autenticado | Professor vê só `is_published=True` · `?category=` opcional |
+| `POST` | `/wellbeing/categories/` | admin | Criar (`name`, `position` opcional). Nome repetido, sem diferenciar maiúscula, recusa com `VALIDATION` em `details.name` |
+| `PATCH` `DELETE` | `/wellbeing/categories/{id}/` | admin | Editar `name` e `is_active` (desativar e reativar); excluir só sem módulo vinculado, senão `VALIDATION` em `details.modules` |
+| `GET` | `/wellbeing/modules/` | autenticado | Professor vê só `is_published=True` em categoria ativa · `?category=` opcional |
 | `POST` | `/wellbeing/modules/` | admin | Criar |
 | `GET` `PATCH` `DELETE` | `/wellbeing/modules/{id}/` | autenticado (leitura) · admin (escrita) | Detalhar, editar, apagar |
 | `POST` | `/wellbeing/modules/{id}/media/` | admin | Upload de mídia (`multipart/form-data`) |
