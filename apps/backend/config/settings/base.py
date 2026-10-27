@@ -191,4 +191,15 @@ CELERY_BEAT_SCHEDULE = {
         "task": "notifications.tasks.scan_upcoming_activities_task",
         "schedule": crontab(minute="*/5"),
     },
+    "fail-stale-generations": {
+        "task": "lesson_plans.tasks.fail_stale_generations_task",
+        "schedule": crontab(minute="*/5"),
+    },
 }
+
+# Teto de cada tentativa de geração. O timeout por requisição do provedor não basta:
+# o SDK repete sozinho, então uma tentativa pode somar vários timeouts.
+LESSON_PLAN_GENERATION_TIME_LIMIT = int(os.environ.get("LESSON_PLAN_GENERATION_TIME_LIMIT", "120"))
+# Plano em PROCESSING sem atualização há mais que isto teve o worker morto no meio
+# da geração. Fica bem acima do teto acima para nunca pegar geração em andamento.
+LESSON_PLAN_STALE_AFTER_MINUTES = int(os.environ.get("LESSON_PLAN_STALE_AFTER_MINUTES", "10"))

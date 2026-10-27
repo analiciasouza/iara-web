@@ -439,12 +439,20 @@ def run_generation(lesson_plan_id: str) -> None:
     autoretry_for=(ia.LLMTemporaryError,),
     retry_backoff=True,
     retry_kwargs={"max_retries": 3},
+    soft_time_limit=settings.LESSON_PLAN_GENERATION_TIME_LIMIT,
+    time_limit=settings.LESSON_PLAN_GENERATION_TIME_LIMIT + 30,
 )
 def generate_lesson_plan_task(self, lesson_plan_id: str) -> None:
     services.run_generation(lesson_plan_id)
 ```
 
 `LLMTemporaryError` (429, 503, timeout) sobe e o Celery repete com backoff. `LLMPermanentError` (chave inválida, schema irreparável) é capturada e vira `FAILED`. **A distinção entre as duas é o que faz o retry funcionar** — sem ela, ou tudo repete três vezes à toa, ou nada repete.
+
+**Toda geração termina em `COMPLETED` ou `FAILED`, nunca presa em `PROCESSING`** — é o que libera o "gerar novamente" (`POST /lesson-plans/{id}/retry/`, que reenvia os campos já salvos no plano). Três caminhos garantem isso:
+
+- **Tentativas esgotadas:** o `on_failure` da task (`GenerationTask`) chama `services.fail_generation`, que grava `FAILED` com mensagem em pt-BR.
+- **Timeout:** `soft_time_limit` (`LESSON_PLAN_GENERATION_TIME_LIMIT`, padrão 120 s) corta cada tentativa. O timeout por requisição do provedor não basta, porque o SDK repete sozinho. `SoftTimeLimitExceeded` não está em `autoretry_for`: vai direto para `FAILED`.
+- **Worker morto no meio:** a varredura `fail_stale_generations_task` (beat, a cada 5 min) fecha em `FAILED` o plano em `PROCESSING` sem atualização há mais de `LESSON_PLAN_STALE_AFTER_MINUTES` (padrão 10). `PENDING` fica de fora: a mensagem ainda está na fila.
 
 ### 4.4 `schedule`
 

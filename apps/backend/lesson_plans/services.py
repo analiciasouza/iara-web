@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 import ia
+from django.conf import settings as django_settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -85,6 +88,45 @@ def run_generation(lesson_plan_id: str) -> None:
     lesson_plan.estimated_cost = result.cost
     lesson_plan.generated_at = timezone.now()
     lesson_plan.save()
+    generation_finished.send(sender=LessonPlan, lesson_plan=lesson_plan)
+
+
+GENERATION_FAILED_MESSAGE = "A IA não respondeu. Tente gerar novamente."
+GENERATION_TIMED_OUT_MESSAGE = "A geração excedeu o tempo limite. Tente gerar novamente."
+
+
+def fail_generation(lesson_plan_id: str, *, timed_out: bool = False) -> None:
+    """Fecha em `FAILED` a geração que a task abandonou, liberando o `/retry/`.
+
+    Plano já concluído fica como está: a falha pode ter vindo depois do `save()`.
+    """
+    lesson_plan = LessonPlan.objects.filter(id=lesson_plan_id).first()
+    if lesson_plan is None or lesson_plan.status == PlanStatus.COMPLETED:
+        return
+    _mark_failed(
+        lesson_plan,
+        GENERATION_TIMED_OUT_MESSAGE if timed_out else GENERATION_FAILED_MESSAGE,
+    )
+
+
+def fail_stale_generations() -> int:
+    """Varredura idempotente: plano em `PROCESSING` parado demais teve o worker morto.
+
+    `PENDING` fica de fora: a mensagem ainda está na fila e roda quando o worker voltar.
+    """
+    cutoff = timezone.now() - timedelta(minutes=django_settings.LESSON_PLAN_STALE_AFTER_MINUTES)
+    stale = LessonPlan.objects.filter(status=PlanStatus.PROCESSING, updated_at__lt=cutoff)
+    count = 0
+    for lesson_plan in stale:
+        _mark_failed(lesson_plan, GENERATION_TIMED_OUT_MESSAGE)
+        count += 1
+    return count
+
+
+def _mark_failed(lesson_plan: LessonPlan, message: str) -> None:
+    lesson_plan.status = PlanStatus.FAILED
+    lesson_plan.error_message = message
+    lesson_plan.save(update_fields=["status", "error_message", "updated_at"])
     generation_finished.send(sender=LessonPlan, lesson_plan=lesson_plan)
 
 
