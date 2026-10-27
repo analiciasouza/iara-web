@@ -95,6 +95,7 @@ Tela "Modelo de IA" (/ai-models)
 - [ ] **Chave inválida:** cadastro com a URL certa e a chave `sk-invalida`, depois ativar e gerar. Esperado: `FAILED`, com `error_message` em pt-BR e sem a chave
 - [ ] **Modelo inexistente:** cadastro com a chave certa e o modelo `modelo-que-nao-existe`, depois ativar e gerar. Esperado: `FAILED`, com mensagem
 - [ ] **Provedor fora do ar:** cadastro com a URL `http://localhost:9`, depois ativar e gerar. Esperado: retry da task visível no log do worker (`worker.1` no `honcho`) e, esgotadas as tentativas, `FAILED`
+- [x] **Geração nunca presa em `PROCESSING`** (26/10/2026): tentativas esgotadas, timeout (`LESSON_PLAN_GENERATION_TIME_LIMIT`) e worker morto (varredura no beat) viram `FAILED`, liberando o `/retry/`
 - [ ] **Custo:** preencher os preços do DeepSeek em "Avançado", gerar de novo e conferir `estimated_cost` diferente de zero
 
 ## Fase IA-6 — Comparação de provedores e decisão

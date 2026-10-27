@@ -1,15 +1,18 @@
+from datetime import timedelta
 from decimal import Decimal
 
 import ia
 import pytest
+from celery.exceptions import SoftTimeLimitExceeded
 from cryptography.fernet import Fernet
+from django.utils import timezone
 
 from accounts.tests.factories import UserFactory
 from ai_providers.tests.factories import PLAIN_API_KEY, AIProviderFactory
 from lesson_plans import services
-from lesson_plans.models import PlanStatus
+from lesson_plans.models import LessonPlan, PlanStatus
 from lesson_plans.signals import generation_finished
-from lesson_plans.tasks import generate_lesson_plan_task
+from lesson_plans.tasks import fail_stale_generations_task, generate_lesson_plan_task
 
 from .factories import LessonPlanFactory
 
@@ -20,9 +23,7 @@ def _fake_generated_plan(**overrides) -> ia.GeneratedPlan:
     defaults = {
         "content": ia.PlanContent(
             objectives=["Compreender frações"],
-            steps=[
-                {"title": "Introdução", "duration_minutes": 10, "description": "Apresentação."}
-            ],
+            steps=[{"title": "Introdução", "duration_minutes": 10, "description": "Apresentação."}],
             resources=["Quadro"],
             assessment="Exercícios em sala.",
         ),
@@ -185,9 +186,7 @@ class TestRunGeneration:
         assert received[0].model == "qwen-plus"
         assert received[0].api_key.get_secret_value() == PLAIN_API_KEY
 
-    def test_without_active_provider_falls_back_to_environment(
-        self, monkeypatch, settings
-    ) -> None:
+    def test_without_active_provider_falls_back_to_environment(self, monkeypatch, settings) -> None:
         settings.AI_ENCRYPTION_KEY = Fernet.generate_key().decode()
         AIProviderFactory(is_active=False)  # cadastro inativo não conta
         lesson_plan = LessonPlanFactory(status=PlanStatus.PENDING)
@@ -298,3 +297,115 @@ class TestRetryGeneration:
 
         with pytest.raises(services.InvalidRetryError):
             services.retry_generation(lesson_plan=lesson_plan)
+
+
+class TestGenerationTimeLimit:
+    def test_caps_each_attempt_with_soft_and_hard_limits(self, settings) -> None:
+        limit = settings.LESSON_PLAN_GENERATION_TIME_LIMIT
+
+        assert generate_lesson_plan_task.soft_time_limit == limit
+        assert generate_lesson_plan_task.time_limit == limit + 30
+
+    def test_timeout_does_not_trigger_autoretry(self) -> None:
+        assert SoftTimeLimitExceeded not in generate_lesson_plan_task.autoretry_for
+
+
+class TestGenerationTaskOnFailure:
+    def test_exhausted_retries_mark_failed_and_allow_retry(self) -> None:
+        lesson_plan = LessonPlanFactory(status=PlanStatus.PROCESSING)
+
+        generate_lesson_plan_task.on_failure(
+            ia.LLMTemporaryError("503"), "task-id", (str(lesson_plan.id),), {}, None
+        )
+
+        lesson_plan.refresh_from_db()
+        assert lesson_plan.status == PlanStatus.FAILED
+        assert lesson_plan.error_message == services.GENERATION_FAILED_MESSAGE
+        services.retry_generation(lesson_plan=lesson_plan)
+
+    def test_soft_time_limit_marks_failed_as_timed_out(self) -> None:
+        lesson_plan = LessonPlanFactory(status=PlanStatus.PROCESSING)
+
+        generate_lesson_plan_task.on_failure(
+            SoftTimeLimitExceeded(), "task-id", (str(lesson_plan.id),), {}, None
+        )
+
+        lesson_plan.refresh_from_db()
+        assert lesson_plan.status == PlanStatus.FAILED
+        assert lesson_plan.error_message == services.GENERATION_TIMED_OUT_MESSAGE
+
+
+class TestFailGeneration:
+    def test_sends_generation_finished(self) -> None:
+        lesson_plan = LessonPlanFactory(status=PlanStatus.PROCESSING)
+        received = []
+
+        def handler(sender, lesson_plan, **kwargs):
+            received.append(lesson_plan.id)
+
+        generation_finished.connect(handler)
+        try:
+            services.fail_generation(str(lesson_plan.id))
+        finally:
+            generation_finished.disconnect(handler)
+
+        assert received == [lesson_plan.id]
+
+    def test_keeps_completed_plan_untouched(self) -> None:
+        lesson_plan = LessonPlanFactory(status=PlanStatus.COMPLETED)
+
+        services.fail_generation(str(lesson_plan.id), timed_out=True)
+
+        lesson_plan.refresh_from_db()
+        assert lesson_plan.status == PlanStatus.COMPLETED
+        assert lesson_plan.error_message == ""
+
+    def test_ignores_deleted_plan(self) -> None:
+        lesson_plan = LessonPlanFactory(status=PlanStatus.PROCESSING)
+        lesson_plan_id = str(lesson_plan.id)
+        lesson_plan.delete()
+
+        services.fail_generation(lesson_plan_id)
+
+
+class TestFailStaleGenerations:
+    def _age(self, lesson_plan, minutes: int) -> None:
+        # `update()` não passa por `auto_now`, então o `updated_at` antigo fica gravado
+        LessonPlan.objects.filter(id=lesson_plan.id).update(
+            updated_at=timezone.now() - timedelta(minutes=minutes)
+        )
+
+    def test_fails_processing_plan_older_than_threshold(self, settings) -> None:
+        settings.LESSON_PLAN_STALE_AFTER_MINUTES = 10
+        stale = LessonPlanFactory(status=PlanStatus.PROCESSING)
+        self._age(stale, 11)
+
+        assert services.fail_stale_generations() == 1
+
+        stale.refresh_from_db()
+        assert stale.status == PlanStatus.FAILED
+        assert stale.error_message == services.GENERATION_TIMED_OUT_MESSAGE
+
+    def test_keeps_recent_processing_and_old_pending_plans(self, settings) -> None:
+        settings.LESSON_PLAN_STALE_AFTER_MINUTES = 10
+        recent = LessonPlanFactory(status=PlanStatus.PROCESSING)
+        self._age(recent, 5)
+        queued = LessonPlanFactory(status=PlanStatus.PENDING)
+        self._age(queued, 60)
+
+        assert services.fail_stale_generations() == 0
+
+        recent.refresh_from_db()
+        queued.refresh_from_db()
+        assert recent.status == PlanStatus.PROCESSING
+        assert queued.status == PlanStatus.PENDING
+
+    def test_task_delegates_to_service(self, monkeypatch) -> None:
+        monkeypatch.setattr(services, "fail_stale_generations", lambda: 3)
+
+        assert fail_stale_generations_task.run() == 3
+
+    def test_is_scheduled_in_beat(self, settings) -> None:
+        schedule = settings.CELERY_BEAT_SCHEDULE["fail-stale-generations"]
+
+        assert schedule["task"] == "lesson_plans.tasks.fail_stale_generations_task"
