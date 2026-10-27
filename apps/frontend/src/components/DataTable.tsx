@@ -46,7 +46,8 @@ type DataTableProps<TData extends RowData> = {
 	/** Total de registros no servidor (`count`). */
 	rowCount: number | undefined;
 	pagination: PaginationState;
-	onPaginationChange: (pagination: PaginationState) => void;
+	/** Ausente, a tabela mostra tudo numa página só, sem a barra de paginação. */
+	onPaginationChange?: (pagination: PaginationState) => void;
 	getRowId: (row: TData) => string;
 	isPending: boolean;
 	/** Há dado na tela, mas uma nova busca está em andamento. */
@@ -83,7 +84,7 @@ export default function DataTable<TData extends RowData>({
 		manualPagination: true,
 		state: { pagination },
 		onPaginationChange: (updater) =>
-			onPaginationChange(functionalUpdate(updater, pagination)),
+			onPaginationChange?.(functionalUpdate(updater, pagination)),
 	});
 
 	const rows = table.getRowModel().rows;
@@ -155,7 +156,7 @@ export default function DataTable<TData extends RowData>({
 						</Table>
 					</div>
 
-					{hasRows && (
+					{hasRows && onPaginationChange && (
 						<nav
 							aria-label="Paginação"
 							className="flex flex-wrap items-center justify-end gap-4 pt-6"

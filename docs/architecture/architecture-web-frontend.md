@@ -66,7 +66,7 @@ apps/frontend/
 │   ├── components/
 │   │   ├── ui/                    # primitivos shadcn (button, input, label, form, skeleton, dialog, alert-dialog, select, radio-group, switch, collapsible, table, textarea)
 │   │   ├── teachers/              # diálogos da tela Professores (criar, editar, desativar, vincular)
-│   │   ├── wellbeing/             # ModuleForm.tsx (cadastro/edição no cartão), anexos, diálogo de exclusão, media-file.ts e module-labels.ts
+│   │   ├── wellbeing/             # ModuleForm.tsx (cadastro/edição no cartão), anexos, diálogos de exclusão, categorias (CategoriesSection.tsx), media-file.ts e module-labels.ts
 │   │   ├── ai-providers/          # tela "Modelo de IA": cartão "Em uso", diálogos, provider-form.ts e provider-labels.ts
 │   │   ├── DataTable.tsx          # tabela paginada no servidor, com os quatro estados
 │   │   ├── ConfirmDestructiveDialog.tsx
@@ -118,7 +118,7 @@ Sete, e só. Eram quatro; "Modelo de IA" (antes um bloco do Dashboard), "Institu
 | `/reports` | Relatórios | Filtro (período e instituição) + planos de aula + uso por professor + exportação em CSV e Excel |
 | `/teachers` | Professores | Tabela + criar/editar + vincular a instituição |
 | `/institutions` | Instituições | Tabela + cadastrar, editar, desativar e excluir |
-| `/wellbeing` | Bem-estar | Tabela de conteúdos + CRUD + upload de mídia |
+| `/wellbeing` | Bem-estar | Tabela de conteúdos + CRUD + upload de mídia; tabela de categorias (cadastrar, editar, desativar, excluir) |
 | `/ai-models` | Modelo de IA | Provedor em uso + tabela dos cadastrados + cadastrar/editar/ativar/excluir |
 
 > Nenhuma tela nova sem tirar outra. O painel é o único item cujo escopo cresce sem ninguém autorizar.
@@ -128,6 +128,8 @@ Sete, e só. Eram quatro; "Modelo de IA" (antes um bloco do Dashboard), "Institu
 **Bem-estar.** Cadastro e edição são um formulário dentro do `ContentCard`, no lugar da lista — não diálogo nem rota nova: quem decide o que o cartão mostra é estado local de `wellbeing.tsx`. Depois de cadastrar, a tela fica no formulário em modo edição, porque o upload de mídia exige o módulo já criado.
 
 O formulário tem "Título do link" e "Link (URL)" depois de "Conteúdo (Markdown)". O cliente só confere tamanho, o `https://` e o título junto da URL; o host público só o backend valida ([§4.5](architecture-web-backend-domains-support.md#45-wellbeing)). Com link gravado, "Link salvo" mostra o título e abre a URL em nova aba. A tabela não mudou.
+
+Abaixo da lista, no mesmo cartão, fica a tabela "Categorias": cadastro e edição em diálogo, desativação e exclusão com confirmação, no modelo de Instituições. Ela recebe as categorias já carregadas pela tela, porque carregando e erro dessa busca já aparecem na lista de conteúdo. Sem paginação: `DataTable` sem `onPaginationChange` não mostra a barra.
 
 **Instituições.** Tabela paginada (`useInstitutionList`, chave `institutionList`, página na URL) e diálogos de cadastro e edição (nome e status, que também reativa). Por linha: editar, desativar (só na ativa) e excluir — o botão aparece sempre e o backend recusa quando há professor vinculado, com a mensagem mostrada na confirmação. Desativar não afeta os professores já vinculados; o select do vínculo esconde as inativas. O vínculo continua no diálogo de Professores, que também cadastra; a chave base `institutions` invalida o select do vínculo e a tabela juntos.
 

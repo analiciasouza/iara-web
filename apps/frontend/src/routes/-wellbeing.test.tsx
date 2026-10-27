@@ -210,7 +210,9 @@ describe("rota /wellbeing — lista", () => {
 		expect(
 			screen.getByRole("heading", { name: "Lista de conteúdo" }),
 		).toBeInTheDocument();
-		expect(screen.queryByRole("table")).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("table", { name: "Lista de conteúdo" }),
+		).not.toBeInTheDocument();
 
 		await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
 

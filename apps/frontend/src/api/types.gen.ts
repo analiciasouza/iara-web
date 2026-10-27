@@ -630,10 +630,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description `GET /wellbeing/categories/` — qualquer usuário autenticado (§6.1). */
+        /** @description `GET` para qualquer autenticado; `POST`/`PATCH`/`DELETE` só `IsAdmin` (§6.1). */
         get: operations["wellbeing_categories_list"];
         put?: never;
-        post?: never;
+        /** @description `GET` para qualquer autenticado; `POST`/`PATCH`/`DELETE` só `IsAdmin` (§6.1). */
+        post: operations["wellbeing_categories_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -647,14 +648,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description `GET /wellbeing/categories/` — qualquer usuário autenticado (§6.1). */
+        /** @description `GET` para qualquer autenticado; `POST`/`PATCH`/`DELETE` só `IsAdmin` (§6.1). */
         get: operations["wellbeing_categories_retrieve"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** @description `GET` para qualquer autenticado; `POST`/`PATCH`/`DELETE` só `IsAdmin` (§6.1). */
+        delete: operations["wellbeing_categories_destroy"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** @description `GET` para qualquer autenticado; `POST`/`PATCH`/`DELETE` só `IsAdmin` (§6.1). */
+        patch: operations["wellbeing_categories_partial_update"];
         trace?: never;
     };
     "/api/v1/wellbeing/modules/": {
@@ -1243,6 +1246,10 @@ export interface components {
             name?: string;
             is_active?: boolean;
         };
+        PatchedWellbeingCategoryUpdate: {
+            name?: string;
+            is_active?: boolean;
+        };
         PatchedWellbeingModuleUpdate: {
             /** Format: uuid */
             category?: string;
@@ -1379,6 +1386,10 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+        };
+        WellbeingCategoryCreate: {
+            name: string;
+            position?: number;
         };
         WellbeingMedia: {
             /** Format: uuid */
@@ -3165,6 +3176,40 @@ export interface operations {
             };
         };
     };
+    wellbeing_categories_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WellbeingCategoryCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["WellbeingCategoryCreate"];
+                "multipart/form-data": components["schemas"]["WellbeingCategoryCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WellbeingCategory"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     wellbeing_categories_retrieve: {
         parameters: {
             query?: never;
@@ -3175,6 +3220,71 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WellbeingCategory"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    wellbeing_categories_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    wellbeing_categories_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedWellbeingCategoryUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedWellbeingCategoryUpdate"];
+                "multipart/form-data": components["schemas"]["PatchedWellbeingCategoryUpdate"];
+            };
+        };
         responses: {
             200: {
                 headers: {

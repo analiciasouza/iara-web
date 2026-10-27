@@ -17,6 +17,10 @@ class MediaNotFoundError(Exception):
     """`media_id` não existe ou não pertence ao módulo informado."""
 
 
+class CategoryInUseError(Exception):
+    """`delete_category` em categoria com módulos vinculados."""
+
+
 class InvalidExternalLinkError(Exception):
     """Link do módulo inválido. `field` diz a qual campo a mensagem pertence."""
 
@@ -68,13 +72,43 @@ def list_categories(*, is_admin: bool):
     return queryset
 
 
+def create_category(*, name: str, position: int = 0) -> WellbeingCategory:
+    return WellbeingCategory.objects.create(name=name, position=position)
+
+
+def update_category(
+    *, category: WellbeingCategory, name: str | None = None, is_active: bool | None = None
+) -> WellbeingCategory:
+    """Desativar só esconde a categoria do professor; os módulos dela ficam como estão."""
+    update_fields = ["updated_at"]
+    if name is not None:
+        category.name = name
+        update_fields.append("name")
+    if is_active is not None:
+        category.is_active = is_active
+        update_fields.append("is_active")
+    category.save(update_fields=update_fields)
+    return category
+
+
+def delete_category(*, category: WellbeingCategory) -> None:
+    # O `PROTECT` do banco já barraria; checar antes dá a mensagem certa ao painel.
+    if category.modules.exists():
+        raise CategoryInUseError(
+            "Categoria com módulos vinculados não pode ser excluída. "
+            "Mova ou exclua os módulos antes."
+        )
+    category.delete()
+
+
 def list_modules(*, is_admin: bool, category_id=None):
-    """Professor não-admin só enxerga `is_published=True` — a view não decide isso
-    sozinha (architecture-web.md §4.5: "o mobile só recebe `is_published=True`;
-    o painel enxerga tudo"). `category_id` `None` não filtra."""
+    """Professor não-admin só enxerga `is_published=True` em categoria ativa — a view
+    não decide isso sozinha (architecture-web.md §4.5: "o mobile só recebe
+    `is_published=True`; o painel enxerga tudo"). `category_id` `None` não filtra."""
     queryset = WellbeingModule.objects.select_related("category").prefetch_related("media")
     if not is_admin:
-        queryset = queryset.filter(is_published=True)
+        # categoria desativada some do app inteira, não só da lista de categorias
+        queryset = queryset.filter(is_published=True, category__is_active=True)
     if category_id is not None:
         queryset = queryset.filter(category_id=category_id)
     return queryset

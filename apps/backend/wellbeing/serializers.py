@@ -1,6 +1,7 @@
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+from rest_framework.validators import UniqueValidator
 
 from .models import MediaKind, WellbeingCategory, WellbeingMedia, WellbeingModule
 
@@ -14,6 +15,38 @@ class WellbeingCategorySerializer(serializers.ModelSerializer):
         model = WellbeingCategory
         fields = ["id", "name", "position", "is_active", "created_at", "updated_at"]
         read_only_fields = fields
+
+
+def _category_name_field(**kwargs) -> serializers.CharField:
+    # `iexact`: "Sono" e "sono" seriam a mesma categoria para o professor. Com
+    # `instance` (edição), o `UniqueValidator` já ignora a própria categoria.
+    return serializers.CharField(
+        max_length=100,
+        validators=[
+            UniqueValidator(
+                queryset=WellbeingCategory.objects.all(),
+                lookup="iexact",
+                message="Já existe uma categoria com este nome.",
+            )
+        ],
+        **kwargs,
+    )
+
+
+class WellbeingCategoryCreateSerializer(serializers.ModelSerializer):
+    name = _category_name_field()
+
+    class Meta:
+        model = WellbeingCategory
+        fields = ["name", "position"]
+
+
+class WellbeingCategoryUpdateSerializer(serializers.ModelSerializer):
+    name = _category_name_field(required=False)
+
+    class Meta:
+        model = WellbeingCategory
+        fields = ["name", "is_active"]
 
 
 class WellbeingMediaSerializer(serializers.ModelSerializer):

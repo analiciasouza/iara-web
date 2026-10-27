@@ -10,6 +10,10 @@ import { queryKeys } from "./query-keys";
 import type { components } from "./types.gen";
 
 export type WellbeingCategory = components["schemas"]["WellbeingCategory"];
+export type WellbeingCategoryCreateInput =
+	components["schemas"]["WellbeingCategoryCreate"];
+export type WellbeingCategoryUpdateInput =
+	components["schemas"]["PatchedWellbeingCategoryUpdate"];
 export type WellbeingModule = components["schemas"]["WellbeingModule"];
 export type WellbeingMedia = components["schemas"]["WellbeingMedia"];
 export type WellbeingMediaKind = components["schemas"]["KindEnum"];
@@ -19,7 +23,7 @@ export type WellbeingModuleUpdateInput =
 	components["schemas"]["PatchedWellbeingModuleUpdate"];
 
 // O formulário mostra todas as categorias de uma vez; 100 é o teto de `page_size` do backend.
-const CATEGORY_LIST_PAGE_SIZE = 100;
+export const CATEGORY_LIST_PAGE_SIZE = 100;
 
 /** `GET /wellbeing/categories/` — categorias para a coluna e as opções do formulário. */
 export function useWellbeingCategories() {
@@ -30,6 +34,53 @@ export function useWellbeingCategories() {
 				query: { page_size: CATEGORY_LIST_PAGE_SIZE },
 				signal,
 			}),
+	});
+}
+
+// A chave cobre a tabela de categorias e as opções do formulário de conteúdo.
+function invalidateCategories(queryClient: QueryClient) {
+	return queryClient.invalidateQueries({
+		queryKey: queryKeys.wellbeingCategories,
+	});
+}
+
+/** `POST /wellbeing/categories/` — cadastra uma categoria. */
+export function useCreateWellbeingCategory() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (input: WellbeingCategoryCreateInput) =>
+			apiClient.post("/api/v1/wellbeing/categories/", { body: input }),
+		onSuccess: () => invalidateCategories(queryClient),
+	});
+}
+
+type CategoryUpdateVariables = {
+	id: string;
+	changes: WellbeingCategoryUpdateInput;
+};
+
+/** `PATCH /wellbeing/categories/{id}/` — renomeia, ativa ou desativa a categoria. */
+export function useUpdateWellbeingCategory() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: ({ id, changes }: CategoryUpdateVariables) =>
+			apiClient.patch("/api/v1/wellbeing/categories/{id}/", {
+				params: { id },
+				body: changes,
+			}),
+		onSuccess: () => invalidateCategories(queryClient),
+	});
+}
+
+/** `DELETE /wellbeing/categories/{id}/` — recusado se a categoria tiver conteúdo. */
+export function useDeleteWellbeingCategory() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (id: string) =>
+			apiClient.delete("/api/v1/wellbeing/categories/{id}/", {
+				params: { id },
+			}),
+		onSuccess: () => invalidateCategories(queryClient),
 	});
 }
 
