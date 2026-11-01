@@ -61,6 +61,15 @@ class TestPasswordPageGet:
         assert 'autocomplete="new-password"' in html
         assert 'aria-label="IARA"' in html
 
+    def test_each_password_field_has_a_hidden_until_js_toggle(self) -> None:
+        html = Client().get(page_url(UserFactory())).content.decode()
+
+        assert 'aria-controls="id_new_password"' in html
+        assert 'aria-label="Mostrar nova senha"' in html
+        assert 'aria-controls="id_confirm_password"' in html
+        assert 'aria-label="Mostrar confirmação da senha"' in html
+        assert html.count('aria-pressed="false" hidden') == 2
+
     def test_token_never_leaks_by_referrer_or_cache(self) -> None:
         response = Client().get(page_url(UserFactory()))
 
