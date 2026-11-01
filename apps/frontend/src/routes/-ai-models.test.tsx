@@ -40,7 +40,27 @@ function activeCard() {
 	return screen.findByRole("article", { name: "Em uso" });
 }
 
-describe("rota /ai-models (Modelo de IA)", () => {
+describe("rota /settings (Configurações, seção Modelo de IA)", () => {
+	it("mostra a seção Modelo de IA com o aviso de impacto no aplicativo", async () => {
+		openAIModelsPage(listOf());
+
+		const main = await aiModelsMain();
+		expect(
+			within(main).getByRole("heading", { level: 1, name: "Configurações" }),
+		).toBeInTheDocument();
+		expect(
+			within(main).getByRole("heading", { level: 2, name: "Modelo de IA" }),
+		).toBeInTheDocument();
+		expect(
+			within(main).getByText(
+				"Atenção: as alterações nesta seção podem mudar o uso do aplicativo para todos os professores.",
+			),
+		).toBeInTheDocument();
+		expect(
+			within(main).getByText(/faz a geração de planos falhar para todos/),
+		).toBeInTheDocument();
+	});
+
 	it("mostra o provedor em uso com tipo, modelo e chave mascarada", async () => {
 		openAIModelsPage(listOf());
 

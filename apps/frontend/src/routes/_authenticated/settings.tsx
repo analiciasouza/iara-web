@@ -12,6 +12,7 @@ import {
 	ActiveProviderCard,
 	ActiveProviderCardSkeleton,
 } from "#/components/ai-providers/ActiveProviderCard";
+import AIModelImpactWarning from "#/components/ai-providers/AIModelImpactWarning";
 import AIProviderDialog from "#/components/ai-providers/AIProviderDialog";
 import ApiKeyMask from "#/components/ai-providers/ApiKeyMask";
 import DeleteAIProviderDialog from "#/components/ai-providers/DeleteAIProviderDialog";
@@ -23,15 +24,15 @@ import PageHeader from "#/components/PageHeader";
 import StatusNotice from "#/components/StatusNotice";
 import { Button } from "#/components/ui/button";
 
-const aiModelsSearchSchema = z.object({
+const settingsSearchSchema = z.object({
 	// Página na URL: sobrevive a recarregar e ao botão de voltar. Valor inválido
 	// cai na primeira página em vez de quebrar a tela.
 	page: z.number().int().min(1).optional().catch(undefined),
 });
 
-export const Route = createFileRoute("/_authenticated/ai-models")({
-	validateSearch: aiModelsSearchSchema,
-	component: AIModelsPage,
+export const Route = createFileRoute("/_authenticated/settings")({
+	validateSearch: settingsSearchSchema,
+	component: SettingsPage,
 });
 
 // Mesmo tamanho de página padrão do backend.
@@ -112,8 +113,8 @@ function buildColumns({
 	]);
 }
 
-/** Tela "Modelo de IA": o provedor em uso e os cadastrados. */
-function AIModelsPage() {
+/** Tela "Configurações": seção "Modelo de IA", com o provedor em uso e os cadastrados. */
+function SettingsPage() {
 	const { page = 1 } = Route.useSearch();
 	const navigate = Route.useNavigate();
 	// O backend devolve o ativo primeiro: a primeira página basta para o cartão.
@@ -166,8 +167,8 @@ function AIModelsPage() {
 	return (
 		<>
 			<PageHeader
-				title="Modelo de IA"
-				description="Modelo usado na geração de planos de aula. A troca vale na próxima geração."
+				title="Configurações"
+				description="Ajustes que valem para todo o sistema."
 				action={
 					<Button
 						variant="outline"
@@ -180,6 +181,16 @@ function AIModelsPage() {
 			/>
 			<ContentCard>
 				<div className="grid gap-6">
+					<div className="grid gap-1">
+						<h2 className="text-2xl font-normal text-foreground">
+							Modelo de IA
+						</h2>
+						<p className="text-sm text-muted-foreground">
+							Modelo usado na geração de planos de aula. A troca vale na próxima
+							geração.
+						</p>
+					</div>
+					<AIModelImpactWarning />
 					<StatusNotice message={notice} />
 					{activateProvider.isError && (
 						<p

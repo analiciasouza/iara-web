@@ -134,7 +134,6 @@ describe("layout autenticado", () => {
 			"Professores",
 			"Instituições",
 			"Bem-estar",
-			"Modelo de IA",
 		]);
 		expect(links[0]).toHaveAttribute("aria-current", "page");
 		expect(links[0]).toHaveAttribute("href", "/");
@@ -142,7 +141,12 @@ describe("layout autenticado", () => {
 		expect(links[2]).toHaveAttribute("href", "/teachers");
 		expect(links[3]).toHaveAttribute("href", "/institutions");
 		expect(links[4]).toHaveAttribute("href", "/wellbeing");
-		expect(links[5]).toHaveAttribute("href", "/ai-models");
+		const settingsNav = screen.getByRole("navigation", {
+			name: "Configurações",
+		});
+		expect(
+			within(settingsNav).getByRole("link", { name: "Configurações" }),
+		).toHaveAttribute("href", "/settings");
 		expect(
 			within(screen.getByRole("complementary")).getByRole("img", {
 				name: "IARA",
@@ -182,11 +186,10 @@ describe("layout autenticado", () => {
 		startAdminSession();
 		renderApp("/");
 
-		const nav = await screen.findByRole("navigation", {
-			name: "Navegação principal",
-		});
-		const icons = nav.querySelectorAll("svg");
-		expect(icons).toHaveLength(6);
+		await screen.findByRole("navigation", { name: "Navegação principal" });
+		// Cinco itens do menu, Configurações e Sair.
+		const icons = screen.getByRole("complementary").querySelectorAll("svg");
+		expect(icons).toHaveLength(7);
 		for (const icon of icons) {
 			expect(icon).toHaveAttribute("aria-hidden", "true");
 		}
@@ -197,7 +200,7 @@ describe("layout autenticado", () => {
 		["Professores", "/teachers"],
 		["Instituições", "/institutions"],
 		["Bem-estar", "/wellbeing"],
-		["Modelo de IA", "/ai-models"],
+		["Configurações", "/settings"],
 	])(
 		"o menu leva à tela %s sem recarregar a página e marca o link ativo",
 		async (name, path) => {
@@ -229,7 +232,7 @@ describe("layout autenticado", () => {
 		"/teachers",
 		"/institutions",
 		"/wellbeing",
-		"/ai-models",
+		"/settings",
 	])("%s também fica atrás da guarda", async (path) => {
 		const router = renderApp(path);
 

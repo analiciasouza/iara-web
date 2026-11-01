@@ -67,7 +67,7 @@ apps/frontend/
 │   │   ├── ui/                    # primitivos shadcn (button, input, label, form, skeleton, dialog, alert-dialog, select, radio-group, switch, collapsible, table, textarea)
 │   │   ├── teachers/              # diálogos da tela Professores (criar, editar, desativar, vincular)
 │   │   ├── wellbeing/             # ModuleForm.tsx (cadastro/edição no cartão), anexos, diálogos de exclusão, categorias (CategoriesSection.tsx), media-file.ts e module-labels.ts
-│   │   ├── ai-providers/          # tela "Modelo de IA": cartão "Em uso", diálogos, provider-form.ts e provider-labels.ts
+│   │   ├── ai-providers/          # seção "Modelo de IA" de Configurações: aviso de impacto, cartão "Em uso", diálogos, provider-form.ts e provider-labels.ts
 │   │   ├── DataTable.tsx          # tabela paginada no servidor, com os quatro estados
 │   │   ├── ConfirmDestructiveDialog.tsx
 │   │   ├── FileUpload.tsx         # área de arrastar/selecionar arquivo; quem usa inicia o envio
@@ -119,7 +119,7 @@ Sete, e só. Eram quatro; "Modelo de IA" (antes um bloco do Dashboard), "Institu
 | `/teachers` | Professores | Tabela + criar/editar + vincular a instituição |
 | `/institutions` | Instituições | Tabela + cadastrar, editar, desativar e excluir |
 | `/wellbeing` | Bem-estar | Tabela de conteúdos + CRUD + upload de mídia; tabela de categorias (cadastrar, editar, desativar, excluir) |
-| `/ai-models` | Modelo de IA | Provedor em uso + tabela dos cadastrados + cadastrar/editar/ativar/excluir |
+| `/settings` | Configurações | Seção Modelo de IA: aviso de impacto, provedor em uso + tabela dos cadastrados + cadastrar/editar/ativar/excluir |
 
 > Nenhuma tela nova sem tirar outra. O painel é o único item cujo escopo cresce sem ninguém autorizar.
 
@@ -137,7 +137,7 @@ Abaixo da lista, no mesmo cartão, fica a tabela "Categorias": cadastro e ediç�
 
 **Dashboard.** `success_rate` chega do backend já em percentual (0–100, uma casa decimal); a tela só formata em pt-BR.
 
-**Modelo de IA.** A rota `ai-models.tsx` segue o formato de Professores: "Adicionar modelo" no `PageHeader` e a página da tabela na URL (`?page=`). A tela não existe no Figma ([`frontend-design-guidelines.md`](../frontend-design-guidelines.md) §7).
+**Configurações.** A rota `settings.tsx` (antes `ai-models.tsx`, renomeada em 01/11/2026) fica na base do menu lateral, acima de "Sair", e traz a seção Modelo de IA com um aviso fixo de impacto no aplicativo. Segue o formato de Professores: "Adicionar modelo" no `PageHeader` e a página da tabela na URL (`?page=`). A tela não existe no Figma ([`frontend-design-guidelines.md`](../frontend-design-guidelines.md) §7).
 
 - **Hooks** (`api/ai-providers.ts`): `useAIProviders`, `useAIProviderModels`, `useCreateAIProvider`, `useUpdateAIProvider`, `useDeleteAIProvider`, `useActivateAIProvider` e `useTestAIProvider`. Só o teste não invalida cache, porque não muda nada no servidor (chaves na §12.4).
 - **Cartão "Em uso"** e tabela "Modelos cadastrados" (`DataTable`, paginada). A API lista o ativo primeiro (`architecture-web-backend-api.md` §6.1), então o cartão lê o ativo da página 1, seja qual for a página aberta na tabela.

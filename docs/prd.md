@@ -203,7 +203,7 @@ Escopo travado em **sete telas**, decisão de produto para proteger o cronograma
 | Professores | Tabela, criar/editar, vincular a instituição |
 | Instituições | Tabela, cadastrar, editar, desativar, excluir. O vínculo com o professor continua em Professores |
 | Bem-estar | Tabela de módulos com miniatura da capa, CRUD, capa, upload de mídia, link opcional |
-| Modelo de IA | Provedor em uso, tabela dos cadastrados, cadastrar/editar/ativar/excluir (§4.7) |
+| Configurações | Na base do menu lateral. Seção Modelo de IA: aviso de impacto no aplicativo, provedor em uso, tabela dos cadastrados, cadastrar/editar/ativar/excluir (§4.7) |
 
 **Regra de produto:** nenhuma tela nova entra sem que outra saia. Qualquer pedido de nova tela é, por definição, uma renegociação de escopo — não uma adição. O app mobile (professor) tem seu escopo de tela descrito em `architecture-mobile.md` (fora deste PRD).
 

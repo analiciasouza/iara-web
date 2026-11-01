@@ -2,9 +2,9 @@ import { screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { openAdminPage, type RouteHandlers } from "./open-admin-page";
 
-/** Abre a tela "Modelo de IA" com sessão de admin e as rotas declaradas. */
+/** Abre a tela "Configurações" com sessão de admin e as rotas declaradas. */
 export function openAIModelsPage(handlers: RouteHandlers) {
-	return openAdminPage(handlers, "/ai-models");
+	return openAdminPage(handlers, "/settings");
 }
 
 /** Área de conteúdo da tela, sem o menu lateral. */

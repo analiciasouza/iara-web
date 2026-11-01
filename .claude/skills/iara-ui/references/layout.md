@@ -45,11 +45,10 @@ O `AdminLayout` é implementado uma vez, na rota de layout `src/routes/_admin.ts
   | Professores | `/teachers` | Usuários |
   | Instituições | `/institutions` | — (não desenhado; decisão da usuária em 25/10/2026) |
   | Bem-estar | `/wellbeing` | Conteúdo |
-  | Modelo de IA | `/ai-models` | — (não desenhado; decisão da usuária em 25/10/2026) |
 
-- Os outros itens do protótipo (Cadastros, Notificações, Configurações, Logs e Suporte) **não entram** — escopo travado.
+- Os outros itens do protótipo (Cadastros, Notificações, Logs e Suporte) **não entram** — escopo travado.
 - Item ativo: fundo `primary`, texto e ícone `primary-foreground`, arredondado **só à esquerda** e encostado na borda direita do menu. Vem de `activeProps` do `<Link>`, nunca de estado manual.
-- Base do menu: "Sair" com ícone, texto em `destructive`. Chama `POST /auth/logout/` pela camada de auth.
+- Base do menu: "Configurações" (`/settings`, ícone `Settings`, em `nav` próprio; não desenhado, decisão da usuária em 01/11/2026), depois "Sair" com ícone, texto em `destructive`. Chama `POST /auth/logout/` pela camada de auth.
 - Ícones: o protótipo tem "SVG" no lugar de vários. Biblioteca de ícones ainda não escolhida (pendência).
 
 ### `Topbar`
