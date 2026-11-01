@@ -33,7 +33,7 @@ export function StatCard({
 					<Icon aria-hidden="true" className="size-5" />
 				</span>
 			</div>
-			<p className="mt-4 text-4xl font-semibold text-foreground">{value}</p>
+			<p className="mt-3 text-3xl font-semibold text-foreground">{value}</p>
 			<p className="mt-2 text-sm text-foreground">{description}</p>
 		</article>
 	);
@@ -47,7 +47,7 @@ export function StatCardSkeleton() {
 				<Skeleton className="h-6 w-32" />
 				<Skeleton className="size-10 rounded-full" />
 			</div>
-			<Skeleton className="mt-4 h-10 w-24" />
+			<Skeleton className="mt-3 h-9 w-24" />
 			<Skeleton className="mt-2 h-5 w-40" />
 		</div>
 	);

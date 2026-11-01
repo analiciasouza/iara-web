@@ -51,8 +51,8 @@ export default function Sidebar() {
 				<p className="mt-1 text-xs text-muted-foreground">Gerenciador WEB</p>
 			</div>
 
-			<nav aria-label="Navegação principal" className="flex-1 py-6 pl-4">
-				<ul className="flex flex-col gap-2">
+			<nav aria-label="Navegação principal" className="flex-1 py-4 pl-4">
+				<ul className="flex flex-col gap-1">
 					{NAV_ITEMS.map(({ label, to, icon: Icon, exact }) => (
 						<li key={label}>
 							<Link
@@ -64,9 +64,9 @@ export default function Sidebar() {
 								inactiveProps={{
 									className: "text-foreground hover:bg-background",
 								}}
-								className="flex h-11 items-center gap-3 rounded-l-full px-4 text-base outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50"
+								className="flex h-9 items-center gap-3 rounded-l-full px-4 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50"
 							>
-								<Icon aria-hidden="true" className="size-5 shrink-0" />
+								<Icon aria-hidden="true" className="size-4 shrink-0" />
 								{label}
 							</Link>
 						</li>

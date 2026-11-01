@@ -173,7 +173,7 @@ Relatórios, Cadastros, Notificações, Configurações, Logs e Suporte, Minha C
 - Rótulo, ícone e formato dos três números do Dashboard.
 - Telas "Instituições" e "Relatórios" inteiras — sem frame no Figma.
 - Tela "Modelo de IA" inteira (cartão, tabela, diálogo, "Avançado", textos e URLs padrão) — sem frame no Figma; URLs de Gemini e Anthropic a conferir na documentação dos provedores.
-- Bem-estar, diferenças do frame: diálogo de exclusão sem o "×"; linhas da tabela em 16px (frame ~14px); "Cancelar" do rodapé em semibold.
+- Bem-estar, diferenças do frame: diálogo de exclusão sem o "×"; "Cancelar" do rodapé em semibold.
 - Bem-estar, não desenhados: campos "Título do link" e "Link (URL)" e o "Link salvo", confirmação "Remover anexo", estados vazio/carregando/erro, progresso do upload; paginação das tabelas; capa inteira (coluna, prévia, envio e remoção) e envio de vários anexos.
 - Conferência das telas rodando no navegador contra os frames — a de Bem-estar foi feita pelo código e pelas imagens exportadas.
 - Dependem de backend: pesquisa, filtro e ordenação nas listas; senha do administrador na confirmação; criação de categoria de bem-estar.

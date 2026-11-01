@@ -45,15 +45,17 @@ Família: **Inter** ⚠️ (não está escrita no PDF; reconhecida pela imagem).
 
 Tamanhos ⚠️ estimados pela proporção dos frames de 1440 px, salvo os marcados ✅; usar o utilitário da escala do Tailwind mais próximo, nunca valor arbitrário.
 
-| Papel | Tamanho / peso | Cor | Exemplo no frame |
+**Decisão da usuária (01/11/2026): o painel é um nível menor que o frame**, que ela achou grande demais. A coluna "Frame" guarda o valor do Figma; o Login segue o frame.
+
+| Papel | Frame → painel | Cor | Exemplo no frame |
 |---|---|---|---|
 | Título do Login (`h1`) | 28px / 600 ✅ — token `text-auth-title` | `foreground` | "Entrar" |
-| Título de página (`h1`) | ~24px / 600 | `foreground` | "Gerenciador de usuários" |
-| Título de cartão ou seção | ~24px / 400 | `foreground` | "Lista de conteúdo", "Cadastro de conteúdo" |
-| Rótulo de campo | 18px / 500 ✅ | `label` | "Título", "Visibilidade" |
-| Texto do campo | 17px ✅ — token `text-field` no Login; 14px (`text-sm`) no resto do painel, por decisão da usuária (01/11/2026) | `foreground` | valor digitado no campo lavanda |
-| Corpo, linha de tabela, item de menu | ~14–16px / 400 | `foreground` | linhas da tabela |
-| Cabeçalho de tabela | ~16px / 500 | `primary-strong-foreground` | "Nome", "Email" |
+| Título de página (`h1`) | ~24px → 20px (`text-xl`) / 600 | `foreground` | "Gerenciador de usuários" |
+| Título de cartão, seção ou diálogo | ~24px → 18px (`text-lg`) / 400 | `foreground` | "Lista de conteúdo", "Cadastro de conteúdo" |
+| Rótulo de campo | 18px ✅ → 14px (`text-sm`) / 500 | `label` | "Título", "Visibilidade" |
+| Texto do campo | 17px ✅ (`text-field`, só no Login) → 14px (`text-sm`) | `foreground` | valor digitado no campo lavanda |
+| Corpo, linha de tabela, item de menu, botão | ~14–16px → 14px (`text-sm`) / 400 (botão 600) | `foreground` | linhas da tabela |
+| Cabeçalho de tabela | ~16px → 14px (`text-sm`) / 500 | `primary-strong-foreground` | "Nome", "Email" |
 | Descrição e auxiliar | ~14px / 400 | `foreground` ou `muted-foreground` | descrição da página, "Enviado dia…" |
 | Botão | ~16px / 600 | conforme a variante | "Salvar" |
 

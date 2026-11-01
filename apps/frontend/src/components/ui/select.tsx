@@ -87,7 +87,7 @@ function SelectItem({
 			data-slot="select-item"
 			className={cn(
 				// O item em foco é o destacado: o fundo substitui o outline.
-				"relative flex min-h-11 w-full cursor-pointer items-center rounded-lg py-2 pr-3 pl-9 text-base outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-background",
+				"relative flex min-h-9 w-full cursor-pointer items-center rounded-lg py-1.5 pr-3 pl-9 text-sm outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-background",
 				className,
 			)}
 			{...props}

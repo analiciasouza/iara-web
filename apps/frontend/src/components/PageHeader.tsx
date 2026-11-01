@@ -14,9 +14,9 @@ export default function PageHeader({
 	action,
 }: PageHeaderProps) {
 	return (
-		<div className="flex flex-wrap items-end justify-between gap-4 rounded-b-3xl bg-card px-8 py-6">
+		<div className="flex flex-wrap items-end justify-between gap-4 rounded-b-3xl bg-card px-6 py-4">
 			<div className="min-w-0">
-				<h1 className="text-2xl font-semibold text-foreground">{title}</h1>
+				<h1 className="text-xl font-semibold text-foreground">{title}</h1>
 				<p className="mt-1 line-clamp-2 text-sm text-foreground">
 					{description}
 				</p>

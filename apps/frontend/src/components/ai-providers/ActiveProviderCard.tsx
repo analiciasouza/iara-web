@@ -30,7 +30,7 @@ export function ActiveProviderCard({
 			{provider ? (
 				<div className="mt-4 flex flex-wrap items-start justify-between gap-4">
 					<div className="min-w-0">
-						<p className="flex items-center gap-2 text-xl font-semibold text-foreground">
+						<p className="flex items-center gap-2 text-lg font-semibold text-foreground">
 							<CircleCheck
 								aria-hidden="true"
 								className="size-5 shrink-0 text-primary"

@@ -8,7 +8,7 @@ Medidas ⚠️ são lidas de imagem (ver `tokens.md`).
 
 ## Button
 
-Todos em pílula, altura ⚠️ ~44px.
+Todos em pílula. Frame ⚠️ ~44px; no painel, 36px (`default`, `wide` com 144px de largura e `icon`), texto `text-sm` e ícone de 16px. `lg` (44px, `text-base`) e `icon-lg` (44px) só no Login, que segue o frame (decisão da usuária em 01/11/2026).
 
 | `variant` | Visual | Uso no painel |
 |---|---|---|
@@ -56,8 +56,8 @@ Tamanhos além de `default` e `icon`: `wide` (largura fixa, par de ações do fo
 
 - Título de seção acima, à esquerda; na lista de conteúdo, o botão `outline` de cadastro fica à direita dele.
 - Na lista de conteúdo, a célula repete o nome da coluna em negrito antes do valor ("Categoria: …", "Visibilidade: …") e o título vai em negrito, como no frame.
-- Cabeçalho: faixa `bg-primary-strong text-primary-strong-foreground`, **reta e de ponta a ponta do cartão** (sem cantos arredondados), altura ⚠️ ~76px.
-- Linhas: fundo branco, divisória `border`, altura ⚠️ ~58px, texto em 16px (no frame de conteúdo ~14px; a tabela é a mesma de Professores — pendência).
+- Cabeçalho: faixa `bg-primary-strong text-primary-strong-foreground`, **reta e de ponta a ponta do cartão** (sem cantos arredondados), altura ⚠️ ~76px no frame; 48px no painel, com `px-6` (decisão da usuária em 01/11/2026).
+- Linhas: fundo branco, divisória `border`, altura ⚠️ ~58px no frame; 44px no painel, texto em 14px (decisão da usuária em 01/11/2026).
 - Última coluna "Ações": botões de ícone — lápis (editar) em `foreground`, lixeira em `destructive`.
 - Paginação: **não foi desenhada**. É obrigatória (server-side); usar padrão do projeto abaixo da tabela e listar no relatório.
 - Do protótipo, **não entram** — a API não tem o parâmetro ou a ação:

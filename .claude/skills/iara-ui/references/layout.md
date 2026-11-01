@@ -67,7 +67,7 @@ O `AdminLayout` é implementado uma vez, na rota de layout `src/routes/_admin.ts
 
 ### Área de conteúdo
 
-- Fundo `background`, com espaço ⚠️ de ~32px entre o `PageHeader` e o cartão.
+- Fundo `background`, com espaço ⚠️ de ~32px entre o `PageHeader` e o cartão no frame; 24px no painel, como o padding interno do cartão (decisão da usuária em 01/11/2026).
 - Um cartão branco (`card`, raio de cartão) com o conteúdo da tela. A tela não redefine margem de página.
 
 ### `AppFooter`

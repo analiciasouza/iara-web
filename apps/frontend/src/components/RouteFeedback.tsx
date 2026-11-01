@@ -19,7 +19,7 @@ function FeedbackPage({
 	return (
 		<main className="flex min-h-screen items-center justify-center bg-background p-8">
 			<div className="w-full max-w-lg rounded-3xl bg-card p-8">
-				<h1 className="text-2xl font-semibold text-foreground">{title}</h1>
+				<h1 className="text-xl font-semibold text-foreground">{title}</h1>
 				{children}
 			</div>
 		</main>

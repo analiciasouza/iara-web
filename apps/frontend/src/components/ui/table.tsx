@@ -10,7 +10,7 @@ function Table({ className, ...props }: ComponentProps<"table">) {
 		<div data-slot="table-container" className="w-full overflow-x-auto">
 			<table
 				data-slot="table"
-				className={cn("w-full text-left text-base", className)}
+				className={cn("w-full text-left text-sm", className)}
 				{...props}
 			/>
 		</div>
@@ -49,7 +49,7 @@ function TableHead({ className, ...props }: ComponentProps<"th">) {
 		<th
 			scope="col"
 			data-slot="table-head"
-			className={cn("h-19 px-8 font-medium whitespace-nowrap", className)}
+			className={cn("h-12 px-6 font-medium whitespace-nowrap", className)}
 			{...props}
 		/>
 	);
@@ -59,7 +59,7 @@ function TableCell({ className, ...props }: ComponentProps<"td">) {
 	return (
 		<td
 			data-slot="table-cell"
-			className={cn("h-14.5 px-8 text-foreground", className)}
+			className={cn("h-11 px-6 text-foreground", className)}
 			{...props}
 		/>
 	);

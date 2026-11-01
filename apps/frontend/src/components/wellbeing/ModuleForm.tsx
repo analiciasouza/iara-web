@@ -101,9 +101,9 @@ export default function ModuleForm({
 
 	return (
 		<section aria-labelledby={titleId}>
-			{/* min-h-11: o título fica na mesma altura do título da lista, que divide a linha com um botão. */}
-			<div className="flex min-h-11 items-center pb-6">
-				<h2 id={titleId} className="text-2xl font-normal text-foreground">
+			{/* min-h-9: o título fica na mesma altura do título da lista, que divide a linha com um botão. */}
+			<div className="flex min-h-9 items-center pb-4">
+				<h2 id={titleId} className="text-lg font-normal text-foreground">
 					{moduleId ? "Editar conteúdo" : "Cadastro de conteúdo"}
 				</h2>
 			</div>

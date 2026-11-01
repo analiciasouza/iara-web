@@ -134,7 +134,7 @@ function LoginPage() {
 										</FormControl>
 										<Button
 											variant="ghost"
-											size="icon"
+											size="icon-lg"
 											aria-label="Mostrar senha"
 											aria-pressed={isPasswordVisible}
 											className="absolute top-0.5 right-0.5"
@@ -156,6 +156,7 @@ function LoginPage() {
 					</div>
 					<Button
 						type="submit"
+						size="lg"
 						className="w-full"
 						disabled={loginMutation.isPending}
 					>
