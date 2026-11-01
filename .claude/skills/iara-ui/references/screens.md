@@ -121,11 +121,11 @@ Não entra:
 | Tamanho do arquivo na lista de anexos, "Máximo de 500 MB" | A API não devolve tamanho nem define limite |
 | Senha do administrador e "×" no diálogo "Excluir conteúdo" | Nenhum endpoint aceita a senha; o "×" é pendência |
 
-## 5. Modelo de IA — `/ai-models` (Fase IA-4)
+## 5. Configurações — `/settings` (seção Modelo de IA, Fase IA-4)
 
 **Sem frame no Figma** — padrão do projeto, montado com tokens e primitivos existentes e aprovado pela usuária (`frontend-design-guidelines.md` §7). Se o Figma ganhar o frame, ele vence. Código em `components/ai-providers/`; contrato em `/ai/providers/` (`architecture-web-backend-api.md` §6.1).
 
-- Tela própria desde 25/10/2026, por decisão da usuária (antes era um bloco do Dashboard). `PageHeader` "Modelo de IA" com o botão `outline` "Adicionar modelo"; cartão e tabela no `ContentCard`. Página da tabela na URL (`?page=`), como em Professores.
+- Tela própria desde 25/10/2026; desde 01/11/2026 é "Configurações", na base do menu, por decisão da usuária. `PageHeader` "Configurações" com o botão `outline` "Adicionar modelo"; no `ContentCard`, título "Modelo de IA", aviso fixo de impacto no aplicativo (`AIModelImpactWarning`), cartão e tabela. Página da tabela na URL (`?page=`), como em Professores.
 - Cartão "Em uso" (mesma caixa do `StatCard`): nome, tipo, modelo e chave mascarada. Lê o ativo da página 1 — a API lista o ativo primeiro.
 - Tabela "Modelos cadastrados" (`DataTable`): Nome, Tipo, Modelo, Chave, Status em texto ("Em uso"/"Inativo") e ações "Ativar" (com texto), editar e excluir. O ativo não tem "Ativar" nem lixeira.
 - Chave: `••••1234`; `••••` para chave curta; `null` vira "Chave ilegível, cadastre de novo" em `destructive`.
@@ -167,7 +167,7 @@ Relatórios, Cadastros, Notificações, Configurações, Logs e Suporte, Minha C
 
 - Todo valor ⚠️ de `tokens.md`, incluindo a família da fonte; "Texto claro" `#FBFBFB` do Figma não aplicado.
 - Tema escuro e larguras além de 1440 px — não desenhados.
-- Ícones dos itens do menu ("Modelo de IA" usa `Bot` do lucide); ícone de vídeo da lista de anexos (usa `Video` do lucide).
+- Ícones dos itens do menu ("Configurações" usa `Settings` do lucide); ícone de vídeo da lista de anexos (usa `Video` do lucide).
 - SVG do logo CESMAC/CITEC. O logotipo IARA e a ilustração do Login estão em `src/assets/` desde a Fase 5; o `Sidebar` usa o logotipo em PNG (1x/2x/3x) e a `Topbar` segue com o nome em texto.
 - Rótulo, ícone e formato dos três números do Dashboard.
 - Telas "Instituições" e "Relatórios" inteiras — sem frame no Figma.
