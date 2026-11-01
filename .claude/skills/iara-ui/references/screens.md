@@ -169,7 +169,7 @@ Relatórios, Cadastros, Notificações, Configurações, Logs e Suporte, Minha C
 - Todo valor ⚠️ de `tokens.md`, incluindo a família da fonte; "Texto claro" `#FBFBFB` do Figma não aplicado.
 - Tema escuro e larguras além de 1440 px — não desenhados.
 - Ícones dos itens do menu ("Configurações" usa `Settings` do lucide); ícone de vídeo da lista de anexos (usa `Video` do lucide).
-- SVG do logo CESMAC/CITEC. O logotipo IARA e a ilustração do Login estão em `src/assets/` desde a Fase 5; o `Sidebar` usa o logotipo em PNG (1x/2x/3x) e a `Topbar` segue com o nome em texto.
+- SVG do logo CESMAC/CITEC. O logotipo IARA e a ilustração do Login estão em `src/assets/` desde a Fase 5; o `Sidebar` usa o logotipo em PNG (1x/2x/3x); a `Topbar` não repete o nome.
 - Rótulo, ícone e formato dos três números do Dashboard.
 - Telas "Instituições" e "Relatórios" inteiras — sem frame no Figma.
 - Tela "Modelo de IA" inteira (cartão, tabela, diálogo, "Avançado", textos e URLs padrão) — sem frame no Figma; URLs de Gemini e Anthropic a conferir na documentação dos provedores.

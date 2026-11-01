@@ -18,7 +18,7 @@ O `AdminLayout` é implementado uma vez, na rota de layout `src/routes/_admin.ts
 
 ```
 ┌────────────┬─────────────────────────────────────────────────────────┐
-│ ✦ IARA     │ IARA                                                    │ ← Topbar
+│ ✦ IARA     │                                           Nome do admin │ ← Topbar
 │ Gerenciador├─────────────────────────────────────────────────────────┤
 │ WEB        │ Título da página                                        │ ← PageHeader
 │────────────│ descrição curta                      [ Cadastrar … ]    │   (mesmo bloco branco)
@@ -53,7 +53,7 @@ O `AdminLayout` é implementado uma vez, na rota de layout `src/routes/_admin.ts
 
 ### `Topbar`
 
-- Faixa branca com "IARA" à esquerda e uma linha `border` embaixo.
+- Faixa branca com o nome do usuário logado à direita e uma linha `border` embaixo. O protótipo tem "IARA" em texto à esquerda; **saiu por decisão da usuária (01/11/2026)**, porque repetia a logo do menu lateral, logo ao lado.
 - O protótipo tem três ícones à direita (perfil, tema, notificações). **Nenhum entra:** perfil e notificações não têm tela nem endpoint; tema escuro não foi desenhado (`frontend-design-guidelines.md` §7). Fica registrado como pendência.
 
 ### `PageHeader`
