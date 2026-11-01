@@ -26,7 +26,7 @@ const REMOVE_COVER = coverRoute("DELETE", MODULE_ID);
 
 const COVER_URL = "http://api.test/media/wellbeing/covers/2026/10/nova.png";
 const COVER_HINT =
-	"Arraste uma imagem para esta área ou selecione no seu dispositivo. JPEG, PNG ou WebP de até 5 MB, de preferência na horizontal (16:9).";
+	"Arraste ou clique para enviar. JPEG, PNG ou WebP até 5 MB, de preferência 16:9.";
 const COVER_FILE = new File(["png"], "nova.png", { type: "image/png" });
 
 /** Backend em memória: a capa enviada ou removida reflete no detalhe do módulo. */
@@ -66,7 +66,7 @@ describe("rota /wellbeing — capa do conteúdo", () => {
 
 		expect(
 			await within(coverSection).findByText(
-				"Nenhuma capa enviada. Sem capa, o card do conteúdo aparece sem imagem no app.",
+				"Sem capa: o card aparece sem imagem no app.",
 			),
 		).toBeInTheDocument();
 		const input = within(coverSection).getByLabelText("Adicionar capa");
@@ -111,7 +111,7 @@ describe("rota /wellbeing — capa do conteúdo", () => {
 
 		pendingModule.resolve(jsonResponse(200, currentModule()));
 
-		await within(coverSection).findByText(/Nenhuma capa enviada/);
+		await within(coverSection).findByText(/Sem capa: o card aparece/);
 		expect(coverSection.querySelector('[data-slot="skeleton"]')).toBeNull();
 	});
 
@@ -123,7 +123,7 @@ describe("rota /wellbeing — capa do conteúdo", () => {
 			[SET_COVER]: () => pendingUpload.promise,
 		});
 		const { user, form, coverSection } = await openEditForm();
-		await within(coverSection).findByText(/Nenhuma capa enviada/);
+		await within(coverSection).findByText(/Sem capa: o card aparece/);
 
 		await user.upload(
 			within(coverSection).getByLabelText("Adicionar capa"),
@@ -282,7 +282,7 @@ describe("rota /wellbeing — remover capa", () => {
 		await waitFor(() => expect(confirmation).not.toBeInTheDocument());
 		expect(await within(form).findByText("Capa removida.")).toBeInTheDocument();
 		expect(
-			await within(coverSection).findByText(/Nenhuma capa enviada/),
+			await within(coverSection).findByText(/Sem capa: o card aparece/),
 		).toBeInTheDocument();
 		expect(requestsTo(fetchMock, REMOVE_COVER)).toHaveLength(1);
 	});

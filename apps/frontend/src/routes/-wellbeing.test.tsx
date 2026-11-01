@@ -374,6 +374,13 @@ function categoryOption(form: HTMLElement, name: string) {
 	return within(form).getByRole("radio", { name });
 }
 
+/** "Posição" fica na seção recolhível "Avançado", fechada por padrão. */
+async function openAdvanced(user: User, form: HTMLElement) {
+	const toggle = within(form).getByRole("button", { name: "Avançado" });
+	expect(toggle).toHaveAttribute("aria-expanded", "false");
+	await user.click(toggle);
+}
+
 function saveButton(form: HTMLElement) {
 	return within(form).getByRole("button", { name: "Salvar" });
 }
@@ -389,7 +396,7 @@ async function fillRequiredFields(user: User, form: HTMLElement) {
 describe("rota /wellbeing — cadastrar", () => {
 	it("abre o formulário no cartão, no lugar da lista, com os padrões do backend e sem anexos", async () => {
 		openWellbeingPage(listOf());
-		const { form } = await openCreateForm();
+		const { user, form } = await openCreateForm();
 
 		expect(
 			within(form).getByRole("heading", {
@@ -419,6 +426,11 @@ describe("rota /wellbeing — cadastrar", () => {
 		expect(visibilitySelect(form)).toHaveTextContent("Rascunho");
 		// Cinza no cadastro, como no frame.
 		expect(visibilitySelect(form)).toHaveClass("bg-secondary");
+		// Link e "Avançado" começam recolhidos no cadastro.
+		expect(
+			within(form).getByRole("button", { name: "Link externo (opcional)" }),
+		).toHaveAttribute("aria-expanded", "false");
+		await openAdvanced(user, form);
 		expect(within(form).getByLabelText("Posição")).toHaveValue(0);
 		// O upload exige o conteúdo já criado.
 		expect(
@@ -451,6 +463,7 @@ describe("rota /wellbeing — cadastrar", () => {
 	it("espelha os limites do backend: tamanho do título e do resumo, posição inteira e não negativa", async () => {
 		const { fetchMock } = openWellbeingPage(listOf());
 		const { user, form } = await openCreateForm();
+		await openAdvanced(user, form);
 		const positionInput = await within(form).findByLabelText("Posição");
 
 		await user.click(within(form).getByLabelText("Título"));
@@ -515,6 +528,7 @@ describe("rota /wellbeing — cadastrar", () => {
 			"Inspire e expire.",
 		);
 		await chooseVisibility(user, form, "Publicado");
+		await openAdvanced(user, form);
 		const positionInput = within(form).getByLabelText("Posição");
 		await user.clear(positionInput);
 		await user.type(positionInput, "2");
@@ -550,9 +564,7 @@ describe("rota /wellbeing — cadastrar", () => {
 		});
 		expect(within(form).getByLabelText("Adicionar anexo/imagem")).toBeEnabled();
 		expect(
-			await within(form).findByText(
-				"Nenhum anexo enviado ainda. Use a área acima para enviar o primeiro.",
-			),
+			await within(form).findByText("Nenhum anexo enviado ainda."),
 		).toBeInTheDocument();
 		expect(
 			within(form).queryByText(
@@ -750,7 +762,7 @@ describe("rota /wellbeing — editar", () => {
 	it("abre com os dados atuais do conteúdo e a área de anexos", async () => {
 		openWellbeingPage({ ...listOf(), ...publishedDetail });
 
-		const { form } = await openEditForm();
+		const { user, form } = await openEditForm();
 
 		expect(
 			screen.queryByRole("region", { name: "Lista de conteúdo" }),
@@ -768,6 +780,7 @@ describe("rota /wellbeing — editar", () => {
 		expect(categoryOption(form, "Respiração")).not.toBeChecked();
 		expect(visibilitySelect(form)).toHaveTextContent("Publicado");
 		expect(visibilitySelect(form)).toHaveClass("bg-primary");
+		await openAdvanced(user, form);
 		expect(within(form).getByLabelText("Posição")).toHaveValue(0);
 		expect(within(form).getByLabelText("Adicionar anexo/imagem")).toBeEnabled();
 	});

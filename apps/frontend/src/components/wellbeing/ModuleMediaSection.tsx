@@ -42,7 +42,7 @@ export default function ModuleMediaSection({
 	const mediaList = moduleQuery.data?.media;
 
 	return (
-		<section aria-label="Anexos" className="grid gap-4">
+		<section aria-label="Anexos" className="grid gap-3">
 			<MediaUpload
 				moduleId={moduleId}
 				onBusyChange={onBusyChange}
@@ -52,8 +52,8 @@ export default function ModuleMediaSection({
 			{moduleQuery.isPending && (
 				<div className="grid gap-2">
 					<output className="sr-only">Carregando anexos…</output>
-					<Skeleton className="h-22 w-full" />
-					<Skeleton className="h-22 w-full" />
+					<Skeleton className="h-14 w-full" />
+					<Skeleton className="h-14 w-full" />
 				</div>
 			)}
 
@@ -66,9 +66,7 @@ export default function ModuleMediaSection({
 			)}
 
 			{mediaList?.length === 0 && (
-				<p className="text-sm text-foreground">
-					Nenhum anexo enviado ainda. Use a área acima para enviar o primeiro.
-				</p>
+				<p className="text-sm text-foreground">Nenhum anexo enviado ainda.</p>
 			)}
 
 			{mediaList && mediaList.length > 0 && (
@@ -105,10 +103,10 @@ export default function ModuleMediaSection({
 const ACCEPTED_FILE_TYPES = "image/*,application/pdf,video/*";
 
 const UPLOAD_HINT =
-	"Arraste um ou mais arquivos para esta área ou selecione no seu dispositivo. " +
+	"Arraste ou clique para enviar um ou mais arquivos. " +
 	`Imagem até ${formatFileSize(MEDIA_MAX_BYTES.IMAGE)}, ` +
-	`PDF até ${formatFileSize(MEDIA_MAX_BYTES.PDF)} ` +
-	`e vídeo até ${formatFileSize(MEDIA_MAX_BYTES.VIDEO)}.`;
+	`PDF até ${formatFileSize(MEDIA_MAX_BYTES.PDF)}, ` +
+	`vídeo até ${formatFileSize(MEDIA_MAX_BYTES.VIDEO)}.`;
 
 type QueuedFile = { file: File; kind: WellbeingMediaKind };
 
@@ -180,7 +178,7 @@ function MediaUpload({ moduleId, onBusyChange, onNotice }: MediaUploadProps) {
 
 	return (
 		<div className="grid gap-2">
-			<Label htmlFor={inputId} variant="field">
+			<Label htmlFor={inputId} variant="field" density="compact">
 				Adicionar anexo/imagem
 			</Label>
 			<FileUpload
@@ -188,6 +186,7 @@ function MediaUpload({ moduleId, onBusyChange, onNotice }: MediaUploadProps) {
 				accept={ACCEPTED_FILE_TYPES}
 				multiple
 				hint={UPLOAD_HINT}
+				density="compact"
 				onFilesChange={(files) => void uploadFiles(files)}
 				disabled={isUploading}
 				isUploading={isUploading}
@@ -223,7 +222,7 @@ function UploadErrors({ id, errors }: { id: string; errors: string[] }) {
 	);
 }
 
-const THUMBNAIL_CLASS = "size-18 shrink-0 rounded-lg";
+const THUMBNAIL_CLASS = "size-12 shrink-0 rounded-lg";
 
 /**
  * Imagem mostra o próprio arquivo, com o ícone do Figma se ele não carregar;
@@ -252,7 +251,7 @@ function MediaThumbnail({ media }: { media: WellbeingMedia }) {
 					"flex items-center justify-center bg-background text-primary",
 				)}
 			>
-				<Video aria-hidden="true" className="size-9" />
+				<Video aria-hidden="true" className="size-6" />
 			</span>
 		);
 	}
@@ -286,7 +285,7 @@ function MediaListItem({ media, onRemove }: MediaListItemProps) {
 	const name = mediaFileName(media.file);
 
 	return (
-		<li className="flex items-center gap-4 py-2">
+		<li className="flex items-center gap-3 py-1.5">
 			<MediaThumbnail media={media} />
 			<div className="min-w-0 flex-1">
 				{/* `file` é a URL que a API devolve: o caminho nunca é montado aqui. */}
@@ -294,17 +293,17 @@ function MediaListItem({ media, onRemove }: MediaListItemProps) {
 					href={media.file}
 					target="_blank"
 					rel="noreferrer"
-					className="block truncate rounded-lg text-xl font-medium text-foreground outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+					className="block truncate rounded-lg text-base font-medium text-foreground outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
 				>
 					{name} <span className="sr-only">(abre em nova aba)</span>
 				</a>
-				<p className="mt-2 text-sm text-muted-foreground">
+				<p className="mt-0.5 text-xs text-muted-foreground">
 					{mediaDetails(media)}
 				</p>
 			</div>
 			<Button
 				variant="ghost-destructive"
-				size="icon-lg"
+				size="icon"
 				aria-label={`Remover anexo ${name}`}
 				onClick={onRemove}
 			>

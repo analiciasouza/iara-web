@@ -17,8 +17,8 @@ import {
 
 vi.mock("@tanstack/react-devtools", () => ({ TanStackDevtools: () => null }));
 
-const LINK_HINT =
-	"Opcional. Ex.: um vídeo do YouTube. Use um endereço https://";
+const LINK_HINT = "Ex.: vídeo do YouTube. Use https://";
+const LINK_SECTION = "Link externo (opcional)";
 const GET_PUBLISHED = moduleRoute("GET", PUBLISHED_MODULE.id);
 const UPDATE_PUBLISHED = moduleRoute("PATCH", PUBLISHED_MODULE.id);
 
@@ -64,6 +64,10 @@ async function openEditForm() {
 	return { user, form };
 }
 
+function linkSectionToggle(form: HTMLElement) {
+	return within(form).getByRole("button", { name: LINK_SECTION });
+}
+
 function linkTitleInput(form: HTMLElement) {
 	return within(form).getByLabelText("Título do link");
 }
@@ -99,7 +103,11 @@ describe("rota /wellbeing — link externo do conteúdo", () => {
 		});
 		const { user, form } = await openCreateForm();
 		expect(within(form).queryByText(/Link salvo/)).not.toBeInTheDocument();
+		// No cadastro a seção do link começa recolhida.
+		expect(linkSectionToggle(form)).toHaveAttribute("aria-expanded", "false");
+		expect(within(form).queryByLabelText("Link (URL)")).not.toBeInTheDocument();
 
+		await user.click(linkSectionToggle(form));
 		await user.type(linkTitleInput(form), "  Vídeo: respiração 4-7-8 ");
 		await user.type(
 			linkUrlInput(form),
@@ -126,6 +134,8 @@ describe("rota /wellbeing — link externo do conteúdo", () => {
 		openWellbeingPage(listHandlers);
 		const { form } = await openEditForm();
 
+		// Com link salvo, a seção já abre expandida.
+		expect(linkSectionToggle(form)).toHaveAttribute("aria-expanded", "true");
 		expect(linkTitleInput(form)).toHaveValue(PUBLISHED_MODULE.link_title);
 		const urlInput = linkUrlInput(form);
 		expect(urlInput).toHaveValue(PUBLISHED_MODULE.link_url);
@@ -151,8 +161,29 @@ describe("rota /wellbeing — link externo do conteúdo", () => {
 		);
 		const form = await screen.findByRole("region", { name: "Editar conteúdo" });
 
+		expect(linkSectionToggle(form)).toHaveAttribute("aria-expanded", "false");
+		await user.click(linkSectionToggle(form));
 		expect(linkUrlInput(form)).toHaveValue("");
 		expect(within(form).queryByText(/Link salvo/)).not.toBeInTheDocument();
+	});
+
+	it("erro num campo do link reabre a seção recolhida, com a mensagem visível", async () => {
+		openWellbeingPage({
+			...categoriesList,
+			[MODULES_ROUTE]: () => jsonResponse(200, pageOf([])),
+		});
+		const { user, form } = await openCreateForm();
+		await user.click(linkSectionToggle(form));
+		await user.type(linkUrlInput(form), "https://www.youtube.com/watch?v=x");
+		await user.click(linkSectionToggle(form));
+		expect(linkSectionToggle(form)).toHaveAttribute("aria-expanded", "false");
+
+		await save(user, form);
+
+		expect(
+			await within(form).findByText("Informe o título do link."),
+		).toBeVisible();
+		expect(linkSectionToggle(form)).toHaveAttribute("aria-expanded", "true");
 	});
 
 	it("na edição, troca o link e envia os dois campos no PATCH", async () => {

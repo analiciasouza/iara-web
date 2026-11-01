@@ -26,8 +26,22 @@ const selectTriggerVariants = cva(
 				// No Figma o texto sobre o verde é `surface`, o token `background`.
 				"filled-primary": `${FILLED_TRIGGER} bg-primary text-background`,
 			},
+			// Ver `Input`: a versão compacta do formulário de conteúdo de Bem-estar.
+			density: { default: "", compact: "" },
 		},
-		defaultVariants: { variant: "field" },
+		compoundVariants: [
+			{
+				variant: "field",
+				density: "compact",
+				className: "h-10 rounded-xl px-3 py-2 text-sm",
+			},
+			{
+				variant: ["filled-primary", "filled-secondary"],
+				density: "compact",
+				className: "h-9 px-4 text-sm",
+			},
+		],
+		defaultVariants: { variant: "field", density: "default" },
 	},
 );
 
@@ -37,13 +51,14 @@ type SelectTriggerProps = ComponentProps<typeof SelectPrimitive.Trigger> &
 function SelectTrigger({
 	className,
 	variant,
+	density,
 	children,
 	...props
 }: SelectTriggerProps) {
 	return (
 		<SelectPrimitive.Trigger
 			data-slot="select-trigger"
-			className={cn(selectTriggerVariants({ variant }), className)}
+			className={cn(selectTriggerVariants({ variant, density }), className)}
 			{...props}
 		>
 			{children}

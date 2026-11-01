@@ -33,7 +33,7 @@ const PDF_FILE = new File(["%PDF"], "rotina.pdf", { type: "application/pdf" });
 const UNSUPPORTED_MESSAGE =
 	"Tipo de arquivo não suportado. Envie imagem, PDF ou vídeo.";
 const UPLOAD_HINT =
-	"Arraste um ou mais arquivos para esta área ou selecione no seu dispositivo. Imagem até 10 MB, PDF até 50 MB e vídeo até 500 MB.";
+	"Arraste ou clique para enviar um ou mais arquivos. Imagem até 10 MB, PDF até 50 MB, vídeo até 500 MB.";
 
 const UPLOADED_MEDIA: WellbeingMedia = {
 	id: "8a6e0f1c-0000-4000-8000-0000000000e9",
@@ -170,15 +170,13 @@ describe("rota /wellbeing — anexos do conteúdo", () => {
 		expect(form.querySelector('[data-slot="skeleton"]')).toBeNull();
 	});
 
-	it("sem anexos, diz o que não existe e como enviar", async () => {
+	it("sem anexos, diz que ainda não há nenhum", async () => {
 		const { handlers } = moduleBackend([]);
 		openWellbeingPage(handlers);
 		const { form } = await openEditForm();
 
 		expect(
-			await within(form).findByText(
-				"Nenhum anexo enviado ainda. Use a área acima para enviar o primeiro.",
-			),
+			await within(form).findByText("Nenhum anexo enviado ainda."),
 		).toBeInTheDocument();
 		expect(within(form).queryByRole("list")).not.toBeInTheDocument();
 	});
@@ -578,9 +576,7 @@ describe("rota /wellbeing — remover anexo", () => {
 			await within(form).findByText("Anexo guia-do-sono.pdf removido."),
 		).toBeInTheDocument();
 		expect(
-			await within(form).findByText(
-				"Nenhum anexo enviado ainda. Use a área acima para enviar o primeiro.",
-			),
+			await within(form).findByText("Nenhum anexo enviado ainda."),
 		).toBeInTheDocument();
 	});
 

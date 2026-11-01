@@ -17,7 +17,14 @@ type FileUploadProps = Omit<
 	hint?: string;
 	/** O que está sendo enviado agora, anunciado e usado como nome do progresso. */
 	uploadingLabel?: string;
+	/** `compact`: área baixa, com ícone e texto menores (formulário de Bem-estar). */
+	density?: "default" | "compact";
 };
+
+const DENSITY_CLASSES = {
+	default: { area: "min-h-43.75 gap-4 p-6", icon: "size-15", hint: "text-xl" },
+	compact: { area: "min-h-24 gap-2 p-4", icon: "size-7", hint: "text-sm" },
+} as const;
 
 const DEFAULT_HINT =
 	"Envie o documento arrastando para esta área ou selecionando no seu dispositivo.";
@@ -34,11 +41,13 @@ export default function FileUpload({
 	hint = DEFAULT_HINT,
 	uploadingLabel = DEFAULT_UPLOADING_LABEL,
 	multiple = false,
+	density = "default",
 	className,
 	"aria-describedby": describedBy,
 	...props
 }: FileUploadProps) {
 	const hintId = useId();
+	const sizes = DENSITY_CLASSES[density];
 	const [isDraggingOver, setIsDraggingOver] = useState(false);
 
 	const emitFiles = (fileList: FileList | null | undefined) => {
@@ -63,12 +72,13 @@ export default function FileUpload({
 			data-dragging={isDraggingOver}
 			className={cn(
 				// O input é invisível: o foco dele aparece na borda da área.
-				"relative flex min-h-43.75 flex-col items-center justify-center gap-4 rounded-2xl border border-primary bg-background p-6 text-center transition-[color,box-shadow] has-focus-visible:ring-3 has-focus-visible:ring-ring/40 has-disabled:opacity-50 has-aria-invalid:border-destructive data-[dragging=true]:ring-3 data-[dragging=true]:ring-ring/40",
+				"relative flex flex-col items-center justify-center rounded-2xl border border-primary bg-background text-center transition-[color,box-shadow] has-focus-visible:ring-3 has-focus-visible:ring-ring/40 has-disabled:opacity-50 has-aria-invalid:border-destructive data-[dragging=true]:ring-3 data-[dragging=true]:ring-ring/40",
+				sizes.area,
 				className,
 			)}
 		>
-			<Upload aria-hidden="true" className="size-15 text-primary" />
-			<p id={hintId} className="text-xl text-foreground">
+			<Upload aria-hidden="true" className={cn(sizes.icon, "text-primary")} />
+			<p id={hintId} className={cn(sizes.hint, "text-foreground")}>
 				{hint}
 			</p>
 			{/* A região existe antes do envio: só assim o início dele é anunciado. */}

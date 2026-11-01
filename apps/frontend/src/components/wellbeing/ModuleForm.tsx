@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useId, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { getErrorMessage } from "#/api/errors";
@@ -14,6 +15,11 @@ import ErrorState from "#/components/ErrorState";
 import FormActions from "#/components/FormActions";
 import StatusNotice from "#/components/StatusNotice";
 import { Button } from "#/components/ui/button";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "#/components/ui/collapsible";
 import {
 	Form,
 	FormControl,
@@ -283,6 +289,27 @@ function ModuleFields({
 		},
 	});
 
+	const { errors } = form.formState;
+	const hasLinkError =
+		errors.link_url !== undefined || errors.link_title !== undefined;
+	const hasPositionError = errors.position !== undefined;
+	// Fechadas por padrão para encurtar o formulário; o link salvo abre a dele.
+	const [isLinkOpen, setIsLinkOpen] = useState(
+		Boolean(module?.link_url || module?.link_title),
+	);
+	const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
+	// Erro num campo recolhido abre a seção, senão a mensagem ficaria escondida.
+	useEffect(() => {
+		if (hasLinkError) {
+			setIsLinkOpen(true);
+		}
+	}, [hasLinkError]);
+	useEffect(() => {
+		if (hasPositionError) {
+			setIsAdvancedOpen(true);
+		}
+	}, [hasPositionError]);
+
 	const submit = (values: ModuleValues) =>
 		onSave(values).catch((error: unknown) =>
 			applyApiErrorToForm(error, form.setError, MODULE_FIELDS),
@@ -302,9 +329,11 @@ function ModuleFields({
 					name="title"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel variant="field">Título</FormLabel>
+							<FormLabel variant="field" density="compact">
+								Título
+							</FormLabel>
 							<FormControl>
-								<Input autoComplete="off" {...field} />
+								<Input density="compact" autoComplete="off" {...field} />
 							</FormControl>
 							<FormMessage />
 						</FormItem>
@@ -315,9 +344,11 @@ function ModuleFields({
 					name="summary"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel variant="field">Resumo</FormLabel>
+							<FormLabel variant="field" density="compact">
+								Resumo
+							</FormLabel>
 							<FormControl>
-								<Input autoComplete="off" {...field} />
+								<Input density="compact" autoComplete="off" {...field} />
 							</FormControl>
 							<FormMessage />
 						</FormItem>
@@ -328,87 +359,58 @@ function ModuleFields({
 					name="body"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel variant="field">Conteúdo (Markdown)</FormLabel>
+							<FormLabel variant="field" density="compact">
+								Conteúdo (Markdown)
+							</FormLabel>
 							<FormControl>
-								<Textarea {...field} />
+								<Textarea density="compact" {...field} />
 							</FormControl>
 							<FormMessage />
 						</FormItem>
 					)}
 				/>
-				<FormField
-					control={form.control}
-					name="link_title"
-					render={({ field }) => (
-						<FormItem>
-							<FormLabel variant="field">Título do link</FormLabel>
-							<FormControl>
-								<Input autoComplete="off" {...field} />
-							</FormControl>
-							<FormMessage />
-						</FormItem>
-					)}
-				/>
-				<FormField
-					control={form.control}
-					name="link_url"
-					render={({ field }) => (
-						<FormItem>
-							<FormLabel variant="field">Link (URL)</FormLabel>
-							<FormControl aria-describedby={linkHintId}>
-								<Input
-									type="url"
-									inputMode="url"
-									autoComplete="off"
-									{...field}
-								/>
-							</FormControl>
-							<p id={linkHintId} className="text-sm text-foreground">
-								Opcional. Ex.: um vídeo do YouTube. Use um endereço https://
-							</p>
-							<FormMessage />
-							{savedModule?.link_url && (
-								<SavedLink
-									url={savedModule.link_url}
-									title={savedModule.link_title}
-								/>
-							)}
-						</FormItem>
-					)}
-				/>
-				<FormField
-					control={form.control}
-					name="category"
-					render={({ field, fieldState }) => (
-						<FormItem>
-							{/* Nome do grupo: `label` só nomeia um controle, e aqui são vários. */}
-							<Label asChild variant="field" data-error={!!fieldState.error}>
-								<span id={categoryLabelId}>Categoria</span>
-							</Label>
-							<FormControl>
-								<RadioGroup
-									ref={field.ref}
-									aria-labelledby={categoryLabelId}
-									value={field.value}
-									onValueChange={field.onChange}
-									onBlur={field.onBlur}
+				<div className="grid items-start gap-4 md:grid-cols-2">
+					<FormField
+						control={form.control}
+						name="category"
+						render={({ field, fieldState }) => (
+							<FormItem>
+								{/* Nome do grupo: `label` só nomeia um controle, e aqui são vários. */}
+								<Label
+									asChild
+									variant="field"
+									density="compact"
+									data-error={!!fieldState.error}
 								>
-									{categories.map((category) => (
-										<CategoryOption key={category.id} category={category} />
-									))}
-								</RadioGroup>
-							</FormControl>
-							<FormMessage />
-						</FormItem>
-					)}
-				/>
-				<div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+									<span id={categoryLabelId}>Categoria</span>
+								</Label>
+								<FormControl>
+									<RadioGroup
+										ref={field.ref}
+										aria-labelledby={categoryLabelId}
+										value={field.value}
+										onValueChange={field.onChange}
+										onBlur={field.onBlur}
+										// Meia largura: duas opções por linha em vez das quatro do frame.
+										className="gap-y-2 lg:grid-cols-2"
+									>
+										{categories.map((category) => (
+											<CategoryOption key={category.id} category={category} />
+										))}
+									</RadioGroup>
+								</FormControl>
+								<FormMessage />
+							</FormItem>
+						)}
+					/>
 					<FormField
 						control={form.control}
 						name="is_published"
 						render={({ field }) => (
 							<FormItem className="w-full max-w-85.75">
-								<FormLabel variant="field">Visibilidade</FormLabel>
+								<FormLabel variant="field" density="compact">
+									Visibilidade
+								</FormLabel>
 								<Select
 									value={field.value ? PUBLISHED_OPTION : DRAFT_OPTION}
 									onValueChange={(option) =>
@@ -419,6 +421,7 @@ function ModuleFields({
 										<SelectTrigger
 											ref={field.ref}
 											variant={visibilityVariant}
+											density="compact"
 											onBlur={field.onBlur}
 										>
 											<SelectValue />
@@ -437,14 +440,78 @@ function ModuleFields({
 							</FormItem>
 						)}
 					/>
+				</div>
+
+				<FormSection
+					title="Link externo (opcional)"
+					open={isLinkOpen}
+					onOpenChange={setIsLinkOpen}
+				>
+					<div className="grid items-start gap-4 md:grid-cols-2">
+						<FormField
+							control={form.control}
+							name="link_title"
+							render={({ field }) => (
+								<FormItem>
+									<FormLabel variant="field" density="compact">
+										Título do link
+									</FormLabel>
+									<FormControl>
+										<Input density="compact" autoComplete="off" {...field} />
+									</FormControl>
+									<FormMessage />
+								</FormItem>
+							)}
+						/>
+						<FormField
+							control={form.control}
+							name="link_url"
+							render={({ field }) => (
+								<FormItem>
+									<FormLabel variant="field" density="compact">
+										Link (URL)
+									</FormLabel>
+									<FormControl aria-describedby={linkHintId}>
+										<Input
+											density="compact"
+											type="url"
+											inputMode="url"
+											autoComplete="off"
+											{...field}
+										/>
+									</FormControl>
+									<p id={linkHintId} className="text-xs text-foreground">
+										Ex.: vídeo do YouTube. Use https://
+									</p>
+									<FormMessage />
+								</FormItem>
+							)}
+						/>
+					</div>
+					{savedModule?.link_url && (
+						<SavedLink
+							url={savedModule.link_url}
+							title={savedModule.link_title}
+						/>
+					)}
+				</FormSection>
+
+				<FormSection
+					title="Avançado"
+					open={isAdvancedOpen}
+					onOpenChange={setIsAdvancedOpen}
+				>
 					<FormField
 						control={form.control}
 						name="position"
 						render={({ field }) => (
-							<FormItem className="w-full max-w-85.75">
-								<FormLabel variant="field">Posição</FormLabel>
+							<FormItem className="w-full max-w-xs">
+								<FormLabel variant="field" density="compact">
+									Posição
+								</FormLabel>
 								<FormControl>
 									<Input
+										density="compact"
 										type="number"
 										inputMode="numeric"
 										min={0}
@@ -461,9 +528,45 @@ function ModuleFields({
 							</FormItem>
 						)}
 					/>
-				</div>
+				</FormSection>
 			</form>
 		</Form>
+	);
+}
+
+type FormSectionProps = {
+	title: string;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	children: ReactNode;
+};
+
+/** Grupo de campos recolhível, no padrão do "Avançado" do diálogo de modelo de IA. */
+function FormSection({
+	title,
+	open,
+	onOpenChange,
+	children,
+}: FormSectionProps) {
+	return (
+		<Collapsible open={open} onOpenChange={onOpenChange}>
+			<CollapsibleTrigger asChild>
+				<Button variant="ghost" className="-ml-4 px-4">
+					<ChevronDown
+						aria-hidden="true"
+						className={
+							open
+								? "rotate-180 motion-safe:transition-transform"
+								: "motion-safe:transition-transform"
+						}
+					/>
+					{title}
+				</Button>
+			</CollapsibleTrigger>
+			<CollapsibleContent className="grid gap-4 pt-2">
+				{children}
+			</CollapsibleContent>
+		</Collapsible>
 	);
 }
 
@@ -473,7 +576,7 @@ function CategoryOption({ category }: { category: WellbeingCategory }) {
 	return (
 		<div className="flex items-center gap-2">
 			<RadioGroupItem id={optionId} value={category.id} />
-			<Label htmlFor={optionId} variant="option">
+			<Label htmlFor={optionId} variant="option" density="compact">
 				{category.name}
 			</Label>
 		</div>

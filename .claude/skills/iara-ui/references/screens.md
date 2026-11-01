@@ -93,15 +93,16 @@ Título da página e item de menu são "Bem-estar"; dentro da tela os textos seg
 | `title` | Título | campo lavanda | Figma |
 | `summary` | Resumo | campo lavanda | além do Figma, mantido |
 | `body` | Conteúdo (Markdown) | textarea lavanda (markdown como texto puro) | além do Figma, mantido |
-| `link_title` | Título do link | campo lavanda | padrão do projeto |
-| `link_url` | Link (URL) | campo lavanda, com a dica "Opcional. Ex.: um vídeo do YouTube. Use um endereço https://" | padrão do projeto |
+| `link_title` | Título do link | campo lavanda, na seção recolhível "Link externo (opcional)" | padrão do projeto |
+| `link_url` | Link (URL) | campo lavanda ao lado do título do link, com a dica "Ex.: vídeo do YouTube. Use https://" | padrão do projeto |
 | `category` | Categoria | botões de opção em linha, com `GET /wellbeing/categories/` | Figma |
 | `is_published` | Visibilidade | select em pílula, "Publicado" / "Rascunho": cinza (`filled-secondary`) no cadastro, verde (`filled-primary`) na edição | Figma |
-| `position` | Posição | campo numérico | além do Figma, mantido |
+| `position` | Posição | campo numérico, na seção recolhível "Avançado" | além do Figma, mantido |
 
 - Endpoints: `POST /wellbeing/modules/`, `PATCH` e `DELETE /wellbeing/modules/{id}/`.
 - Link: opcional; URL e título vão juntos, e os dois vazios removem o link. Com link gravado, abaixo do campo aparece "Link salvo: <título>", abrindo em nova aba (padrão do projeto). A tabela da lista não mostra o link.
-- Capa (padrão do projeto, sem frame): acima dos anexos, só com o conteúdo salvo. Prévia 16:9 "Capa atual do conteúdo", botão `ghost-destructive` "Remover capa" (confirmação "Remover capa") e `FileUpload` "Adicionar capa"/"Trocar capa", JPEG/PNG/WebP até 5 MB. Endpoint `POST`/`DELETE /wellbeing/modules/{id}/cover/`.
+- Formulário compacto (padrão do projeto, decisão da usuária em 01/11/2026): todos os campos em `density="compact"` (`components.md`); Categoria e Visibilidade lado a lado a partir de `md`, com as categorias em duas colunas. "Link externo (opcional)" e "Avançado" usam o `Collapsible`, no padrão do "Avançado" de Modelo de IA: começam fechadas, a do link abre sozinha com link salvo, e as duas abrem quando há erro num campo de dentro.
+- Capa (padrão do projeto, sem frame): acima dos anexos, só com o conteúdo salvo. Prévia 16:9 de até 320px "Capa atual do conteúdo", botão `ghost-destructive` "Remover capa" (confirmação "Remover capa") e `FileUpload` "Adicionar capa"/"Trocar capa", JPEG/PNG/WebP até 5 MB. Endpoint `POST`/`DELETE /wellbeing/modules/{id}/cover/`.
 - Anexos: rótulo "Adicionar anexo/imagem", `FileUpload` com envio direto de um ou mais arquivos e a lista de anexos por nome de arquivo (`components.md`). O upload (`POST /wellbeing/modules/{id}/media/`, `multipart` com `kind` e `file`) exige o conteúdo já criado: depois de cadastrar, a tela fica no formulário em modo edição, com a área de anexos. Remoção: `DELETE /wellbeing/modules/{id}/media/{media_id}/`, com confirmação "Remover anexo".
 - Rodapé do cartão: "Cancelar" (volta para a lista) + "Salvar", em `FormActions` `variant="page"`.
 - Sem categoria cadastrada, carregando ou com erro ao carregar categorias, o formulário não aparece: fica o estado e o botão "Voltar para a lista" (não desenhado).

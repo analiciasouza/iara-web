@@ -30,6 +30,7 @@ Tamanhos além de `default` e `icon`: `wide` (largura fixa, par de ações do fo
 
 - Caixa: fundo `background`, borda `input`, sombra `shadow-field`, texto `text-field`, altura 48px; textarea com altura mínima ⚠️ ~154px.
 - Rótulo: `Label` acima do campo. Variantes: `default` (16px), `field` (18px medium em `label`, formulário de conteúdo) e `option` (texto ao lado de um botão de opção).
+- **Densidade `compact`** (padrão do projeto, decisão da usuária em 01/11/2026): `density="compact"` em `Input`, `Textarea`, `Label`, `SelectTrigger` e `FileUpload` deixa campo com 40px e texto `text-sm`, textarea com mínimo de 96px e redimensionável só na vertical, pílula do select com 36px e rótulo em `text-sm`. Só o formulário de conteúdo de Bem-estar usa; o padrão das outras telas não mudou. `density` e não `size`, que já é atributo nativo do `<input>`.
 - Campo com ícone (Login, como no Figma): o ícone decorativo fica sobre o campo, à esquerda, e o `Input` ganha `pl-11` (`px-11` quando há botão à direita, como "Mostrar senha"). É composição na tela, não variante do primitivo.
 - **Decisão da usuária:** o Figma põe o nome dentro do campo, sem rótulo; o rótulo visível acima foi escolhido por acessibilidade (`ui-accessibility` passo 3). Não voltar ao texto de dica como único nome do campo.
 - Select — variantes do gatilho:
@@ -87,15 +88,15 @@ Um componente só para desativar professor, excluir conteúdo e remover anexo. N
 
 ## FileUpload
 
-- Área com fundo `background`, borda **contínua** fina em `primary`, altura mínima ⚠️ ~175px.
+- Área com fundo `background`, borda **contínua** fina em `primary`, altura mínima ⚠️ ~175px; em `density="compact"`, 96px com ícone de 28px e instrução em `text-sm`.
 - Centro: ícone de upload em `primary` e a instrução (`hint`); o padrão é "Envie o documento arrastando para esta área ou selecionando no seu dispositivo.", e anexos e capa passam a própria, com os limites.
 - **Envio direto:** escolher ou soltar chama `onFilesChange` com a lista de arquivos e quem usa o componente inicia o upload. Com `multiple` (anexos), vários de uma vez, enviados um por vez com "Enviando <nome> (1 de 3)…"; sem `multiple` (capa), só o primeiro. Não há campo "Tipo", "Legenda" nem botão de enviar; o componente não conhece `kind` nem `caption`.
 - `kind` é deduzido do tipo MIME em `components/wellbeing/media-file.ts`: `image/*` → `IMAGE`, `application/pdf` → `PDF`, `video/*` → `VIDEO`. Outro tipo é recusado com mensagem abaixo da área. `caption` não é enviada.
 - Limites, conferidos antes do envio e de novo no backend: imagem 10 MB, PDF 50 MB, vídeo 500 MB (o "Máximo de 500 MB" do protótipo virou o teto do vídeo); capa JPEG/PNG/WebP até 5 MB. Recusas de vários arquivos aparecem numa lista, cada uma com o nome do arquivo.
 - Lista de anexos abaixo, uma linha por mídia com divisória `border`:
-  - miniatura (72px) à esquerda — imagem mostra o próprio arquivo (`object-cover`; se não carregar, o ícone `src/assets/file-image.png` do Figma), PDF usa `file-pdf.png` do Figma, e vídeo, sem ícone no design, usa `Video` do lucide (pendência);
-  - nome do arquivo como link (último segmento da URL de `file` — a API não tem campo de nome) e "Enviado dia dd/mm/aaaa · 2,4 MB · 8 páginas" em `muted-foreground` (tamanho e páginas só quando a API os tem);
-  - lixeira em `destructive` à direita (`icon-lg`).
+  - miniatura (48px) à esquerda — imagem mostra o próprio arquivo (`object-cover`; se não carregar, o ícone `src/assets/file-image.png` do Figma), PDF usa `file-pdf.png` do Figma, e vídeo, sem ícone no design, usa `Video` do lucide (pendência);
+  - nome do arquivo como link em `text-base` (último segmento da URL de `file` — a API não tem campo de nome) e "Enviado dia dd/mm/aaaa · 2,4 MB · 8 páginas" em `text-xs` `muted-foreground` (tamanho e páginas só quando a API os tem);
+  - lixeira em `destructive` à direita (`icon`).
 - Progresso de envio não foi desenhado e o `fetch` não informa percentual: indicação indeterminada (`ui-states`).
 
 ## Collapsible

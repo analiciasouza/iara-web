@@ -19,10 +19,7 @@ import {
 	coverFileError,
 } from "./media-file";
 
-const COVER_HINT =
-	"Arraste uma imagem para esta área ou selecione no seu dispositivo. " +
-	`JPEG, PNG ou WebP de até ${formatFileSize(COVER_MAX_BYTES)}, ` +
-	"de preferência na horizontal (16:9).";
+const COVER_HINT = `Arraste ou clique para enviar. JPEG, PNG ou WebP até ${formatFileSize(COVER_MAX_BYTES)}, de preferência 16:9.`;
 
 type ModuleCoverSectionProps = {
 	moduleId: string;
@@ -73,11 +70,11 @@ export default function ModuleCoverSection({
 	};
 
 	return (
-		<section aria-label="Capa" className="grid gap-4">
+		<section aria-label="Capa" className="grid gap-3">
 			{moduleQuery.isPending && (
 				<>
 					<output className="sr-only">Carregando capa…</output>
-					<Skeleton className="aspect-video w-full max-w-md rounded-2xl" />
+					<Skeleton className="aspect-video w-full max-w-xs rounded-xl" />
 				</>
 			)}
 			{cover && (
@@ -86,7 +83,7 @@ export default function ModuleCoverSection({
 					<img
 						src={cover}
 						alt="Capa atual do conteúdo"
-						className="aspect-video w-full max-w-md rounded-2xl bg-background object-cover"
+						className="aspect-video w-full max-w-xs rounded-xl bg-background object-cover"
 					/>
 					<Button
 						variant="ghost-destructive"
@@ -102,19 +99,19 @@ export default function ModuleCoverSection({
 			)}
 			{moduleQuery.data && !cover && (
 				<p className="text-sm text-foreground">
-					Nenhuma capa enviada. Sem capa, o card do conteúdo aparece sem imagem
-					no app.
+					Sem capa: o card aparece sem imagem no app.
 				</p>
 			)}
 
 			<div className="grid gap-2">
-				<Label htmlFor={inputId} variant="field">
+				<Label htmlFor={inputId} variant="field" density="compact">
 					{cover ? "Trocar capa" : "Adicionar capa"}
 				</Label>
 				<FileUpload
 					id={inputId}
 					accept={COVER_CONTENT_TYPES.join(",")}
 					hint={COVER_HINT}
+					density="compact"
 					uploadingLabel="Enviando capa…"
 					onFilesChange={upload}
 					disabled={setCover.isPending}

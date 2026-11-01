@@ -1,20 +1,35 @@
+import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
 import { cn } from "#/lib/utils";
 
 // Campo "lavanda" do design: fundo da área de conteúdo, borda clara e sombra
 // curta para baixo. O rótulo fica acima, fora do campo.
-function Input({ className, type, ...props }: ComponentProps<"input">) {
+const fieldBoxClass =
+	"w-full min-w-0 border border-input bg-background text-foreground shadow-field outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20";
+
+// `density` e não `size`: `size` já é atributo nativo do `<input>`.
+const inputVariants = cva(fieldBoxClass, {
+	variants: {
+		density: {
+			default: "h-12 rounded-2xl p-3 text-field",
+			// Formulário de conteúdo de Bem-estar, com muitos campos na mesma tela.
+			compact: "h-10 rounded-xl px-3 py-2 text-sm",
+		},
+	},
+	defaultVariants: { density: "default" },
+});
+
+type InputProps = ComponentProps<"input"> & VariantProps<typeof inputVariants>;
+
+function Input({ className, type, density, ...props }: InputProps) {
 	return (
 		<input
 			type={type}
 			data-slot="input"
-			className={cn(
-				"h-12 w-full min-w-0 rounded-2xl border border-input bg-background p-3 text-field text-foreground shadow-field outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20",
-				className,
-			)}
+			className={cn(inputVariants({ density }), className)}
 			{...props}
 		/>
 	);
 }
 
-export { Input };
+export { fieldBoxClass, Input };

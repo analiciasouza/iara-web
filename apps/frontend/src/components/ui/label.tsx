@@ -14,19 +14,24 @@ const labelVariants = cva(
 				// Texto ao lado de um botão de opção.
 				option: "text-base font-normal text-foreground",
 			},
+			// Vem depois de `variant`: o tamanho compacto vence o de qualquer variante.
+			density: {
+				default: "",
+				compact: "text-sm",
+			},
 		},
-		defaultVariants: { variant: "default" },
+		defaultVariants: { variant: "default", density: "default" },
 	},
 );
 
 type LabelProps = ComponentProps<typeof LabelPrimitive.Root> &
 	VariantProps<typeof labelVariants>;
 
-function Label({ className, variant, ...props }: LabelProps) {
+function Label({ className, variant, density, ...props }: LabelProps) {
 	return (
 		<LabelPrimitive.Root
 			data-slot="label"
-			className={cn(labelVariants({ variant }), className)}
+			className={cn(labelVariants({ variant, density }), className)}
 			{...props}
 		/>
 	);
