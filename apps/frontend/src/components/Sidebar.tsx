@@ -54,13 +54,14 @@ export default function Sidebar() {
 
 	return (
 		<aside className="sticky top-0 flex h-screen w-50 shrink-0 flex-col overflow-y-auto bg-card">
-			<div className="border-b border-border px-6 py-5">
+			<div className="border-b border-border px-6 py-4">
+				{/* 112 × 34: o PNG de 138 × 42 reduzido na mesma proporção, a pedido da usuária. */}
 				<img
 					src={iaraLogo}
 					srcSet={`${iaraLogo} 1x, ${iaraLogo2x} 2x, ${iaraLogo3x} 3x`}
 					alt="IARA"
-					width={138}
-					height={42}
+					width={112}
+					height={34}
 				/>
 				<p className="mt-1 text-xs text-muted-foreground">Gerenciador WEB</p>
 			</div>

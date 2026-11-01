@@ -35,7 +35,7 @@ O `AdminLayout` é implementado uma vez, na rota de layout `src/routes/_admin.ts
 ### `Sidebar`
 
 - Fundo `card`, largura fixa ~200px ⚠️, altura da tela.
-- Topo: logotipo IARA (estrela colorida + nome) e, abaixo, "Gerenciador WEB" em texto pequeno; uma linha `border` separa o topo dos itens.
+- Topo: logotipo IARA (estrela colorida + nome) em 112 × 34px (o PNG de 138 × 42 reduzido a pedido da usuária, 01/11/2026) e, abaixo, "Gerenciador WEB" em texto pequeno; uma linha `border` separa o topo dos itens.
 - Itens, nesta ordem, cada um com ícone de traço fino + rótulo:
 
   | Rótulo | Rota | No protótipo |
