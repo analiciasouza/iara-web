@@ -21,12 +21,63 @@ class CategoryInUseError(Exception):
     """`delete_category` em categoria com módulos vinculados."""
 
 
+class InvalidUploadError(Exception):
+    """Arquivo com tipo diferente do esperado ou acima do limite de tamanho."""
+
+
 class InvalidExternalLinkError(Exception):
     """Link do módulo inválido. `field` diz a qual campo a mensagem pertence."""
 
     def __init__(self, field: str, message: str) -> None:
         super().__init__(message)
         self.field = field
+
+
+_MB = 1024 * 1024
+
+# 500 MB é o teto do design ("Máximo de 500 MB"); imagem e PDF ficam bem abaixo,
+# porque o app os baixa inteiros antes de exibir.
+MEDIA_MAX_BYTES = {
+    MediaKind.IMAGE: 10 * _MB,
+    MediaKind.PDF: 50 * _MB,
+    MediaKind.VIDEO: 500 * _MB,
+}
+COVER_MAX_BYTES = 5 * _MB
+# Formatos que o app e qualquer navegador exibem sem conversão.
+COVER_CONTENT_TYPES = ("image/jpeg", "image/png", "image/webp")
+
+
+def validate_media_file(*, kind: str, file) -> None:
+    """Confere o tipo declarado no upload contra o `kind` e o tamanho contra o limite."""
+    if not _content_type_matches_kind(_content_type(file), kind):
+        label = MediaKind(kind).label.lower()
+        raise InvalidUploadError(f"O arquivo enviado não é do tipo informado ({label}).")
+    max_bytes = MEDIA_MAX_BYTES[kind]
+    if file.size > max_bytes:
+        raise InvalidUploadError(f"O arquivo deve ter no máximo {_megabytes(max_bytes)}.")
+
+
+def validate_cover_file(file) -> None:
+    if _content_type(file) not in COVER_CONTENT_TYPES:
+        raise InvalidUploadError("A capa deve ser uma imagem JPEG, PNG ou WebP.")
+    if file.size > COVER_MAX_BYTES:
+        raise InvalidUploadError(f"A capa deve ter no máximo {_megabytes(COVER_MAX_BYTES)}.")
+
+
+def _content_type(file) -> str:
+    # Só o arquivo vindo de upload tem `content_type`; sem ele, nada é aceito.
+    return getattr(file, "content_type", None) or ""
+
+
+def _content_type_matches_kind(content_type: str, kind: str) -> bool:
+    if kind == MediaKind.PDF:
+        return content_type == "application/pdf"
+    prefix = "image/" if kind == MediaKind.IMAGE else "video/"
+    return content_type.startswith(prefix)
+
+
+def _megabytes(size_bytes: int) -> str:
+    return f"{size_bytes // _MB} MB"
 
 
 # Sufixos que só resolvem em rede interna; o link precisa abrir no celular do professor.
@@ -158,6 +209,7 @@ def add_media(
     caption: str = "",
     position: int = 0,
 ) -> WellbeingMedia:
+    validate_media_file(kind=kind, file=file)
     return WellbeingMedia.objects.create(
         module=module,
         kind=kind,
@@ -178,6 +230,24 @@ def _pdf_page_count(file) -> int | None:
         return None
     finally:
         file.seek(0)  # o storage grava a partir da posição atual do arquivo
+
+
+def set_cover(*, module: WellbeingModule, file) -> WellbeingModule:
+    """Troca a capa; o arquivo anterior sai do storage para não ficar órfão."""
+    validate_cover_file(file)
+    previous_name = module.cover.name
+    module.cover = file
+    module.save(update_fields=["cover", "updated_at"])
+    if previous_name:
+        module.cover.storage.delete(previous_name)
+    return module
+
+
+def remove_cover(*, module: WellbeingModule) -> WellbeingModule:
+    if module.cover:
+        module.cover.delete(save=False)
+        module.save(update_fields=["cover", "updated_at"])
+    return module
 
 
 def remove_media(*, module: WellbeingModule, media_id) -> None:

@@ -16,12 +16,18 @@ from .serializers import (
     WellbeingCategoryUpdateSerializer,
     WellbeingMediaCreateSerializer,
     WellbeingMediaSerializer,
+    WellbeingModuleCoverSerializer,
     WellbeingModuleCreateSerializer,
     WellbeingModuleListQuerySerializer,
     WellbeingModuleSerializer,
     WellbeingModuleUpdateSerializer,
 )
-from .services import CategoryInUseError, InvalidExternalLinkError, MediaNotFoundError
+from .services import (
+    CategoryInUseError,
+    InvalidExternalLinkError,
+    InvalidUploadError,
+    MediaNotFoundError,
+)
 
 
 class WellbeingCategoryViewSet(
@@ -155,8 +161,33 @@ class WellbeingModuleViewSet(
         module = self.get_object()
         serializer = WellbeingMediaCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        media = services.add_media(module=module, **serializer.validated_data)
+        try:
+            media = services.add_media(module=module, **serializer.validated_data)
+        except InvalidUploadError as exc:
+            raise ValidationError({"file": [str(exc)]}) from exc
         return Response(WellbeingMediaSerializer(media).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        # Uma capa só por módulo: enviar outra substitui a atual. `POST` e não `PUT`
+        # porque liberar `PUT` no viewset abriria também o `PUT` do módulo inteiro.
+        request={"multipart/form-data": WellbeingModuleCoverSerializer},
+        responses={200: WellbeingModuleSerializer},
+        methods=["POST"],
+    )
+    @extend_schema(request=None, responses={200: WellbeingModuleSerializer}, methods=["DELETE"])
+    @action(detail=True, methods=["post", "delete"], url_path="cover")
+    def cover(self, request, pk=None):
+        module = self.get_object()
+        if request.method == "DELETE":
+            module = services.remove_cover(module=module)
+            return Response(self.get_serializer(module).data)
+        serializer = WellbeingModuleCoverSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            module = services.set_cover(module=module, file=serializer.validated_data["cover"])
+        except InvalidUploadError as exc:
+            raise ValidationError({"cover": [str(exc)]}) from exc
+        return Response(self.get_serializer(module).data)
 
     @extend_schema(
         parameters=[OpenApiParameter("media_id", OpenApiTypes.UUID, OpenApiParameter.PATH)],
