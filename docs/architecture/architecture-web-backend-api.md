@@ -76,6 +76,7 @@ class BaseModel(models.Model):
 | `GET` `PATCH` `DELETE` | `/wellbeing/modules/{id}/` | autenticado (leitura) · admin (escrita) | Detalhar, editar, apagar |
 | `POST` | `/wellbeing/modules/{id}/media/` | admin | Upload de mídia (`multipart/form-data`) |
 | `DELETE` | `/wellbeing/modules/{id}/media/{media_id}/` | admin | Remover mídia |
+| `POST` `DELETE` | `/wellbeing/modules/{id}/cover/` | admin | Enviar (`multipart/form-data`, campo `cover`) ou remover a capa; os dois devolvem o módulo |
 | `POST` | `/notifications/devices/` | autenticado | Registra token Expo; `201` com o dispositivo, incluindo o `id` usado no `DELETE` |
 | `DELETE` | `/notifications/devices/{id}/` | autenticado | Desativa |
 | `GET` | `/notifications/` | autenticado | Sino do app: as do próprio usuário, da mais recente à mais antiga |
@@ -115,7 +116,7 @@ class BaseModel(models.Model):
 
 **Campo opcional de entrada não declara `default` no serializer.** O `openapi-typescript` trata campo com `default` como obrigatório no tipo gerado. O valor padrão fica no service ou no model, e `core/tests/test_schema.py` impede que isso volte.
 
-Na mídia de bem-estar, `size_bytes` vale para todo tipo e `page_count` só para PDF; os dois são `null` na mídia enviada antes de existirem. `body` do módulo é markdown, e o schema diz isso. O módulo tem `link_url` e `link_title` ([§4.5](architecture-web-backend-domains-support.md#45-wellbeing)): na leitura vêm sempre, com string vazia quando não há link; no `POST` e no `PATCH` são opcionais. Link inválido volta `VALIDATION` em `link_url` ou `link_title`. Foi só acréscimo, sem quebra de contrato.
+Na mídia de bem-estar, `size_bytes` vale para todo tipo e `page_count` só para PDF; os dois são `null` na mídia enviada antes de existirem. `body` do módulo é markdown, e o schema diz isso. O módulo tem `link_url` e `link_title` ([§4.5](architecture-web-backend-domains-support.md#45-wellbeing)): na leitura vêm sempre, com string vazia quando não há link; no `POST` e no `PATCH` são opcionais. Link inválido volta `VALIDATION` em `link_url` ou `link_title`. Foi só acréscimo, sem quebra de contrato. O mesmo vale para `cover`, a URL da capa, que vem `null` no módulo sem capa e só é gravada pela sub-rota `/cover/`; o upload de mídia fora do tipo ou do limite de tamanho volta `VALIDATION` em `file`.
 
 `GET /notifications/` devolve `id`, `kind` (`ACTIVITY_REMINDER`, `LESSON_PLAN_COMPLETED` ou `LESSON_PLAN_FAILED`), `title`, `message` e `created_at`, paginado. Não há lida/não lida.
 

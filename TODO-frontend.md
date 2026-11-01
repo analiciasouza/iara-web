@@ -170,6 +170,14 @@ Decisão da usuária em 26/10/2026, branch `feature/wellbeing-categories-admin`.
 - [x] "Exportar CSV" e "Exportar Excel" nos dois relatórios (`apiClient.download` + `lib/download.ts`)
 - [x] Testes em `-reports.test.tsx`, `client.test.ts`, `report-period.test.ts` e `format.test.ts`; menu em `-authenticated.test.tsx`
 
+### Capa e upload do bem-estar (branch `feature/wellbeing-cover-upload`)
+
+- [x] Capa no formulário de conteúdo salvo (`ModuleCoverSection`): prévia 16:9, envio com confirmação, troca e remoção com confirmação; coluna "Capa" com miniatura na lista
+- [x] Anexos: vários arquivos de uma vez, enviados em fila com "Enviando <nome> (1 de 3)…"; recusa por arquivo, sem derrubar os outros; limites de tamanho conferidos antes do envio e descritos na área
+- [x] Lista de anexos com miniatura da imagem (ícone do Figma se não carregar), tamanho e número de páginas
+- [x] Testes em `-wellbeing-cover.test.tsx`, `-wellbeing-media.test.tsx`, `FileUpload.test.tsx`, `media-file.test.ts`, `format.test.ts` e `api/wellbeing.test.ts`; skill `iara-ui` atualizada
+- [ ] Conferir no navegador e levar a capa para o Figma (sem frame)
+
 ## Pendências de documentação
 
 - [ ] `docs/architecture/architecture-web.md` voltou a ser o documento inteiro (1224 linhas, acima do limite de 300) no merge `85bc98e` e convive com os 7 arquivos `architecture-web-*.md` — conteúdo duplicado. Restaurar o índice do commit `68d1592`, levando para os arquivos divididos o que o PR #13 mudou no documento único (§9.1, §10, §11)

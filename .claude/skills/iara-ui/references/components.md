@@ -88,15 +88,14 @@ Um componente só para desativar professor, excluir conteúdo e remover anexo. N
 ## FileUpload
 
 - Área com fundo `background`, borda **contínua** fina em `primary`, altura mínima ⚠️ ~175px.
-- Centro: ícone de upload em `primary` e o texto "Envie o documento arrastando para esta área ou selecionando no seu dispositivo."
-- **Envio direto:** escolher ou soltar o arquivo chama `onFileChange` e quem usa o componente inicia o upload. Não há campo "Tipo", "Legenda" nem botão de enviar; o componente não conhece `kind` nem `caption`.
+- Centro: ícone de upload em `primary` e a instrução (`hint`); o padrão é "Envie o documento arrastando para esta área ou selecionando no seu dispositivo.", e anexos e capa passam a própria, com os limites.
+- **Envio direto:** escolher ou soltar chama `onFilesChange` com a lista de arquivos e quem usa o componente inicia o upload. Com `multiple` (anexos), vários de uma vez, enviados um por vez com "Enviando <nome> (1 de 3)…"; sem `multiple` (capa), só o primeiro. Não há campo "Tipo", "Legenda" nem botão de enviar; o componente não conhece `kind` nem `caption`.
 - `kind` é deduzido do tipo MIME em `components/wellbeing/media-file.ts`: `image/*` → `IMAGE`, `application/pdf` → `PDF`, `video/*` → `VIDEO`. Outro tipo é recusado com mensagem abaixo da área. `caption` não é enviada.
-- O protótipo mostra "Máximo de 500 MB por arquivo". **Não entra:** o backend não define limite de tamanho. Pendência.
+- Limites, conferidos antes do envio e de novo no backend: imagem 10 MB, PDF 50 MB, vídeo 500 MB (o "Máximo de 500 MB" do protótipo virou o teto do vídeo); capa JPEG/PNG/WebP até 5 MB. Recusas de vários arquivos aparecem numa lista, cada uma com o nome do arquivo.
 - Lista de anexos abaixo, uma linha por mídia com divisória `border`:
-  - ícone do tipo (72px) à esquerda — imagem e PDF vêm do Figma (`src/assets/file-image.png`, `file-pdf.png`); vídeo não tem ícone no design e usa `Video` do lucide (pendência);
-  - nome do arquivo como link (último segmento da URL de `file` — a API não tem campo de nome) e "Enviado dia dd/mm/aaaa" em `muted-foreground`;
+  - miniatura (72px) à esquerda — imagem mostra o próprio arquivo (`object-cover`; se não carregar, o ícone `src/assets/file-image.png` do Figma), PDF usa `file-pdf.png` do Figma, e vídeo, sem ícone no design, usa `Video` do lucide (pendência);
+  - nome do arquivo como link (último segmento da URL de `file` — a API não tem campo de nome) e "Enviado dia dd/mm/aaaa · 2,4 MB · 8 páginas" em `muted-foreground` (tamanho e páginas só quando a API os tem);
   - lixeira em `destructive` à direita (`icon-lg`).
-  - Tamanho do arquivo, que o protótipo mostra, não existe na API.
 - Progresso de envio não foi desenhado e o `fetch` não informa percentual: indicação indeterminada (`ui-states`).
 
 ## Collapsible
