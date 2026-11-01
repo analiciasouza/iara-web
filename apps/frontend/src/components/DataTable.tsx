@@ -107,10 +107,10 @@ export default function DataTable<TData extends RowData>({
 					<output className="sr-only">
 						{isPending ? loadingLabel : updatingLabel}
 					</output>
-					{/* -mx-8 anula o padding do ContentCard: a faixa do cabeçalho vai de ponta a ponta do cartão. */}
+					{/* -mx-6 anula o padding do ContentCard (p-6): a faixa do cabeçalho vai de ponta a ponta do cartão. */}
 					<div
 						aria-busy={isPending || isUpdating}
-						className={cn("-mx-8", isUpdating && "opacity-60")}
+						className={cn("-mx-6", isUpdating && "opacity-60")}
 					>
 						<Table aria-labelledby={titleId}>
 							<TableHeader>
