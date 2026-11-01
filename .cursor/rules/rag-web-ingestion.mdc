@@ -1,0 +1,9 @@
+---
+description: Coleta e indexa conteúdo da internet com segurança para RAG — lista de domínios, proteção contra SSRF e prompt injection, parsing e limites. Use sempre que a tarefa envolver scraping, API de busca web ou indexar artigos e sites.
+globs: apps/backend/**,apps/ia/**
+alwaysApply: false
+---
+
+Guia completo: `.claude/skills/rag-web-ingestion/SKILL.md` — mesmo procedimento vale para
+Cursor e Claude Code, não repita aqui. Fonte: `docs/rag-engineering-guidelines.md`
+§"Conteúdo da internet é não confiável".

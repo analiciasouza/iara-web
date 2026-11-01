@@ -2,7 +2,7 @@
 
 Guia operacional para trabalhar neste repositório. Para profundidade, ver:
 
-- [`docs/prd.md`](docs/prd.md) — o quê o produto entrega, critérios de aceite, escopo do MVP; [`docs/prd-lesson-plan-feedback.md`](docs/prd-lesson-plan-feedback.md) complementa §4.1 com feedback e refinamento do plano
+- [`docs/prd.md`](docs/prd.md) — o quê o produto entrega, critérios de aceite, escopo do MVP; [`docs/prd-lesson-plan-feedback.md`](docs/prd-lesson-plan-feedback.md) e [`docs/prd-rag-lesson-plan.md`](docs/prd-rag-lesson-plan.md) complementam §4.1 com feedback, refinamento e RAG do plano
 - [`docs/architecture/architecture-core.md`](docs/architecture/architecture-core.md) — peças do sistema, fluxos, contratos transversais, decisões e pendências
 - [`docs/architecture/architecture-web.md`](docs/architecture/architecture-web.md) — interior deste monorepo: models, endpoints, camadas, convenções de código. É o índice: o conteúdo está dividido em `architecture-web-*.md`, com a numeração de seções (§) preservada
 - [`docs/git-workflow.md`](docs/git-workflow.md) — fluxo de branches, commits e PR; regras do subagente `git` e dos comandos `/git` e `/pr`
@@ -11,6 +11,7 @@ Guia operacional para trabalhar neste repositório. Para profundidade, ver:
 - [`docs/backend-engineering-guidelines.md`](docs/backend-engineering-guidelines.md) — boas práticas de engenharia Python/Django; regras do subagente `backend`
 - [`docs/frontend-engineering-guidelines.md`](docs/frontend-engineering-guidelines.md) — boas práticas de engenharia React/TanStack do painel; regras do subagente `frontend`
 - [`docs/frontend-design-guidelines.md`](docs/frontend-design-guidelines.md) — design de UI do painel: Figma como fonte da verdade, tokens, estados de tela e acessibilidade; regras do subagente `frontend`
+- [`docs/rag-engineering-guidelines.md`](docs/rag-engineering-guidelines.md) — regras de RAG com Agno e decisões pendentes; regras do subagente `rag`. O RAG alimenta a geração de planos, mas a implementação ainda não está liberada
 - [`docs/claude-code-agents-guide.md`](docs/claude-code-agents-guide.md) — como criar subagente e skill novos no Claude Code para este projeto
 - [`docs/cursor-agents-guide.md`](docs/cursor-agents-guide.md) — como criar rule, command e subagente novos no Cursor para este projeto
 

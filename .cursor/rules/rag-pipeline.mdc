@@ -1,0 +1,8 @@
+---
+description: Projeta e implementa pipeline RAG com Agno — fronteira do pacote, chunking, embeddings, banco de vetores, recuperação e avaliação. Use sempre que a tarefa envolver busca vetorial ou base de conhecimento neste repositório.
+globs: apps/backend/**,apps/ia/**
+alwaysApply: false
+---
+
+Guia completo: `.claude/skills/rag-pipeline/SKILL.md` — mesmo procedimento vale para
+Cursor e Claude Code, não repita aqui. Fonte: `docs/rag-engineering-guidelines.md`.

@@ -1248,6 +1248,7 @@ Se depende de alguém fora do time entregar textos, PDFs ou vídeos, é **depend
 | 26 | Frontend não usa server functions | 4.7 | Alta | Fechada |
 | 27 | Provedor de LLM configurável pelo painel; chave no banco, criptografada (Fernet) | 4.5 | Alta | Fechada — 24/10/2026 |
 | 28 | Feedback e refinamento do plano no MVP; refinamento cria novo `LessonPlan`, e o feedback orienta ajuste manual do prompt, sem treino de modelo | 7.7 | Média | Fechada — 01/11/2026 |
+| 29 | RAG com Agno alimenta a geração de planos; conteúdo indexado antes e recuperado na geração, que continua em `apps/ia` | 5.1 | Alta | Direção definida em 01/11/2026; detalhes pendentes em `rag-engineering-guidelines.md` |
 
 ---
 

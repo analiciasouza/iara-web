@@ -174,3 +174,7 @@ class GeneratedPlan(BaseModel):
 | Ser chamado por HTTP | É import, não serviço |
 | Ser importado pelo `frontend` | É Python |
 
+### 8.6 RAG (planejado)
+
+Fluxo em [`architecture-web-rag.md`](architecture-web-rag.md). O pacote só recebe os trechos prontos, em `reference_material`.
+
