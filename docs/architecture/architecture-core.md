@@ -880,6 +880,8 @@ Em `LessonPlan`, persistir:
 
 Sem isso não dá para responder "por que este plano saiu ruim", nem comparar Qwen com OpenAI, nem estimar custo. É barato agora e **impossível reconstruir depois**.
 
+**Feedback do professor (decisão 28, planejado).** Cruzar a avaliação do plano com `prompt_version` e `model_used` mede a qualidade percebida. Refinar cria um novo plano para que cada avaliação continue ligada ao conteúdo avaliado. Produto em [`prd-lesson-plan-feedback.md`](../prd-lesson-plan-feedback.md).
+
 ### 7.8 Cronograma — instâncias materializadas, não regra de recorrência
 
 **A armadilha silenciosa do projeto.** É tentador modelar "toda terça às 14h" como uma `RRULE` e calcular ocorrências em tempo de execução. **Não fazer.**
@@ -1245,6 +1247,7 @@ Se depende de alguém fora do time entregar textos, PDFs ou vídeos, é **depend
 | 25 | Código em inglês, texto de usuário em português | 0.1 | Baixa | Fechada |
 | 26 | Frontend não usa server functions | 4.7 | Alta | Fechada |
 | 27 | Provedor de LLM configurável pelo painel; chave no banco, criptografada (Fernet) | 4.5 | Alta | Fechada — 24/10/2026 |
+| 28 | Feedback e refinamento do plano no MVP; refinamento cria novo `LessonPlan`, e o feedback orienta ajuste manual do prompt, sem treino de modelo | 7.7 | Média | Fechada — 01/11/2026 |
 
 ---
 

@@ -2,7 +2,7 @@
 
 Guia operacional para trabalhar neste repositório. Para profundidade, ver:
 
-- [`docs/prd.md`](docs/prd.md) — o quê o produto entrega, critérios de aceite, escopo do MVP
+- [`docs/prd.md`](docs/prd.md) — o quê o produto entrega, critérios de aceite, escopo do MVP; [`docs/prd-lesson-plan-feedback.md`](docs/prd-lesson-plan-feedback.md) complementa §4.1 com feedback e refinamento do plano
 - [`docs/architecture/architecture-core.md`](docs/architecture/architecture-core.md) — peças do sistema, fluxos, contratos transversais, decisões e pendências
 - [`docs/architecture/architecture-web.md`](docs/architecture/architecture-web.md) — interior deste monorepo: models, endpoints, camadas, convenções de código. É o índice: o conteúdo está dividido em `architecture-web-*.md`, com a numeração de seções (§) preservada
 - [`docs/git-workflow.md`](docs/git-workflow.md) — fluxo de branches, commits e PR; regras do subagente `git` e dos comandos `/git` e `/pr`
@@ -36,7 +36,7 @@ docs/
 └── prd.md
 ```
 
-**Estado atual:** o backend (`accounts`, `lesson_plans`, `schedule`, `wellbeing`, `notifications`, `reports`, `ai_providers`) e o pacote `apps/ia` estão implementados. `apps/frontend` tem o setup da Fase 0 (SPA sem Nitro, TanStack Query/Table, react-hook-form + zod, vitest com gate de cobertura, `types.gen.ts` gerado) a Fase 1 (camada de API, autenticação, Login e layout autenticado), a Fase 2 (tokens do design, `AdminLayout` e Dashboard), a Fase 3 (tela de Professores, com primitivos de dialog, select e tabela) e a Fase 4 (tela de Bem-estar, com upload de mídia), todas mescladas em `develop`. As sete telas do painel estão implementadas, e a Fase 5, de fechamento, está em andamento. A integração com a IA (provedor e modelo escolhidos pelo painel, na tela "Modelo de IA") tem as Fases IA-1 a IA-4 prontas; falta a primeira geração real. Progresso detalhado em [`TODO-backend.md`](TODO-backend.md), [`TODO-frontend.md`](TODO-frontend.md) e [`TODO-ia.md`](TODO-ia.md).
+**Estado atual:** o backend (`accounts`, `lesson_plans`, `schedule`, `wellbeing`, `notifications`, `reports`, `ai_providers`) e o pacote `apps/ia` estão implementados. `apps/frontend` tem o setup da Fase 0 (SPA sem Nitro, TanStack Query/Table, react-hook-form + zod, vitest com gate de cobertura, `types.gen.ts` gerado) a Fase 1 (camada de API, autenticação, Login e layout autenticado), a Fase 2 (tokens do design, `AdminLayout` e Dashboard), a Fase 3 (tela de Professores, com primitivos de dialog, select e tabela) e a Fase 4 (tela de Bem-estar, com upload de mídia), todas mescladas em `develop`. As sete telas do painel estão implementadas, e a Fase 5, de fechamento, está em andamento. A integração com a IA (provedor e modelo escolhidos pelo painel, na tela "Modelo de IA") tem as Fases IA-1 a IA-4 prontas e a primeira geração real feita; os testes restantes da Fase IA-5 seguem pendentes. Progresso detalhado em [`TODO-backend.md`](TODO-backend.md), [`TODO-frontend.md`](TODO-frontend.md) e [`TODO-ia.md`](TODO-ia.md).
 
 ## Regras não negociáveis
 

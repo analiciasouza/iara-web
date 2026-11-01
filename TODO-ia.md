@@ -104,3 +104,13 @@ Tela "Modelo de IA" (/ai-models)
 - [ ] Comparar: JSON válido na primeira tentativa, necessidade de reparo, qualidade (avaliada pela equipe), latência e custo por plano
 - [ ] Registrar a escolha em `docs/prd.md` §9 e `architecture-core.md` §11 e fechar a pendência "Provedor de LLM final" do `TODO-backend.md` e do `CLAUDE.md`
 - [ ] Ajustar a tabela de `pricing.py` para os modelos escolhidos
+
+## Fase IA-7 — Feedback, refinamento e prompt `v2`
+
+Decisão de 01/11/2026. Produto em [`docs/prd-lesson-plan-feedback.md`](docs/prd-lesson-plan-feedback.md).
+
+- [x] Escopo: PRD, arquitetura e decisão 28 de `architecture-core.md`
+- [ ] Prompt `v2`: guardar antes a linha de base da `v1` com contextos fixos, implementar em `prompts.py`, validar a soma das durações e comparar as duas versões
+- [ ] Feedback: `LessonPlanFeedback`, `PUT /lesson-plans/{id}/feedback/`, aprovação em Relatórios, colunas na exportação e `bun run gen:api`
+- [ ] Refinamento: `refined_from`, `POST /lesson-plans/{id}/refine/` com a cota de geração e `build_refinement_messages`. É a parte que pode sair se o prazo apertar
+- [ ] App mobile, em `professor-ia-mobile`: avaliação e pedido de refinamento, depois do feedback em `develop`
