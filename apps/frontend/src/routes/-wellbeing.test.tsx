@@ -39,6 +39,7 @@ const NEW_MODULE: WellbeingModule = {
 	body: "Inspire e expire.",
 	link_url: "",
 	link_title: "",
+	cover: null,
 	is_published: true,
 	position: 2,
 	media: [],
@@ -98,15 +99,17 @@ describe("rota /wellbeing — lista", () => {
 			within(table)
 				.getAllByRole("columnheader")
 				.map((header) => header.textContent),
-		).toEqual(["Título", "Categoria", "Visibilidade", "Ações"]);
+		).toEqual(["Capa", "Título", "Categoria", "Visibilidade", "Ações"]);
 
 		const publishedRow = await moduleRow("Higiene do sono");
 		expect(
 			within(publishedRow)
 				.getAllByRole("cell")
-				.slice(0, 3)
+				.slice(0, 4)
 				.map((cell) => cell.textContent),
 		).toEqual([
+			// A capa é só a miniatura, sem texto.
+			"",
 			"Higiene do sono",
 			"Categoria: Sono",
 			"Visibilidade: Publicado",
@@ -115,7 +118,14 @@ describe("rota /wellbeing — lista", () => {
 			expect(within(publishedRow).getByRole("button", { name })).toBeEnabled();
 		}
 
+		// Decorativa: o título, na mesma linha, já identifica o conteúdo.
+		const coverThumbnail = publishedRow.querySelector("img");
+		expect(coverThumbnail).toHaveAttribute("src", PUBLISHED_MODULE.cover);
+		expect(coverThumbnail).toHaveAttribute("alt", "");
+
 		const draftRow = await moduleRow("Pausa para respirar");
+		expect(within(draftRow).getByText("Sem capa")).toBeInTheDocument();
+		expect(draftRow.querySelector("img")).toBeNull();
 		expect(within(draftRow).getByText("Respiração")).toBeInTheDocument();
 		expect(within(draftRow).getByText("Rascunho")).toBeInTheDocument();
 
@@ -146,9 +156,9 @@ describe("rota /wellbeing — lista", () => {
 			await screen.findByText("Carregando conteúdos…"),
 		).toBeInTheDocument();
 		const main = screen.getByRole("main");
-		// Cinco linhas de quatro colunas.
-		expect(main.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(20);
-		expect(screen.getAllByRole("columnheader")).toHaveLength(4);
+		// Cinco linhas de cinco colunas.
+		expect(main.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(25);
+		expect(screen.getAllByRole("columnheader")).toHaveLength(5);
 
 		pendingList.resolve(jsonResponse(200, TWO_MODULES));
 
@@ -490,7 +500,9 @@ describe("rota /wellbeing — cadastrar", () => {
 		});
 		const { user, form } = await openCreateForm();
 		expect(
-			within(form).getByText("Salve o conteúdo para adicionar anexos."),
+			within(form).getByText(
+				"Salve o conteúdo para adicionar a capa e os anexos.",
+			),
 		).toBeInTheDocument();
 
 		await fillRequiredFields(user, form);
@@ -520,7 +532,7 @@ describe("rota /wellbeing — cadastrar", () => {
 
 		expect(
 			await within(form).findByText(
-				"Conteúdo Respiração guiada cadastrado. Agora você pode adicionar anexos.",
+				"Conteúdo Respiração guiada cadastrado. Agora você pode adicionar a capa e os anexos.",
 			),
 		).toBeInTheDocument();
 		expect(form).toHaveAccessibleName("Editar conteúdo");
@@ -543,7 +555,9 @@ describe("rota /wellbeing — cadastrar", () => {
 			),
 		).toBeInTheDocument();
 		expect(
-			within(form).queryByText("Salve o conteúdo para adicionar anexos."),
+			within(form).queryByText(
+				"Salve o conteúdo para adicionar a capa e os anexos.",
+			),
 		).not.toBeInTheDocument();
 
 		// Salvar de novo edita o conteúdo recém-criado em vez de criar outro.

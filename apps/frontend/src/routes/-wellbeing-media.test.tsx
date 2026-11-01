@@ -32,6 +32,8 @@ const DELETE_PDF = deleteMediaRoute(MODULE_ID, PDF_MEDIA.id);
 const PDF_FILE = new File(["%PDF"], "rotina.pdf", { type: "application/pdf" });
 const UNSUPPORTED_MESSAGE =
 	"Tipo de arquivo não suportado. Envie imagem, PDF ou vídeo.";
+const UPLOAD_HINT =
+	"Arraste um ou mais arquivos para esta área ou selecione no seu dispositivo. Imagem até 10 MB, PDF até 50 MB e vídeo até 500 MB.";
 
 const UPLOADED_MEDIA: WellbeingMedia = {
 	id: "8a6e0f1c-0000-4000-8000-0000000000e9",
@@ -74,6 +76,13 @@ function attachmentList(form: HTMLElement) {
 	return within(form).findByRole("list", { name: "Anexos enviados" });
 }
 
+/** Arquivo com o tamanho informado, sem alocar o conteúdo inteiro. */
+function fileOfSize(name: string, type: string, size: number) {
+	const file = new File(["x"], name, { type });
+	Object.defineProperty(file, "size", { value: size });
+	return file;
+}
+
 function fileInput(form: HTMLElement) {
 	return within(form).getByLabelText("Adicionar anexo/imagem");
 }
@@ -84,7 +93,7 @@ function dropFile(form: HTMLElement, file: File) {
 }
 
 describe("rota /wellbeing — anexos do conteúdo", () => {
-	it("lista os anexos com o ícone do tipo, o nome do arquivo como link, a data de envio e a remoção", async () => {
+	it("lista os anexos com miniatura ou ícone, o nome do arquivo como link, data, tamanho, páginas e a remoção", async () => {
 		const { handlers } = moduleBackend([PDF_MEDIA, IMAGE_MEDIA, VIDEO_MEDIA]);
 		openWellbeingPage(handlers);
 		const { form } = await openEditForm();
@@ -100,7 +109,9 @@ describe("rota /wellbeing — anexos do conteúdo", () => {
 		expect(pdfLink).toHaveAttribute("href", PDF_MEDIA.file);
 		expect(pdfLink).toHaveAttribute("target", "_blank");
 		expect(pdfLink).toHaveAttribute("rel", "noreferrer");
-		expect(within(items[0]).getByText("Enviado dia 05/03/2026")).toBeVisible();
+		expect(
+			within(items[0]).getByText("Enviado dia 05/03/2026 · 2,4 MB · 8 páginas"),
+		).toBeVisible();
 		expect(
 			within(items[0]).getByRole("button", {
 				name: "Remover anexo guia-do-sono.pdf",
@@ -112,15 +123,20 @@ describe("rota /wellbeing — anexos do conteúdo", () => {
 				name: "quarto.png (abre em nova aba)",
 			}),
 		).toHaveAttribute("href", IMAGE_MEDIA.file);
-		expect(within(items[2]).getByText("Enviado dia 07/03/2026")).toBeVisible();
+		expect(
+			within(items[1]).getByText("Enviado dia 06/03/2026 · 340 KB"),
+		).toBeVisible();
+		expect(
+			within(items[2]).getByText("Enviado dia 07/03/2026 · 15 MB"),
+		).toBeVisible();
 
-		// Ícones de tipo são decorativos: imagem do design para PDF e imagem...
+		// Miniaturas são decorativas: ícone do design para PDF, o próprio arquivo para imagem...
 		const pdfIcon = items[0].querySelector("img");
-		const imageIcon = items[1].querySelector("img");
+		const imagePreview = items[1].querySelector("img");
 		expect(pdfIcon).toHaveAttribute("alt", "");
 		expect(pdfIcon?.getAttribute("src")).toContain("file-pdf");
-		expect(imageIcon).toHaveAttribute("alt", "");
-		expect(imageIcon?.getAttribute("src")).toContain("file-image");
+		expect(imagePreview).toHaveAttribute("alt", "");
+		expect(imagePreview).toHaveAttribute("src", IMAGE_MEDIA.file);
 		// ...e ícone de traço para vídeo, que o design não desenhou.
 		expect(items[2].querySelector("img")).toBeNull();
 		expect(items[2].querySelector("svg")).toHaveAttribute(
@@ -139,7 +155,10 @@ describe("rota /wellbeing — anexos do conteúdo", () => {
 		const { form } = await openEditForm();
 
 		expect(within(form).getByText("Carregando anexos…")).toBeInTheDocument();
-		expect(form.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2);
+		const attachments = within(form).getByRole("region", { name: "Anexos" });
+		expect(attachments.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(
+			2,
+		);
 		expect(within(form).queryByRole("list")).not.toBeInTheDocument();
 		expect(fileInput(form)).toBeEnabled();
 
@@ -192,14 +211,13 @@ describe("rota /wellbeing — anexos do conteúdo", () => {
 });
 
 describe("rota /wellbeing — enviar anexo", () => {
-	it("a área de envio não tem campo de tipo, de legenda nem botão de enviar", async () => {
+	it("a área de envio aceita vários arquivos, diz os limites e não tem campo de tipo, de legenda nem botão de enviar", async () => {
 		const { handlers } = moduleBackend([]);
 		openWellbeingPage(handlers);
 		const { form } = await openEditForm();
 
-		expect(fileInput(form)).toHaveAccessibleDescription(
-			"Envie o documento arrastando para esta área ou selecionando no seu dispositivo.",
-		);
+		expect(fileInput(form)).toHaveAccessibleDescription(UPLOAD_HINT);
+		expect(fileInput(form)).toHaveAttribute("multiple");
 		expect(fileInput(form)).toHaveAttribute(
 			"accept",
 			"image/*,application/pdf,video/*",
@@ -211,7 +229,6 @@ describe("rota /wellbeing — enviar anexo", () => {
 		expect(
 			within(form).queryByRole("button", { name: "Enviar anexo" }),
 		).not.toBeInTheDocument();
-		expect(within(form).queryByText(/500 MB/)).not.toBeInTheDocument();
 	});
 
 	it("escolher o arquivo já envia, em multipart, com progresso indeterminado, e atualiza a lista", async () => {
@@ -226,11 +243,11 @@ describe("rota /wellbeing — enviar anexo", () => {
 		await user.upload(fileInput(form), PDF_FILE);
 
 		const progress = await within(form).findByRole("progressbar", {
-			name: "Enviando arquivo…",
+			name: "Enviando rotina.pdf…",
 		});
 		expect(progress).not.toHaveAttribute("value");
 		// Anunciado a leitor de tela pela região de status da área de envio.
-		expect(within(form).getByText("Enviando arquivo…")).toBeInTheDocument();
+		expect(within(form).getByText("Enviando rotina.pdf…")).toBeInTheDocument();
 		expect(fileInput(form)).toBeDisabled();
 		// Nada está sendo salvo, mas o rodapé trava até o envio terminar.
 		expect(within(form).getByRole("button", { name: "Salvar" })).toBeDisabled();
@@ -296,7 +313,7 @@ describe("rota /wellbeing — enviar anexo", () => {
 		expect(alert).toHaveTextContent(UNSUPPORTED_MESSAGE);
 		expect(fileInput(form)).toHaveAttribute("aria-invalid", "true");
 		expect(fileInput(form)).toHaveAccessibleDescription(
-			`Envie o documento arrastando para esta área ou selecionando no seu dispositivo. ${UNSUPPORTED_MESSAGE}`,
+			`${UPLOAD_HINT} ${UNSUPPORTED_MESSAGE}`,
 		);
 		expect(requestsTo(fetchMock, UPLOAD)).toHaveLength(0);
 
@@ -347,6 +364,147 @@ describe("rota /wellbeing — enviar anexo", () => {
 		expect(await within(form).findByRole("alert")).toHaveTextContent(
 			"Erro interno do servidor.",
 		);
+	});
+});
+
+describe("rota /wellbeing — vários anexos e limites", () => {
+	const IMAGE_FILE = new File(["png"], "quarto.png", { type: "image/png" });
+
+	it("envia um arquivo por vez, dizendo qual está subindo, e confirma o total", async () => {
+		const firstUpload = deferredResponse();
+		const { handlers } = moduleBackend([]);
+		let calls = 0;
+		const { fetchMock } = openWellbeingPage({
+			...handlers,
+			[UPLOAD]: () => {
+				calls += 1;
+				return calls === 1
+					? firstUpload.promise
+					: jsonResponse(201, UPLOADED_MEDIA);
+			},
+		});
+		const { user, form } = await openEditForm();
+
+		await user.upload(fileInput(form), [PDF_FILE, IMAGE_FILE]);
+
+		expect(
+			await within(form).findByRole("progressbar", {
+				name: "Enviando rotina.pdf (1 de 2)…",
+			}),
+		).toBeInTheDocument();
+		expect(requestsTo(fetchMock, UPLOAD)).toHaveLength(1);
+
+		firstUpload.resolve(jsonResponse(201, UPLOADED_MEDIA));
+
+		expect(
+			await within(form).findByText("2 anexos enviados."),
+		).toBeInTheDocument();
+		const bodies = requestsTo(fetchMock, UPLOAD).map(
+			(request) => request.body as FormData,
+		);
+		expect(bodies.map((body) => body.get("kind"))).toEqual(["PDF", "IMAGE"]);
+		expect(within(form).getByRole("button", { name: "Salvar" })).toBeEnabled();
+	});
+
+	it("o arquivo recusado não impede os outros e cada recusa aparece com o nome", async () => {
+		const { handlers } = moduleBackend([]);
+		const { fetchMock } = openWellbeingPage({
+			...handlers,
+			[UPLOAD]: (request) =>
+				(request.body as FormData).get("kind") === "IMAGE"
+					? errorResponse(400, "VALIDATION", "Dados inválidos.", {
+							file: ["O arquivo enviado não é do tipo informado (imagem)."],
+						})
+					: jsonResponse(201, UPLOADED_MEDIA),
+		});
+		const { form } = await openEditForm();
+
+		fireEvent.drop(fileInput(form), {
+			dataTransfer: {
+				files: [
+					new File(["oi"], "notas.txt", { type: "text/plain" }),
+					IMAGE_FILE,
+					PDF_FILE,
+				],
+			},
+		});
+
+		expect(
+			await within(form).findByText("Anexo rotina.pdf enviado."),
+		).toBeInTheDocument();
+		const alert = within(form).getByRole("alert");
+		expect(alert).toHaveTextContent("Alguns arquivos não foram enviados:");
+		const failures = within(alert).getAllByRole("listitem");
+		expect(failures.map((item) => item.textContent)).toEqual([
+			`notas.txt: ${UNSUPPORTED_MESSAGE}`,
+			"quarto.png: O arquivo enviado não é do tipo informado (imagem).",
+		]);
+		// O .txt nem chega à API.
+		expect(requestsTo(fetchMock, UPLOAD)).toHaveLength(2);
+		expect(fileInput(form)).toHaveAttribute("aria-invalid", "true");
+	});
+
+	it.each([
+		["video.mp4", "video/mp4", 500, "O vídeo deve ter no máximo 500 MB."],
+		["guia.pdf", "application/pdf", 50, "O PDF deve ter no máximo 50 MB."],
+		["foto.jpg", "image/jpeg", 10, "A imagem deve ter no máximo 10 MB."],
+	])(
+		"recusa %s acima do limite sem chamar a API",
+		async (name, type, limitMb, message) => {
+			const { handlers } = moduleBackend([]);
+			const { fetchMock } = openWellbeingPage({
+				...handlers,
+				[UPLOAD]: () => jsonResponse(201, UPLOADED_MEDIA),
+			});
+			const { form } = await openEditForm();
+
+			dropFile(form, fileOfSize(name, type, limitMb * 1024 * 1024 + 1));
+
+			expect(await within(form).findByRole("alert")).toHaveTextContent(message);
+			expect(requestsTo(fetchMock, UPLOAD)).toHaveLength(0);
+		},
+	);
+
+	it("aceita o arquivo exatamente no limite", async () => {
+		const { handlers } = moduleBackend([]);
+		const { fetchMock } = openWellbeingPage({
+			...handlers,
+			[UPLOAD]: () => jsonResponse(201, UPLOADED_MEDIA),
+		});
+		const { form } = await openEditForm();
+
+		dropFile(form, fileOfSize("foto.jpg", "image/jpeg", 10 * 1024 * 1024));
+
+		await within(form).findByText("Anexo foto.jpg enviado.");
+		expect(requestsTo(fetchMock, UPLOAD)).toHaveLength(1);
+	});
+
+	it("miniatura que não carrega volta ao ícone de imagem do design", async () => {
+		const { handlers } = moduleBackend([IMAGE_MEDIA]);
+		openWellbeingPage(handlers);
+		const { form } = await openEditForm();
+		const [item] = within(await attachmentList(form)).getAllByRole("listitem");
+
+		fireEvent.error(item.querySelector("img") as HTMLImageElement);
+
+		expect(item.querySelector("img")?.getAttribute("src")).toContain(
+			"file-image",
+		);
+	});
+
+	it("mídia sem tamanho calculado mostra só a data, e PDF de 1 página fica no singular", async () => {
+		const { handlers } = moduleBackend([
+			{ ...PDF_MEDIA, size_bytes: null, page_count: 1 },
+			{ ...IMAGE_MEDIA, size_bytes: null },
+		]);
+		openWellbeingPage(handlers);
+		const { form } = await openEditForm();
+		const items = within(await attachmentList(form)).getAllByRole("listitem");
+
+		expect(
+			within(items[0]).getByText("Enviado dia 05/03/2026 · 1 página"),
+		).toBeVisible();
+		expect(within(items[1]).getByText("Enviado dia 06/03/2026")).toBeVisible();
 	});
 });
 

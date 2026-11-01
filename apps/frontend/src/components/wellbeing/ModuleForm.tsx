@@ -6,7 +6,6 @@ import { getErrorMessage } from "#/api/errors";
 import {
 	useCreateWellbeingModule,
 	useUpdateWellbeingModule,
-	useUploadWellbeingMedia,
 	useWellbeingCategories,
 	type WellbeingCategory,
 	type WellbeingModule,
@@ -37,6 +36,7 @@ import {
 import { Skeleton } from "#/components/ui/skeleton";
 import { Textarea } from "#/components/ui/textarea";
 import { applyApiErrorToForm } from "#/lib/form-errors";
+import ModuleCoverSection from "./ModuleCoverSection";
 import ModuleMediaSection from "./ModuleMediaSection";
 import { MODULE_PUBLICATION_LABELS } from "./module-labels";
 
@@ -63,7 +63,9 @@ export default function ModuleForm({
 	const categories = useWellbeingCategories();
 	const createModule = useCreateWellbeingModule();
 	const updateModule = useUpdateWellbeingModule();
-	const uploadMedia = useUploadWellbeingMedia();
+	// Envio de capa ou de anexo em andamento: o rodapé trava até terminar.
+	const [isCoverBusy, setIsCoverBusy] = useState(false);
+	const [isMediaBusy, setIsMediaBusy] = useState(false);
 	// No cadastro, o id só existe depois do primeiro "Salvar".
 	const [moduleId, setModuleId] = useState(module?.id ?? null);
 	// O link salvo exibido no formulário; no cadastro, só existe depois de salvar.
@@ -87,7 +89,7 @@ export default function ModuleForm({
 		setModuleId(created.id);
 		setSavedModule(created);
 		setNotice(
-			`Conteúdo ${values.title} cadastrado. Agora você pode adicionar anexos.`,
+			`Conteúdo ${values.title} cadastrado. Agora você pode adicionar a capa e os anexos.`,
 		);
 	};
 
@@ -113,24 +115,31 @@ export default function ModuleForm({
 							onSave={save}
 						/>
 						{moduleId ? (
-							<ModuleMediaSection
-								moduleId={moduleId}
-								uploadMedia={uploadMedia}
-								onNotice={setNotice}
-							/>
+							<>
+								<ModuleCoverSection
+									moduleId={moduleId}
+									onBusyChange={setIsCoverBusy}
+									onNotice={setNotice}
+								/>
+								<ModuleMediaSection
+									moduleId={moduleId}
+									onBusyChange={setIsMediaBusy}
+									onNotice={setNotice}
+								/>
+							</>
 						) : (
-							// O upload exige o id do conteúdo; sem este aviso o cadastro parece não ter anexos.
+							// O upload exige o id do conteúdo; sem este aviso o cadastro parece não ter capa nem anexos.
 							<p className="text-sm text-muted-foreground">
-								Salve o conteúdo para adicionar anexos.
+								Salve o conteúdo para adicionar a capa e os anexos.
 							</p>
 						)}
 						<FormActions
 							variant="page"
 							formId={formId}
 							submitLabel="Salvar"
-							// Durante o envio de um anexo o rodapé trava, mas nada está sendo salvo.
+							// Durante o envio de capa ou anexo o rodapé trava, mas nada está sendo salvo.
 							pendingLabel={isSaving ? "Salvando…" : "Salvar"}
-							isPending={isSaving || uploadMedia.isPending}
+							isPending={isSaving || isCoverBusy || isMediaBusy}
 							onCancel={onClose}
 						/>
 					</div>

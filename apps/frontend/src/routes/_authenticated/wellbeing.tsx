@@ -51,11 +51,30 @@ function LabeledValue({ label, value }: { label: string; value: string }) {
 	);
 }
 
+/** Miniatura 16:9 da capa; decorativa, já que o título está na mesma linha. */
+function CoverThumbnail({ url }: { url: string | null }) {
+	if (!url) {
+		return <span className="text-sm text-muted-foreground">Sem capa</span>;
+	}
+	return (
+		<img
+			src={url}
+			alt=""
+			loading="lazy"
+			className="aspect-video w-20 rounded-lg bg-background object-cover"
+		/>
+	);
+}
+
 function buildColumns(
 	categoryNames: ReadonlyMap<string, string>,
 	onAction: (type: ModuleAction, module: WellbeingModule) => void,
 ) {
 	return columnHelper.columns([
+		columnHelper.accessor("cover", {
+			header: "Capa",
+			cell: ({ getValue }) => <CoverThumbnail url={getValue()} />,
+		}),
 		columnHelper.accessor("title", {
 			header: "Título",
 			cell: ({ getValue }) => (

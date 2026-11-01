@@ -42,3 +42,20 @@ export function formatDuration(seconds: number): string {
 	const rest = Math.round(seconds - minutes * 60);
 	return rest ? `${minutes} min ${rest} s` : `${minutes} min`;
 }
+
+const BYTES_PER_KB = 1024;
+const FILE_SIZE_UNITS = ["KB", "MB", "GB"];
+
+/** Tamanho de arquivo em pt-BR, base 1024: `348160` → `"340 KB"`, `2516582` → `"2,4 MB"`. */
+export function formatFileSize(bytes: number): string {
+	if (bytes < BYTES_PER_KB) {
+		return `${integerFormatter.format(bytes)} B`;
+	}
+	let size = bytes / BYTES_PER_KB;
+	let unitIndex = 0;
+	while (size >= BYTES_PER_KB && unitIndex < FILE_SIZE_UNITS.length - 1) {
+		size /= BYTES_PER_KB;
+		unitIndex += 1;
+	}
+	return `${decimalFormatter.format(size)} ${FILE_SIZE_UNITS[unitIndex]}`;
+}

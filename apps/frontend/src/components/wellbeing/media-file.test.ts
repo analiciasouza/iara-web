@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { mediaFileName, mediaKindFromMimeType } from "./media-file";
+import {
+	checkMediaFile,
+	coverFileError,
+	mediaFileName,
+	mediaKindFromMimeType,
+	UNSUPPORTED_FILE_MESSAGE,
+} from "./media-file";
+
+const MB = 1024 * 1024;
+
+function fileOfSize(type: string, size: number) {
+	const file = new File(["x"], "arquivo", { type });
+	Object.defineProperty(file, "size", { value: size });
+	return file;
+}
 
 describe("mediaKindFromMimeType", () => {
 	it.each([
@@ -39,5 +53,46 @@ describe("mediaFileName", () => {
 
 	it("mantém o nome como veio quando ele não é decodificável", () => {
 		expect(mediaFileName("http://api.test/media/100%.pdf")).toBe("100%.pdf");
+	});
+});
+
+describe("checkMediaFile", () => {
+	it("deduz o kind do arquivo dentro do limite", () => {
+		expect(checkMediaFile(fileOfSize("video/mp4", 500 * MB))).toEqual({
+			ok: true,
+			kind: "VIDEO",
+		});
+	});
+
+	it("recusa o tipo que o backend não aceita", () => {
+		expect(checkMediaFile(fileOfSize("text/plain", 1))).toEqual({
+			ok: false,
+			error: UNSUPPORTED_FILE_MESSAGE,
+		});
+	});
+
+	it("recusa acima do limite do tipo", () => {
+		expect(checkMediaFile(fileOfSize("application/pdf", 50 * MB + 1))).toEqual({
+			ok: false,
+			error: "O PDF deve ter no máximo 50 MB.",
+		});
+	});
+});
+
+describe("coverFileError", () => {
+	it.each(["image/jpeg", "image/png", "image/webp"])("aceita %s", (type) => {
+		expect(coverFileError(fileOfSize(type, 5 * MB))).toBeNull();
+	});
+
+	it("recusa outro tipo de imagem", () => {
+		expect(coverFileError(fileOfSize("image/gif", 1))).toBe(
+			"A capa deve ser uma imagem JPEG, PNG ou WebP.",
+		);
+	});
+
+	it("recusa acima de 5 MB", () => {
+		expect(coverFileError(fileOfSize("image/png", 5 * MB + 1))).toBe(
+			"A capa deve ter no máximo 5 MB.",
+		);
 	});
 });
