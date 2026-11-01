@@ -2,12 +2,12 @@ import { useMutation } from "@tanstack/react-query";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import {
 	BarChart3,
-	Bot,
 	Building2,
 	HeartPulse,
 	LayoutDashboard,
 	LogOut,
 	type LucideIcon,
+	Settings,
 	Users,
 } from "lucide-react";
 import iaraLogo2x from "#/assets/iara-logo@2x.png";
@@ -30,8 +30,22 @@ const NAV_ITEMS: NavItem[] = [
 	{ label: "Professores", to: "/teachers", icon: Users },
 	{ label: "Instituições", to: "/institutions", icon: Building2 },
 	{ label: "Bem-estar", to: "/wellbeing", icon: HeartPulse },
-	{ label: "Modelo de IA", to: "/ai-models", icon: Bot },
 ];
+
+function SidebarLink({ label, to, icon: Icon, exact }: NavItem) {
+	return (
+		<Link
+			to={to}
+			activeOptions={{ exact }}
+			activeProps={{ className: "bg-primary text-primary-foreground" }}
+			inactiveProps={{ className: "text-foreground hover:bg-background" }}
+			className="flex h-11 items-center gap-3 rounded-l-full px-4 text-base outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50"
+		>
+			<Icon aria-hidden="true" className="size-5 shrink-0" />
+			{label}
+		</Link>
+	);
+}
 
 export default function Sidebar() {
 	const { logout } = useAuth();
@@ -53,28 +67,22 @@ export default function Sidebar() {
 
 			<nav aria-label="Navegação principal" className="flex-1 py-6 pl-4">
 				<ul className="flex flex-col gap-2">
-					{NAV_ITEMS.map(({ label, to, icon: Icon, exact }) => (
-						<li key={label}>
-							<Link
-								to={to}
-								activeOptions={{ exact }}
-								activeProps={{
-									className: "bg-primary text-primary-foreground",
-								}}
-								inactiveProps={{
-									className: "text-foreground hover:bg-background",
-								}}
-								className="flex h-11 items-center gap-3 rounded-l-full px-4 text-base outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50"
-							>
-								<Icon aria-hidden="true" className="size-5 shrink-0" />
-								{label}
-							</Link>
+					{NAV_ITEMS.map((item) => (
+						<li key={item.label}>
+							<SidebarLink {...item} />
 						</li>
 					))}
 				</ul>
 			</nav>
 
-			<div className="p-4">
+			<nav
+				aria-label="Configurações"
+				className="border-t border-border pt-4 pl-4"
+			>
+				<SidebarLink label="Configurações" to="/settings" icon={Settings} />
+			</nav>
+
+			<div className="px-4 py-2">
 				<Button
 					variant="ghost-destructive"
 					className="w-full justify-start px-4 font-normal"
