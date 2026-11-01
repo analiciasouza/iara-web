@@ -15,7 +15,7 @@ import { formatDuration, formatInteger, formatPercentage } from "#/lib/format";
 import BreakdownTable from "./BreakdownTable";
 import ExportButton from "./ExportButton";
 
-const STAT_ROW_CLASS = "flex flex-wrap gap-6";
+const STAT_ROW_CLASS = "flex flex-wrap gap-4";
 const STAT_SKELETON_KEYS = ["total", "completed", "failed", "rate", "time"];
 
 type LessonPlanReportSectionProps = {

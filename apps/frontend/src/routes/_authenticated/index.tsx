@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_authenticated/")({
 	component: DashboardPage,
 });
 
-const STAT_ROW_CLASS = "flex flex-wrap gap-6";
+const STAT_ROW_CLASS = "flex flex-wrap gap-4";
 const STAT_SKELETON_KEYS = ["teachers", "plans", "rate"] as const;
 
 function DashboardPage() {

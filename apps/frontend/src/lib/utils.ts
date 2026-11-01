@@ -7,7 +7,7 @@ const twMerge = extendTailwindMerge({
 	extend: {
 		theme: {
 			text: ["field", "auth-title"],
-			shadow: ["field", "select-filled"],
+			shadow: ["field", "select-filled", "card"],
 		},
 	},
 });

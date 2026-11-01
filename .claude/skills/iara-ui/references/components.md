@@ -105,7 +105,8 @@ Um componente só para desativar professor, excluir conteúdo e remover anexo. N
 
 ## StatCard (Dashboard)
 
-- Cartão `bg-background`, raio de cartão, sombra curta para baixo.
+- Cartão `bg-background`, raio de cartão, borda fina `border` e sombra leve `shadow-card` (`docs/design`, a confirmar no Figma), `p-4`, 16px entre cartões. Dashboard e Relatórios.
+- Título `text-sm`, ícone de 16px em círculo de 32px, valor `text-2xl` e descrição `text-xs` (decisão da usuária em 01/11/2026: menor que o frame).
 - Topo: título à esquerda e ícone dentro de um círculo cinza à direita.
 - O protótipo só tem título e um texto em Lorem ipsum — **não desenhou o número**. Padrão do projeto: o valor em destaque no lugar do texto, com uma descrição curta abaixo.
 
