@@ -265,3 +265,30 @@ def generate_lesson_plan_task(self, lesson_plan_id: str) -> None:
 - **Tentativas esgotadas:** o `on_failure` da task (`GenerationTask`) chama `services.fail_generation`, que grava `FAILED` com mensagem em pt-BR.
 - **Timeout:** `soft_time_limit` (`LESSON_PLAN_GENERATION_TIME_LIMIT`, padrão 120 s) corta cada tentativa. O timeout por requisição do provedor não basta, porque o SDK repete sozinho. `SoftTimeLimitExceeded` não está em `autoretry_for`: vai direto para `FAILED`.
 - **Worker morto no meio:** a varredura `fail_stale_generations_task` (beat, a cada 5 min) fecha em `FAILED` o plano em `PROCESSING` sem atualização há mais de `LESSON_PLAN_STALE_AFTER_MINUTES` (padrão 10). `PENDING` fica de fora: a mensagem ainda está na fila.
+
+#### Feedback e refinamento (planejado)
+
+Decisão 28 de `architecture-core.md`; produto em [`prd-lesson-plan-feedback.md`](../prd-lesson-plan-feedback.md).
+
+```python
+class FeedbackRating(models.TextChoices):
+    POSITIVE = "POSITIVE", "Bom"
+    NEGATIVE = "NEGATIVE", "Ruim"
+
+class LessonPlanFeedback(BaseModel):
+    lesson_plan = models.OneToOneField(
+        LessonPlan, on_delete=models.CASCADE, related_name="feedback"
+    )
+    rating = models.CharField(max_length=20, choices=FeedbackRating.choices)
+    comment = models.TextField(max_length=1000, blank=True)
+
+# novos campos em LessonPlan
+refined_from = models.ForeignKey(
+    "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="refinements"
+)
+refinement_instructions = models.TextField(max_length=1000, blank=True)
+```
+
+- **Feedback em model próprio:** não mistura dado do professor com metadados de geração. O professor vem de `lesson_plan.teacher`, sem campo duplicado.
+- **Refinar cria outro plano:** sobrescrever faria a avaliação apontar para um conteúdo que não existe mais. `SET_NULL` preserva a versão refinada quando o original é apagado.
+- **`services.py`:** o refinamento copia os campos de entrada e enfileira a mesma task com `transaction.on_commit`. O plano anterior é lido no início da task, para montar o contexto.

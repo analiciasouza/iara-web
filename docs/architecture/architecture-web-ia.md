@@ -156,7 +156,14 @@ class GeneratedPlan(BaseModel):
 
 **Uma tentativa de reparo, e só uma:** reenviar a saída inválida pedindo correção. Se falhar de novo, `LLMPermanentError`. Loop de reparo sem limite é como se queima orçamento.
 
-**Prompt versionado.** `prompt_version = "v3"` gravado em cada plano. Sem isso não há como correlacionar queda de qualidade com mudança de prompt — e vai haver mudança de prompt.
+**Prompt versionado.** `prompt_version` (hoje `"v1"`) é gravado em cada plano concluído. Sem isso não há como correlacionar queda de qualidade com mudança de prompt — e vai haver mudança de prompt.
+
+**Prompt `v2` e refinamento (planejado).**
+
+- **Mensagens:** regras pedagógicas em texto no `system`, formato vindo de `PlanContent.model_json_schema()` e dados do professor em JSON no `user`, sempre tratados como dados, nunca como instruções.
+- **Formato de `content`:** não muda, porque isso seria mudança de contrato.
+- **Durações:** a soma de `steps[].duration_minutes` igual a `duration_minutes` passa a ser validada, e a divergência usa a tentativa de reparo.
+- **Refinamento:** `generate_lesson_plan` continua sendo a entrada única. `previous_content` e `refinement_instructions`, opcionais no contexto, selecionam `build_refinement_messages`.
 
 ### 8.5 O que este módulo nunca faz
 
