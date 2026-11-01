@@ -26,10 +26,12 @@ def submit(
     new_password: str = NEW_PASSWORD,
     confirm: str | None = None,
     csrf_from: str | None = None,
+    origin: str | None = None,
 ):
     """Abre a página e envia o formulário com o token CSRF, como o navegador faz.
 
     `csrf_from`: página de onde tirar o token quando `url` não mostra o formulário.
+    `origin`: header `Origin` do POST. O `Client` não envia nenhum; o navegador sempre envia.
     """
     client = Client(enforce_csrf_checks=True)
     page = client.get(csrf_from or url)
@@ -41,6 +43,7 @@ def submit(
             "new_password": new_password,
             "confirm_password": new_password if confirm is None else confirm,
         },
+        **({"HTTP_ORIGIN": origin} if origin else {}),
     )
 
 
@@ -61,7 +64,7 @@ class TestPasswordPageGet:
     def test_token_never_leaks_by_referrer_or_cache(self) -> None:
         response = Client().get(page_url(UserFactory()))
 
-        assert response["Referrer-Policy"] == "no-referrer"
+        assert response["Referrer-Policy"] == "same-origin"
         assert response["Cache-Control"] == "no-store"
         assert response["X-Frame-Options"] == "DENY"
 
@@ -103,6 +106,25 @@ class TestPasswordPagePost:
         user.refresh_from_db()
         assert user.check_password(NEW_PASSWORD)
         assert BlacklistedToken.objects.filter(token__jti=refresh["jti"]).exists()
+
+    def test_browser_post_with_same_site_origin_passes_csrf(self) -> None:
+        user = UserFactory()
+
+        response = submit(page_url(user), origin="http://testserver")
+
+        assert response.status_code == 200
+        user.refresh_from_db()
+        assert user.check_password(NEW_PASSWORD)
+
+    def test_null_origin_is_why_the_page_cannot_use_no_referrer(self) -> None:
+        # É o `Origin` que o navegador manda sob `no-referrer`: recusado pelo CSRF.
+        user = UserFactory(password="Senha-antiga-1")
+
+        response = submit(page_url(user), origin="null")
+
+        assert response.status_code == 403
+        user.refresh_from_db()
+        assert user.check_password("Senha-antiga-1")
 
     def test_link_works_only_once(self) -> None:
         user = UserFactory()

@@ -52,6 +52,7 @@ class PasswordSetPageView(View):
             status=status,
         )
         # O token está na URL: nada de mandá-lo a outro site nem de guardar a página.
-        response["Referrer-Policy"] = "no-referrer"
+        # Não usar `no-referrer`: o navegador passa a enviar `Origin: null` e o CSRF recusa o POST.
+        response["Referrer-Policy"] = "same-origin"
         response["Cache-Control"] = "no-store"
         return response
