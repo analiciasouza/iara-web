@@ -463,6 +463,7 @@ Sentry cobre os três processos com a mesma configuração e é a diferença ent
 sequenceDiagram
     autonumber
     participant M as Mobile app
+    participant P as Browser
     participant W as web (DRF)
     participant DB as PostgreSQL
     participant R as Redis
@@ -631,7 +632,7 @@ sequenceDiagram
 
 #### Definição e recuperação de senha
 
-O mesmo fluxo atende dois casos: o **convite** do professor recém-criado, que nasce sem senha utilizável, e a **recuperação** pedida em "Esqueceu a senha?". Os dois terminam na tela "Nova senha" do app.
+O mesmo fluxo atende dois casos: o **convite** do professor recém-criado, que nasce sem senha utilizável, e a **recuperação** pedida em "Esqueceu a senha?". Os dois terminam na página web "Definir senha" do backend (`/password/new/`), que abre em qualquer cliente de e-mail. Decisão da usuária em 25/10/2026: o link `iara://` anterior não ficava clicável no Gmail. O `POST /api/v1/auth/password/reset/confirm/` continua no contrato para o app.
 
 ```mermaid
 sequenceDiagram
@@ -653,12 +654,12 @@ sequenceDiagram
     W->>R: on_commit → send_password_email_task
     R->>K: consume
     K->>K: build uid + token
-    K->>E: SMTP — link iara://new-password?uid=…&token=…
-    Note over M: teacher taps the link, app opens "Nova senha"
-    M->>W: POST /api/v1/auth/password/reset/confirm/ (uid, token, new_password)
+    K->>E: SMTP — link https://<api>/password/new/?uid=…&token=…
+    P->>W: GET /password/new/ — form, or "invalid link" page
+    P->>W: POST /password/new/ (CSRF, new_password, confirm_password)
     W->>W: check token, password policy
     W->>W: set password, blacklist open refresh tokens
-    W-->>M: 204 — back to login
+    W-->>P: "Senha definida" — teacher logs in on the app
 ```
 
 **Token sem tabela.** É o `default_token_generator` do Django: assinado com a `SECRET_KEY` e calculado sobre o hash da senha e o último login. Vale por `PASSWORD_RESET_TIMEOUT` (72 horas) e deixa de valer assim que a senha muda, o que torna o link de uso único sem guardar nada no banco.
@@ -1182,7 +1183,7 @@ A fronteira é o backend de e-mail do Django (`EMAIL_BACKEND`), como o storage �
 
 **Pendente:** escolher o provedor concreto e configurar o domínio remetente (SPF/DKIM), junto com a infraestrutura de produção (§11.4).
 
-**Pendente:** o link usa o esquema `iara://`, que alguns clientes de e-mail não deixam clicável. Em produção, trocar `PASSWORD_RESET_URL` por um link `https` que abra o app (App Links/Universal Links) depende de domínio próprio — mesma pendência de §11.4.
+**Resolvido em 25/10/2026:** o link deixou de usar `iara://` (não clicável em alguns clientes de e-mail) e passou a apontar para a página web do backend. **Pendente:** em produção, `PASSWORD_RESET_URL` precisa do domínio público da API com `https` — mesma pendência de §11.4.
 
 ### 11.8 Escopo de "relatórios básicos"
 

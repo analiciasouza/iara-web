@@ -4,8 +4,12 @@ from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView
 
+from accounts.pages import PasswordSetPageView
+
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # Página web, não API: é o destino do link do e-mail de senha (fora de `/api/v1/`).
+    path("password/new/", PasswordSetPageView.as_view(), name="password_set_page"),
     path("api/v1/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/v1/", include("core.urls")),
     path("api/v1/", include("accounts.urls")),

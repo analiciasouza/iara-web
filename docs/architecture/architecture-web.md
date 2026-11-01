@@ -840,8 +840,8 @@ REST_FRAMEWORK = {
 EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "localhost")          # + PORT, USER, PASSWORD, USE_TLS
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "IARA <nao-responda@localhost>")
-PASSWORD_RESET_URL = os.environ.get(
-    "PASSWORD_RESET_URL", "iara://new-password?uid={uid}&token={token}"
+PASSWORD_RESET_URL = os.environ.get(                            # página web do backend
+    "PASSWORD_RESET_URL", "http://localhost:8000/password/new/?uid={uid}&token={token}"
 )
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 24 * 3                       # 72 h, convite e recuperação
 

@@ -202,10 +202,18 @@ def request_password_reset(*, email: str) -> None:
         _enqueue_password_email(user=user, kind=PASSWORD_EMAIL_RESET)
 
 
-def confirm_password_reset(*, uid: str, token: str, new_password: str) -> None:
-    """Define a senha pelo link do e-mail — vale para recuperação e para o convite."""
+def password_link_user(*, uid: str, token: str) -> User | None:
+    """Dono do link, se ele ainda vale. Só confere: não gasta o token."""
     user = _user_from_uid(uid)
     if user is None or not default_token_generator.check_token(user, token):
+        return None
+    return user
+
+
+def confirm_password_reset(*, uid: str, token: str, new_password: str) -> None:
+    """Define a senha pelo link do e-mail — vale para recuperação e para o convite."""
+    user = password_link_user(uid=uid, token=token)
+    if user is None:
         raise InvalidPasswordResetLinkError("Link inválido ou expirado. Peça um novo e-mail.")
     errors = password_policy_errors(new_password)
     if errors:

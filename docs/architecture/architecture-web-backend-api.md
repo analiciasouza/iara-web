@@ -99,6 +99,8 @@ class BaseModel(models.Model):
 
 `POST /auth/password/reset/` recebe `email` e responde `204` exista a conta ou não — a resposta nunca revela quem é cadastrado. Conta ativa recebe o e-mail; pedir de novo é o "reenviar". O link é `PASSWORD_RESET_URL` com `uid` e `token` (padrão `iara://new-password?uid={uid}&token={token}`) e vale por 72 horas.
 
+**Página web de definir senha** (fora de `/api/v1/`, não faz parte do contrato do app): `GET/POST /password/new/?uid=&token=`, em `accounts/pages.py`. É o destino do link do e-mail. Formulário HTML do Django com CSRF, sem recurso externo. O único JavaScript é um script inline que mostra e oculta a senha; sem ele, o botão fica oculto e o formulário funciona igual. A página confere o link sem gastar o token (`services.password_link_user`) e define a senha por `services.confirm_password_reset`, com a mesma política e a mesma revogação de sessões da API. Responde com `Referrer-Policy: same-origin` e `Cache-Control: no-store`, porque o token está na URL. Não usar `no-referrer`: com ele o navegador envia `Origin: null` no POST e o CSRF do Django recusa o formulário.
+
 `POST /auth/password/reset/confirm/` responde `204`. Link inválido, expirado ou já usado volta `VALIDATION` em `token`; senha fora da política, em `new_password`, com a mesma política da troca logada. O mesmo endpoint define a primeira senha do professor convidado. Ao definir a senha, todo refresh token aberto da conta vai para a blacklist.
 
 `POST /lesson-plans/` responde `202` com o plano inteiro (`id`, `status` `PENDING`); só `title`, `subject`, `grade` e `topic` são obrigatórios, com `duration_minutes` 50 e `notes` vazio por padrão. Na listagem, `search` busca parte do título e `subject` compara a disciplina inteira, os dois sem diferenciar maiúsculas. `content` é `null` até `COMPLETED` e depois segue `PlanContent`: `objectives` e `resources` (listas de texto), `steps` (`title`, `duration_minutes`, `description`) e `assessment`.
@@ -182,8 +184,8 @@ REST_FRAMEWORK = {
 EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "localhost")          # + PORT, USER, PASSWORD, USE_TLS
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "IARA <nao-responda@localhost>")
-PASSWORD_RESET_URL = os.environ.get(
-    "PASSWORD_RESET_URL", "iara://new-password?uid={uid}&token={token}"
+PASSWORD_RESET_URL = os.environ.get(                            # página web do backend
+    "PASSWORD_RESET_URL", "http://localhost:8000/password/new/?uid={uid}&token={token}"
 )
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 24 * 3                       # 72 h, convite e recuperação
 
