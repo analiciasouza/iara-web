@@ -2,6 +2,7 @@ import {
 	CircleAlert,
 	CircleCheck,
 	FileText,
+	ThumbsUp,
 	Timer,
 	TrendingUp,
 } from "lucide-react";
@@ -12,11 +13,19 @@ import { useLessonPlanReport } from "#/api/reports";
 import ErrorState from "#/components/ErrorState";
 import { StatCard, StatCardSkeleton } from "#/components/StatCard";
 import { formatDuration, formatInteger, formatPercentage } from "#/lib/format";
+import ApprovalTable from "./ApprovalTable";
 import BreakdownTable from "./BreakdownTable";
 import ExportButton from "./ExportButton";
 
 const STAT_ROW_CLASS = "flex flex-wrap gap-6";
-const STAT_SKELETON_KEYS = ["total", "completed", "failed", "rate", "time"];
+const STAT_SKELETON_KEYS = [
+	"total",
+	"completed",
+	"failed",
+	"rate",
+	"time",
+	"approval",
+];
 
 type LessonPlanReportSectionProps = {
 	filters: ReportFilters;
@@ -131,6 +140,17 @@ function LessonPlanReportBody({
 					description="Do pedido ao plano pronto, nos concluídos."
 					icon={Timer}
 				/>
+				<StatCard
+					headingLevel="h3"
+					title="Taxa de aprovação"
+					value={
+						data.feedback_total === 0
+							? "—"
+							: formatPercentage(data.approval_rate)
+					}
+					description={`${formatInteger(data.feedback_positive)} bons e ${formatInteger(data.feedback_negative)} ruins, nas avaliações dos professores.`}
+					icon={ThumbsUp}
+				/>
 			</div>
 			<div className="grid gap-8 lg:grid-cols-2">
 				<BreakdownTable
@@ -140,6 +160,7 @@ function LessonPlanReportBody({
 				/>
 				<BreakdownTable title="Por série" label="Série" rows={data.by_grade} />
 			</div>
+			<ApprovalTable rows={data.approval_by_version} />
 		</div>
 	);
 }

@@ -110,7 +110,7 @@ Tela "Modelo de IA" (/ai-models)
 Decisão de 01/11/2026. Produto em [`docs/prd-lesson-plan-feedback.md`](docs/prd-lesson-plan-feedback.md).
 
 - [x] Escopo: PRD, arquitetura e decisão 28 de `architecture-core.md`
-- [ ] Prompt `v2`: guardar antes a linha de base da `v1` com contextos fixos, implementar em `prompts.py`, validar a soma das durações e comparar as duas versões
-- [ ] Feedback: `LessonPlanFeedback`, `PUT /lesson-plans/{id}/feedback/`, aprovação em Relatórios, colunas na exportação e `bun run gen:api`
-- [ ] Refinamento: `refined_from`, `POST /lesson-plans/{id}/refine/` com a cota de geração e `build_refinement_messages`. É a parte que pode sair se o prazo apertar
+- [x] Prompt `v2` (01/11/2026): linha de base e comparação em `apps/ia/evals/results/`, soma das durações validada. Nos 8 contextos com `openai/gpt-4o-mini`, as duas versões concluíram tudo sem reparo; a `v2` organiza melhor as etapas e usa 3,3 vezes mais tokens de entrada
+- [x] Feedback: `LessonPlanFeedback`, `PUT /lesson-plans/{id}/feedback/`, aprovação em Relatórios, colunas na exportação e `bun run gen:api`
+- [x] Refinamento: `refined_from`, `POST /lesson-plans/{id}/refine/` com a cota de geração e `build_refinement_messages`
 - [ ] App mobile, em `professor-ia-mobile`: avaliação e pedido de refinamento, depois do feedback em `develop`

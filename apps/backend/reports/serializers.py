@@ -65,6 +65,15 @@ class BreakdownRowSerializer(serializers.Serializer):
     completed = serializers.IntegerField()
 
 
+class ApprovalRowSerializer(serializers.Serializer):
+    prompt_version = serializers.CharField()
+    model_used = serializers.CharField()
+    total = serializers.IntegerField()
+    positive = serializers.IntegerField()
+    negative = serializers.IntegerField()
+    approval_rate = serializers.FloatField()
+
+
 class LessonPlanReportSerializer(serializers.Serializer):
     """Só para documentação do schema (`drf-spectacular`) — não valida entrada."""
 
@@ -76,6 +85,11 @@ class LessonPlanReportSerializer(serializers.Serializer):
     average_generation_seconds = serializers.FloatField(allow_null=True)
     by_subject = BreakdownRowSerializer(many=True)
     by_grade = BreakdownRowSerializer(many=True)
+    feedback_total = serializers.IntegerField()
+    feedback_positive = serializers.IntegerField()
+    feedback_negative = serializers.IntegerField()
+    approval_rate = serializers.FloatField()
+    approval_by_version = ApprovalRowSerializer(many=True)
 
 
 class TeacherUsageSerializer(serializers.ModelSerializer):

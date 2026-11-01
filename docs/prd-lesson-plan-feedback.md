@@ -2,7 +2,7 @@
 
 Complementa [`prd.md`](prd.md) §4.1, em arquivo próprio porque o PRD está no limite de 300 linhas.
 
-**Decisão da usuária em 01/11/2026:** o feedback sai da lista "Fora do MVP" de §4.1 e entra no MVP junto com o refinamento. **Status:** planejado, ainda não implementado.
+**Decisão da usuária em 01/11/2026:** o feedback sai da lista "Fora do MVP" de §4.1 e entra no MVP junto com o refinamento. **Status:** backend, relatórios e exportação implementados; as telas do app seguem pendentes em `professor-ia-mobile`.
 
 Desenho técnico em [`architecture-web-backend-domains-core.md`](architecture/architecture-web-backend-domains-core.md) §4.3 e [`architecture-web-ia.md`](architecture/architecture-web-ia.md) §8.4.
 
@@ -22,10 +22,10 @@ A qualidade do plano é o principal risco do produto (`prd.md` §8), e hoje não
 3. Pode mudar a avaliação depois.
 
 **Critérios de aceite:**
-- [ ] Só plano em "Concluído" pode ser avaliado.
-- [ ] Cada plano tem no máximo uma avaliação; avaliar de novo substitui a anterior.
-- [ ] O comentário é opcional, com até 1.000 caracteres, e não é enviado ao provedor de IA.
-- [ ] O professor só avalia os próprios planos.
+- [x] Só plano em "Concluído" pode ser avaliado.
+- [x] Cada plano tem no máximo uma avaliação; avaliar de novo substitui a anterior.
+- [x] O comentário é opcional, com até 1.000 caracteres, e não é enviado ao provedor de IA.
+- [x] O professor só avalia os próprios planos.
 
 ## Refinamento do plano
 
@@ -37,11 +37,11 @@ A qualidade do plano é o principal risco do produto (`prd.md` §8), e hoje não
 3. O plano original continua disponível, com a própria avaliação.
 
 **Critérios de aceite:**
-- [ ] Só plano em "Concluído" pode ser refinado.
-- [ ] O pedido é obrigatório, com até 1.000 caracteres.
-- [ ] Refinar nunca altera o plano original.
-- [ ] Cada refinamento conta no limite diário de 20 gerações por professor.
-- [ ] Apagar o plano original não apaga as versões refinadas.
+- [x] Só plano em "Concluído" pode ser refinado.
+- [x] O pedido é obrigatório, com até 1.000 caracteres.
+- [x] Refinar nunca altera o plano original.
+- [x] Cada refinamento conta no limite diário de 20 gerações por professor.
+- [x] Apagar o plano original não apaga as versões refinadas.
 
 ## Painel administrativo
 

@@ -2,11 +2,11 @@ import pytest
 from rest_framework.test import APIClient
 
 from accounts.tests.factories import UserFactory
-from lesson_plans.models import PlanStatus
+from lesson_plans.models import LessonPlan, PlanStatus
 from lesson_plans.tasks import generate_lesson_plan_task
 from lesson_plans.viewsets import LessonPlanGenerationThrottle
 
-from .factories import LessonPlanFactory
+from .factories import LessonPlanFactory, LessonPlanFeedbackFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -268,3 +268,154 @@ class TestLessonPlanContent:
         response = authenticated_client(teacher).get(f"/api/v1/lesson-plans/{lesson_plan.id}/")
 
         assert response.data["content"] is None
+
+
+def feedback_url(lesson_plan) -> str:
+    return f"/api/v1/lesson-plans/{lesson_plan.id}/feedback/"
+
+
+def refine_url(lesson_plan) -> str:
+    return f"/api/v1/lesson-plans/{lesson_plan.id}/refine/"
+
+
+class TestLessonPlanFeedbackAction:
+    def test_saves_feedback_and_shows_it_when_reading_the_plan(self) -> None:
+        teacher = UserFactory()
+        lesson_plan = LessonPlanFactory(teacher=teacher, status=PlanStatus.COMPLETED)
+        client = authenticated_client(teacher)
+
+        response = client.put(
+            feedback_url(lesson_plan), {"rating": "NEGATIVE", "comment": "Curto demais."}
+        )
+
+        assert response.status_code == 200
+        assert response.data["rating"] == "NEGATIVE"
+        assert response.data["comment"] == "Curto demais."
+        plan = client.get(f"/api/v1/lesson-plans/{lesson_plan.id}/").data
+        assert plan["feedback"]["rating"] == "NEGATIVE"
+
+    def test_plan_without_feedback_reads_null(self) -> None:
+        teacher = UserFactory()
+        lesson_plan = LessonPlanFactory(teacher=teacher)
+
+        response = authenticated_client(teacher).get(f"/api/v1/lesson-plans/{lesson_plan.id}/")
+
+        assert response.data["feedback"] is None
+        assert response.data["refined_from"] is None
+        assert response.data["refinement_instructions"] == ""
+
+    def test_another_teachers_plan_returns_404(self) -> None:
+        lesson_plan = LessonPlanFactory(status=PlanStatus.COMPLETED)
+
+        response = authenticated_client(UserFactory()).put(
+            feedback_url(lesson_plan), {"rating": "POSITIVE"}
+        )
+
+        assert response.status_code == 404
+
+    def test_plan_not_completed_returns_validation_on_status(self) -> None:
+        teacher = UserFactory()
+        lesson_plan = LessonPlanFactory(teacher=teacher, status=PlanStatus.PROCESSING)
+
+        response = authenticated_client(teacher).put(
+            feedback_url(lesson_plan), {"rating": "POSITIVE"}
+        )
+
+        assert response.status_code == 400
+        assert response.data["error"]["code"] == "VALIDATION"
+        assert "status" in response.data["error"]["details"]
+
+    @pytest.mark.parametrize(
+        ("payload", "field"),
+        [
+            ({"rating": "OTIMO"}, "rating"),
+            ({"comment": "Sem nota."}, "rating"),
+            ({"rating": "POSITIVE", "comment": "x" * 1001}, "comment"),
+        ],
+    )
+    def test_invalid_payload_returns_validation(self, payload: dict, field: str) -> None:
+        teacher = UserFactory()
+        lesson_plan = LessonPlanFactory(teacher=teacher, status=PlanStatus.COMPLETED)
+
+        response = authenticated_client(teacher).put(feedback_url(lesson_plan), payload)
+
+        assert response.status_code == 400
+        assert field in response.data["error"]["details"]
+
+    def test_listing_does_not_query_feedback_per_plan(
+        self, django_assert_max_num_queries
+    ) -> None:
+        teacher = UserFactory()
+        for lesson_plan in LessonPlanFactory.create_batch(
+            3, teacher=teacher, status=PlanStatus.COMPLETED
+        ):
+            LessonPlanFeedbackFactory(lesson_plan=lesson_plan)
+        client = authenticated_client(teacher)
+
+        with django_assert_max_num_queries(2):
+            client.get("/api/v1/lesson-plans/")
+
+
+class TestLessonPlanRefineAction:
+    def test_returns_202_with_the_new_plan(self) -> None:
+        teacher = UserFactory()
+        original = LessonPlanFactory(teacher=teacher, status=PlanStatus.COMPLETED)
+
+        response = authenticated_client(teacher).post(
+            refine_url(original), {"instructions": "Mais exemplos."}
+        )
+
+        assert response.status_code == 202
+        assert response.data["status"] == PlanStatus.PENDING
+        assert response.data["refined_from"] == original.id
+        assert response.data["refinement_instructions"] == "Mais exemplos."
+        assert LessonPlan.objects.count() == 2
+
+    def test_another_teachers_plan_returns_404(self) -> None:
+        original = LessonPlanFactory(status=PlanStatus.COMPLETED)
+
+        response = authenticated_client(UserFactory()).post(
+            refine_url(original), {"instructions": "Ajuste."}
+        )
+
+        assert response.status_code == 404
+        assert LessonPlan.objects.count() == 1
+
+    def test_plan_not_completed_returns_validation_on_status(self) -> None:
+        teacher = UserFactory()
+        original = LessonPlanFactory(teacher=teacher, status=PlanStatus.FAILED)
+
+        response = authenticated_client(teacher).post(
+            refine_url(original), {"instructions": "Ajuste."}
+        )
+
+        assert response.status_code == 400
+        assert "status" in response.data["error"]["details"]
+
+    @pytest.mark.parametrize("payload", [{}, {"instructions": "  "}, {"instructions": "x" * 1001}])
+    def test_invalid_instructions_return_validation(self, payload: dict) -> None:
+        teacher = UserFactory()
+        original = LessonPlanFactory(teacher=teacher, status=PlanStatus.COMPLETED)
+
+        response = authenticated_client(teacher).post(refine_url(original), payload)
+
+        assert response.status_code == 400
+        assert "instructions" in response.data["error"]["details"]
+
+    def test_refinement_shares_the_daily_generation_quota(self, monkeypatch) -> None:
+        monkeypatch.setitem(
+            LessonPlanGenerationThrottle.THROTTLE_RATES, "lesson_plan_generation", "2/day"
+        )
+        teacher = UserFactory()
+        original = LessonPlanFactory(teacher=teacher, status=PlanStatus.COMPLETED)
+        client = authenticated_client(teacher)
+
+        client.post(
+            "/api/v1/lesson-plans/",
+            {"title": "T", "subject": "Matemática", "grade": "7º ano", "topic": "Frações"},
+        )
+        client.post(refine_url(original), {"instructions": "Ajuste."})
+        response = client.post(refine_url(original), {"instructions": "Ajuste."})
+
+        assert response.status_code == 429
+        assert response.data["error"]["code"] == "RATE_LIMITED"

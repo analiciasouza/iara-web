@@ -11,6 +11,11 @@ class PlanStatus(models.TextChoices):
     FAILED = "FAILED", "Erro"
 
 
+class FeedbackRating(models.TextChoices):
+    POSITIVE = "POSITIVE", "Bom"
+    NEGATIVE = "NEGATIVE", "Ruim"
+
+
 class LessonPlan(BaseModel):
     teacher = models.ForeignKey(User, on_delete=models.CASCADE, related_name="lesson_plans")
 
@@ -21,6 +26,12 @@ class LessonPlan(BaseModel):
     topic = models.TextField()
     duration_minutes = models.PositiveIntegerField(default=50)
     notes = models.TextField(blank=True)
+
+    # refinar cria outro plano: a avaliação do original continua ligada ao que foi avaliado
+    refined_from = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="refinements"
+    )
+    refinement_instructions = models.TextField(max_length=1000, blank=True)
 
     # saída
     status = models.CharField(
@@ -44,3 +55,14 @@ class LessonPlan(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.title} ({self.teacher.email})"
+
+
+class LessonPlanFeedback(BaseModel):
+    lesson_plan = models.OneToOneField(
+        LessonPlan, on_delete=models.CASCADE, related_name="feedback"
+    )
+    rating = models.CharField(max_length=20, choices=FeedbackRating.choices)
+    comment = models.TextField(max_length=1000, blank=True)
+
+    def __str__(self) -> str:
+        return f"{self.get_rating_display()} ({self.lesson_plan_id})"

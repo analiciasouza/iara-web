@@ -18,6 +18,20 @@ export const LESSON_PLAN_REPORT: LessonPlanReport = {
 		{ name: "História", total: 434, completed: 300 },
 	],
 	by_grade: [{ name: "7º ano", total: 1234, completed: 1000 }],
+	feedback_total: 10,
+	feedback_positive: 8,
+	feedback_negative: 2,
+	approval_rate: 80,
+	approval_by_version: [
+		{
+			prompt_version: "v2",
+			model_used: "qwen-plus",
+			total: 10,
+			positive: 8,
+			negative: 2,
+			approval_rate: 80,
+		},
+	],
 };
 
 export const EMPTY_LESSON_PLAN_REPORT: LessonPlanReport = {
@@ -29,6 +43,11 @@ export const EMPTY_LESSON_PLAN_REPORT: LessonPlanReport = {
 	average_generation_seconds: null,
 	by_subject: [],
 	by_grade: [],
+	feedback_total: 0,
+	feedback_positive: 0,
+	feedback_negative: 0,
+	approval_rate: 0,
+	approval_by_version: [],
 };
 
 export const BUSY_TEACHER: TeacherUsage = {

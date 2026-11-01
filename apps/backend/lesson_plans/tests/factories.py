@@ -2,7 +2,7 @@ import factory
 from factory.django import DjangoModelFactory
 
 from accounts.tests.factories import UserFactory
-from lesson_plans.models import LessonPlan, PlanStatus
+from lesson_plans.models import LessonPlan, LessonPlanFeedback, PlanStatus
 
 
 class LessonPlanFactory(DjangoModelFactory):
@@ -17,3 +17,11 @@ class LessonPlanFactory(DjangoModelFactory):
     duration_minutes = 50
     notes = ""
     status = PlanStatus.PENDING
+
+
+class LessonPlanFeedbackFactory(DjangoModelFactory):
+    class Meta:
+        model = LessonPlanFeedback
+
+    lesson_plan = factory.SubFactory(LessonPlanFactory, status=PlanStatus.COMPLETED)
+    rating = "POSITIVE"

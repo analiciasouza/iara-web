@@ -246,6 +246,24 @@ describe("rota /reports — planos de aula", () => {
 			within(await statCard("Tempo médio de geração")).getByText("—"),
 		).toBeVisible();
 		expect(screen.getAllByText("Nenhum plano no período.")).toHaveLength(2);
+		expect(
+			within(await statCard("Taxa de aprovação")).getByText("—"),
+		).toBeVisible();
+		expect(screen.getByText("Nenhuma avaliação no período.")).toBeVisible();
+	});
+
+	it("mostra a aprovação por versão do prompt e modelo", async () => {
+		openReports(reportsBackend());
+
+		expect(
+			within(await statCard("Taxa de aprovação")).getByText(/8 bons e 2 ruins/),
+		).toBeVisible();
+		const table = screen.getByRole("table", {
+			name: "Aprovação por prompt e modelo",
+		});
+		const row = within(table).getByRole("row", { name: /v2/ });
+		expect(within(row).getByText("qwen-plus")).toBeVisible();
+		expect(within(row).getByRole("cell", { name: "10" })).toBeVisible();
 	});
 
 	it("enquanto carrega, mostra os cartões vazios", async () => {

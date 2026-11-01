@@ -8,12 +8,20 @@ from django.utils import timezone
 from ai_providers.crypto import EncryptionKeyError
 from ai_providers.services import get_active_settings
 
-from .models import LessonPlan, PlanStatus
+from .models import LessonPlan, LessonPlanFeedback, PlanStatus
 from .signals import generation_finished
 
 
 class InvalidRetryError(Exception):
     """`retry_generation` chamado num plano que não está em `FAILED`."""
+
+
+class PlanNotCompletedError(Exception):
+    """Avaliação ou refinamento pedido num plano que não está em `COMPLETED`."""
+
+
+class RefinementSourceMissingError(Exception):
+    """O plano original foi apagado antes de o refinamento ser gerado."""
 
 
 def request_generation(
@@ -42,12 +50,45 @@ def request_generation(
 
 def list_lesson_plans(*, teacher, search: str = "", subject: str = ""):
     """Planos do professor, do mais recente ao mais antigo. Filtro vazio não filtra."""
-    lesson_plans = LessonPlan.objects.filter(teacher=teacher)
+    lesson_plans = LessonPlan.objects.filter(teacher=teacher).select_related("feedback")
     if search:
         lesson_plans = lesson_plans.filter(title__icontains=search)
     if subject:
         lesson_plans = lesson_plans.filter(subject__iexact=subject)
     return lesson_plans
+
+
+def save_feedback(
+    *, lesson_plan: LessonPlan, rating: str, comment: str = ""
+) -> LessonPlanFeedback:
+    """Cria ou substitui a avaliação: cada plano tem no máximo uma."""
+    if lesson_plan.status != PlanStatus.COMPLETED:
+        raise PlanNotCompletedError("Só é possível avaliar planos concluídos.")
+
+    feedback, _ = LessonPlanFeedback.objects.update_or_create(
+        lesson_plan=lesson_plan, defaults={"rating": rating, "comment": comment}
+    )
+    return feedback
+
+
+def request_refinement(*, lesson_plan: LessonPlan, instructions: str) -> LessonPlan:
+    """Cria um novo plano a partir de um concluído; o original nunca é alterado."""
+    if lesson_plan.status != PlanStatus.COMPLETED:
+        raise PlanNotCompletedError("Só é possível refinar planos concluídos.")
+
+    refined_plan = LessonPlan.objects.create(
+        teacher=lesson_plan.teacher,
+        title=lesson_plan.title,
+        subject=lesson_plan.subject,
+        grade=lesson_plan.grade,
+        topic=lesson_plan.topic,
+        duration_minutes=lesson_plan.duration_minutes,
+        notes=lesson_plan.notes,
+        refined_from=lesson_plan,
+        refinement_instructions=instructions,
+    )
+    _enqueue(refined_plan)
+    return refined_plan
 
 
 def run_generation(lesson_plan_id: str) -> None:
@@ -56,22 +97,13 @@ def run_generation(lesson_plan_id: str) -> None:
     lesson_plan.status = PlanStatus.PROCESSING
     lesson_plan.save(update_fields=["status", "updated_at"])
 
-    # dict simples com o mesmo formato de `ia.prompts.LessonPlanContext` — não importamos
-    # esse submódulo interno aqui, só a superfície pública (`architecture-web.md` §8.2).
-    context = {
-        "subject": lesson_plan.subject,
-        "grade": lesson_plan.grade,
-        "topic": lesson_plan.topic,
-        "duration_minutes": lesson_plan.duration_minutes,
-        "notes": lesson_plan.notes,
-    }
-
     try:
+        context = _generation_context(lesson_plan)
         # lido a cada geração: trocar o provedor ativo vale sem reiniciar o worker.
         # Sem provedor ativo, `None` faz o `ia` cair nas variáveis `LLM_*`.
         settings = get_active_settings()
         result = ia.generate_lesson_plan(context, settings=settings)
-    except (ia.LLMPermanentError, EncryptionKeyError) as exc:
+    except (ia.LLMPermanentError, EncryptionKeyError, RefinementSourceMissingError) as exc:
         lesson_plan.status = PlanStatus.FAILED
         lesson_plan.error_message = str(exc)
         lesson_plan.save()
@@ -89,6 +121,31 @@ def run_generation(lesson_plan_id: str) -> None:
     lesson_plan.generated_at = timezone.now()
     lesson_plan.save()
     generation_finished.send(sender=LessonPlan, lesson_plan=lesson_plan)
+
+
+def _generation_context(lesson_plan: LessonPlan) -> dict:
+    # dict simples com o mesmo formato de `ia.prompts.LessonPlanContext` — não importamos
+    # esse submódulo interno aqui, só a superfície pública (`architecture-web.md` §8.2).
+    context = {
+        "subject": lesson_plan.subject,
+        "grade": lesson_plan.grade,
+        "topic": lesson_plan.topic,
+        "duration_minutes": lesson_plan.duration_minutes,
+        "notes": lesson_plan.notes,
+    }
+    if not lesson_plan.refinement_instructions:
+        return context
+
+    # gerar do zero aqui descartaria o pedido do professor sem ele saber
+    if lesson_plan.refined_from is None:
+        raise RefinementSourceMissingError(
+            "O plano original foi apagado. Peça o ajuste a partir de outro plano."
+        )
+    return {
+        **context,
+        "previous_content": lesson_plan.refined_from.content,
+        "refinement_instructions": lesson_plan.refinement_instructions,
+    }
 
 
 GENERATION_FAILED_MESSAGE = "A IA não respondeu. Tente gerar novamente."

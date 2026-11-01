@@ -222,7 +222,7 @@ def daily_summary(*, teacher: User, starts_after, starts_before) -> dict:
 
 **Relatórios da tela.** `lesson_plan_report` e `teacher_usage` recebem `start_date`/`end_date` (datas inclusivas no `TIME_ZONE` do servidor; o fim vira o início do dia seguinte, exclusivo) e `institution` (professor com vínculo; em duas instituições, conta nas duas). Uso por professor inclui quem não gerou plano; "último plano" é de todos os tempos. A exportação separa dado e formato: `lesson_plans_table`/`teacher_usage_table` devolvem uma `ReportTable` com valores crus, e `reports/exports.py` a escreve em CSV (`;`, vírgula decimal e BOM UTF-8, para o Excel em pt-BR abrir com acento e em colunas) ou XLSX (`openpyxl`; data e número como valor, cabeçalho fixo e filtro ligado). Nos dois, texto que começa com `=`, `+`, `-` ou `@` não vira fórmula — o tema é digitado pelo professor.
 
-**Aprovação dos planos (planejado).** `lesson_plan_report` ganha total de avaliações, positivas, negativas e taxa de aprovação por `prompt_version` e `model_used`, e `lesson_plans_table` ganha as colunas de avaliação e comentário. Registrado em [`prd-lesson-plan-feedback.md`](../prd-lesson-plan-feedback.md).
+**Aprovação dos planos.** `lesson_plan_report` traz `feedback_total`, `feedback_positive`, `feedback_negative`, `approval_rate` e `approval_by_version`, uma linha por par `prompt_version` + `model_used`. `lesson_plans_table` traz as colunas de avaliação e comentário. Registrado em [`prd-lesson-plan-feedback.md`](../prd-lesson-plan-feedback.md).
 
 **Existe como domínio separado por disciplina de escopo.** Relatório novo é escopo novo: entra só com decisão registrada no PRD.
 

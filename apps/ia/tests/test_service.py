@@ -16,13 +16,18 @@ VALID_CONTENT = {
     "objectives": ["Compreender frações equivalentes"],
     "steps": [
         {"title": "Introdução", "duration_minutes": 10, "description": "Apresentar o tema."},
-        {"title": "Prática", "duration_minutes": 30, "description": "Exercícios guiados."},
+        {"title": "Prática", "duration_minutes": 40, "description": "Exercícios guiados."},
     ],
     "resources": ["Quadro", "Livro didático"],
     "assessment": "Exercícios em sala respondidos individualmente.",
 }
 
 INVALID_CONTENT = {"objectives": "isto deveria ser uma lista, não uma string"}
+
+WRONG_DURATION_CONTENT = {
+    **VALID_CONTENT,
+    "steps": [{"title": "Aula", "duration_minutes": 45, "description": "Conteúdo."}],
+}
 
 
 def test_generate_lesson_plan_valid_on_first_try(
@@ -45,7 +50,7 @@ def test_generate_lesson_plan_valid_on_first_try(
     assert result.input_tokens == 120
     assert result.output_tokens == 340
     assert result.cost > 0
-    assert result.prompt_version == "v1"
+    assert result.prompt_version == "v2"
     assert len(calls) == 1, "não deveria tentar reparo quando a primeira resposta já é válida"
 
 
@@ -230,3 +235,60 @@ def test_generate_lesson_plan_without_any_configuration_raises_permanent_error(
 
     with pytest.raises(LLMPermanentError, match="LLM_API_KEY"):
         generate_lesson_plan(sample_context)
+
+
+def test_generate_lesson_plan_repairs_steps_that_do_not_sum_to_the_duration(
+    sample_context, raw_response_factory, patch_complete_chat
+):
+    responses = [
+        raw_response_factory(content=json.dumps(WRONG_DURATION_CONTENT)),
+        raw_response_factory(content=json.dumps(VALID_CONTENT)),
+    ]
+    calls = []
+
+    def fake_complete_chat(messages, settings):
+        calls.append(messages)
+        return responses.pop(0)
+
+    patch_complete_chat(fake_complete_chat)
+
+    result = generate_lesson_plan(sample_context)
+
+    assert result.content.assessment == VALID_CONTENT["assessment"]
+    assert "a soma das durações das etapas é 45 minutos" in calls[1][1]["content"]
+    assert "exatamente 50" in calls[1][1]["content"]
+
+
+def test_generate_lesson_plan_fails_when_repair_keeps_the_wrong_duration(
+    sample_context, raw_response_factory, patch_complete_chat
+):
+    def fake_complete_chat(messages, settings):
+        return raw_response_factory(content=json.dumps(WRONG_DURATION_CONTENT))
+
+    patch_complete_chat(fake_complete_chat)
+
+    with pytest.raises(LLMPermanentError, match="soma das durações"):
+        generate_lesson_plan(sample_context)
+
+
+def test_generate_lesson_plan_with_previous_content_uses_refinement_messages(
+    sample_context, raw_response_factory, patch_complete_chat
+):
+    context = {
+        **sample_context,
+        "previous_content": VALID_CONTENT,
+        "refinement_instructions": "Detalhe mais a prática.",
+    }
+    calls = []
+
+    def fake_complete_chat(messages, settings):
+        calls.append(messages)
+        return raw_response_factory(content=json.dumps(VALID_CONTENT))
+
+    patch_complete_chat(fake_complete_chat)
+
+    generate_lesson_plan(context)
+
+    assert len(calls) == 1
+    assert "Refinamento:" in calls[0][0]["content"]
+    assert "Detalhe mais a prática." in calls[0][1]["content"]

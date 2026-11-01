@@ -1,7 +1,7 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from .models import LessonPlan
+from .models import FeedbackRating, LessonPlan, LessonPlanFeedback
 
 
 class PlanStepSerializer(serializers.Serializer):
@@ -21,8 +21,16 @@ class PlanContentSerializer(serializers.Serializer):
     assessment = serializers.CharField()
 
 
+class LessonPlanFeedbackSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LessonPlanFeedback
+        fields = ["rating", "comment", "created_at", "updated_at"]
+        read_only_fields = fields
+
+
 class LessonPlanSerializer(serializers.ModelSerializer):
     content = serializers.SerializerMethodField()
+    feedback = serializers.SerializerMethodField()
 
     class Meta:
         model = LessonPlan
@@ -34,9 +42,12 @@ class LessonPlanSerializer(serializers.ModelSerializer):
             "topic",
             "duration_minutes",
             "notes",
+            "refined_from",
+            "refinement_instructions",
             "status",
             "content",
             "error_message",
+            "feedback",
             "model_used",
             "prompt_version",
             "input_tokens",
@@ -53,6 +64,12 @@ class LessonPlanSerializer(serializers.ModelSerializer):
     @extend_schema_field(PlanContentSerializer(allow_null=True))
     def get_content(self, lesson_plan: LessonPlan) -> dict | None:
         return lesson_plan.content
+
+    @extend_schema_field(LessonPlanFeedbackSerializer(allow_null=True))
+    def get_feedback(self, lesson_plan: LessonPlan) -> dict | None:
+        # o reverso de `OneToOneField` levanta exceção quando não há avaliação
+        feedback = getattr(lesson_plan, "feedback", None)
+        return LessonPlanFeedbackSerializer(feedback).data if feedback else None
 
 
 class LessonPlanListQuerySerializer(serializers.Serializer):
@@ -71,3 +88,13 @@ class LessonPlanCreateSerializer(serializers.Serializer):
     # como obrigatório. O padrão (50 e "") fica em `services.request_generation`.
     duration_minutes = serializers.IntegerField(min_value=1, required=False)
     notes = serializers.CharField(required=False, allow_blank=True)
+
+
+class LessonPlanFeedbackInputSerializer(serializers.Serializer):
+    rating = serializers.ChoiceField(choices=FeedbackRating.choices)
+    # Sem `default` pelo mesmo motivo de `duration_minutes`: o padrão fica no service.
+    comment = serializers.CharField(required=False, allow_blank=True, max_length=1000)
+
+
+class LessonPlanRefineSerializer(serializers.Serializer):
+    instructions = serializers.CharField(max_length=1000)

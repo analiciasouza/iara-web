@@ -880,7 +880,7 @@ Em `LessonPlan`, persistir:
 
 Sem isso não dá para responder "por que este plano saiu ruim", nem comparar Qwen com OpenAI, nem estimar custo. É barato agora e **impossível reconstruir depois**.
 
-**Feedback do professor (decisão 28, planejado).** Cruzar a avaliação do plano com `prompt_version` e `model_used` mede a qualidade percebida. Refinar cria um novo plano para que cada avaliação continue ligada ao conteúdo avaliado. Produto em [`prd-lesson-plan-feedback.md`](../prd-lesson-plan-feedback.md).
+**Feedback do professor (decisão 28).** Cruzar a avaliação do plano com `prompt_version` e `model_used` mede a qualidade percebida. Refinar cria um novo plano para que cada avaliação continue ligada ao conteúdo avaliado. Produto em [`prd-lesson-plan-feedback.md`](../prd-lesson-plan-feedback.md).
 
 ### 7.8 Cronograma — instâncias materializadas, não regra de recorrência
 

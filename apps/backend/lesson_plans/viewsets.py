@@ -9,10 +9,13 @@ from . import services
 from .models import LessonPlan
 from .serializers import (
     LessonPlanCreateSerializer,
+    LessonPlanFeedbackInputSerializer,
+    LessonPlanFeedbackSerializer,
     LessonPlanListQuerySerializer,
+    LessonPlanRefineSerializer,
     LessonPlanSerializer,
 )
-from .services import InvalidRetryError
+from .services import InvalidRetryError, PlanNotCompletedError
 
 
 class LessonPlanGenerationThrottle(UserRateThrottle):
@@ -26,20 +29,27 @@ class LessonPlanViewSet(
     mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):
-    """`GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/`, `POST .../retry/` (§6.1)."""
+    """`GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/` e as ações do plano (§6.1):
+    `POST .../retry/`, `PUT .../feedback/` e `POST .../refine/`.
+    """
 
     def get_queryset(self):
         # É este filtro — não a permission class — que faz recurso de outro professor
         # devolver 404 (§6.3, regra 8 do CLAUDE.md).
-        return LessonPlan.objects.filter(teacher=self.request.user)
+        return LessonPlan.objects.filter(teacher=self.request.user).select_related("feedback")
 
     def get_serializer_class(self):
         if self.action == "create":
             return LessonPlanCreateSerializer
+        if self.action == "feedback":
+            return LessonPlanFeedbackInputSerializer
+        if self.action == "refine":
+            return LessonPlanRefineSerializer
         return LessonPlanSerializer
 
     def get_throttles(self):
-        if self.action == "create":
+        # mesmo escopo nas duas ações: cada refinamento consome a cota diária de geração
+        if self.action in ("create", "refine"):
             return [LessonPlanGenerationThrottle()]
         return super().get_throttles()
 
@@ -73,3 +83,33 @@ class LessonPlanViewSet(
         except InvalidRetryError as exc:
             raise ValidationError({"status": [str(exc)]}) from exc
         return Response(LessonPlanSerializer(lesson_plan).data)
+
+    @extend_schema(
+        request=LessonPlanFeedbackInputSerializer, responses=LessonPlanFeedbackSerializer
+    )
+    @action(detail=True, methods=["put"], url_path="feedback")
+    def feedback(self, request, pk=None):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            feedback = services.save_feedback(
+                lesson_plan=self.get_object(), **serializer.validated_data
+            )
+        except PlanNotCompletedError as exc:
+            raise ValidationError({"status": [str(exc)]}) from exc
+        return Response(LessonPlanFeedbackSerializer(feedback).data)
+
+    @extend_schema(request=LessonPlanRefineSerializer, responses={202: LessonPlanSerializer})
+    @action(detail=True, methods=["post"], url_path="refine")
+    def refine(self, request, pk=None):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            refined_plan = services.request_refinement(
+                lesson_plan=self.get_object(), **serializer.validated_data
+            )
+        except PlanNotCompletedError as exc:
+            raise ValidationError({"status": [str(exc)]}) from exc
+        return Response(
+            LessonPlanSerializer(refined_plan).data, status=status.HTTP_202_ACCEPTED
+        )

@@ -5,7 +5,7 @@ from django.db.models import Avg, Count, F, Max, Prefetch, Q
 from django.utils import timezone
 
 from accounts.models import Institution, Membership, Role, User
-from lesson_plans.models import LessonPlan, PlanStatus
+from lesson_plans.models import FeedbackRating, LessonPlan, PlanStatus
 from schedule.models import Activity, Lesson
 
 _IN_PROGRESS = (PlanStatus.PENDING, PlanStatus.PROCESSING)
@@ -102,6 +102,21 @@ def _breakdown(lesson_plans, field: str) -> list[dict]:
     ]
 
 
+def _approval_by_version(lesson_plans) -> list[dict]:
+    """Aprovação por `prompt_version` + `model_used`: mudar só um dos dois muda a qualidade."""
+    rows = (
+        lesson_plans.filter(feedback__isnull=False)
+        .values("prompt_version", "model_used")
+        .annotate(
+            total=Count("id"),
+            positive=Count("id", filter=Q(feedback__rating=FeedbackRating.POSITIVE)),
+            negative=Count("id", filter=Q(feedback__rating=FeedbackRating.NEGATIVE)),
+        )
+        .order_by("-prompt_version", "-total", "model_used")
+    )
+    return [{**row, "approval_rate": _rate(row["positive"], row["total"])} for row in rows]
+
+
 def lesson_plan_report(
     *,
     start_date: date | None = None,
@@ -121,6 +136,9 @@ def lesson_plan_report(
     average = lesson_plans.filter(
         status=PlanStatus.COMPLETED, generated_at__isnull=False
     ).aggregate(duration=Avg(F("generated_at") - F("created_at")))["duration"]
+    approval = _approval_by_version(lesson_plans)
+    feedback_positive = sum(row["positive"] for row in approval)
+    feedback_total = sum(row["total"] for row in approval)
     return {
         **counts,
         "success_rate": _rate(counts["completed"], counts["total"]),
@@ -129,6 +147,11 @@ def lesson_plan_report(
         ),
         "by_subject": _breakdown(lesson_plans, "subject"),
         "by_grade": _breakdown(lesson_plans, "grade"),
+        "feedback_total": feedback_total,
+        "feedback_positive": feedback_positive,
+        "feedback_negative": feedback_total - feedback_positive,
+        "approval_rate": _rate(feedback_positive, feedback_total),
+        "approval_by_version": approval,
     }
 
 
@@ -190,10 +213,18 @@ def _generation_seconds(plan: LessonPlan) -> float | None:
     return round((plan.generated_at - plan.created_at).total_seconds(), 1)
 
 
+def _feedback_cells(plan: LessonPlan) -> list[str | None]:
+    feedback = getattr(plan, "feedback", None)
+    return [feedback.get_rating_display(), feedback.comment] if feedback else [None, None]
+
+
 def lesson_plans_table(**filters) -> ReportTable:
     """Um plano por linha, do mais antigo ao mais recente."""
     lesson_plans = (
-        filtered_lesson_plans(**filters).select_related("teacher").distinct().order_by("created_at")
+        filtered_lesson_plans(**filters)
+        .select_related("teacher", "feedback")
+        .distinct()
+        .order_by("created_at")
     )
     return ReportTable(
         title="Planos de aula",
@@ -208,6 +239,8 @@ def lesson_plans_table(**filters) -> ReportTable:
             "Status",
             "Modelo de IA",
             "Tempo de geração (s)",
+            "Avaliação",
+            "Comentário da avaliação",
         ],
         rows=[
             [
@@ -220,6 +253,7 @@ def lesson_plans_table(**filters) -> ReportTable:
                 plan.get_status_display(),
                 plan.model_used,
                 _generation_seconds(plan),
+                *_feedback_cells(plan),
             ]
             for plan in lesson_plans
         ],

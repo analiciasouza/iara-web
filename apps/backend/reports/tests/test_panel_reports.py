@@ -13,7 +13,7 @@ from accounts.tests.factories import (
     MembershipFactory,
     UserFactory,
 )
-from lesson_plans.models import LessonPlan, PlanStatus
+from lesson_plans.models import FeedbackRating, LessonPlan, LessonPlanFeedback, PlanStatus
 from lesson_plans.tests.factories import LessonPlanFactory
 from reports import exports, services
 
@@ -75,7 +75,62 @@ class TestLessonPlanReport:
             "average_generation_seconds": None,
             "by_subject": [],
             "by_grade": [],
+            "feedback_total": 0,
+            "feedback_positive": 0,
+            "feedback_negative": 0,
+            "approval_rate": 0.0,
+            "approval_by_version": [],
         }
+
+    def test_approval_is_split_by_prompt_version_and_model(self) -> None:
+        for prompt_version, model_used, rating in [
+            ("v1", "qwen-plus", FeedbackRating.NEGATIVE),
+            ("v2", "qwen-plus", FeedbackRating.POSITIVE),
+            ("v2", "qwen-plus", FeedbackRating.POSITIVE),
+            ("v2", "qwen-plus", FeedbackRating.NEGATIVE),
+            ("v2", "gpt-4o-mini", FeedbackRating.POSITIVE),
+        ]:
+            rated = plan(
+                created_at=at(MARCH_1),
+                status=PlanStatus.COMPLETED,
+                prompt_version=prompt_version,
+                model_used=model_used,
+            )
+            LessonPlanFeedback.objects.create(lesson_plan=rated, rating=rating)
+        plan(created_at=at(MARCH_1), status=PlanStatus.COMPLETED, prompt_version="v2")
+
+        report = services.lesson_plan_report()
+
+        assert report["feedback_total"] == 5
+        assert report["feedback_positive"] == 3
+        assert report["feedback_negative"] == 2
+        assert report["approval_rate"] == 60.0
+        assert report["approval_by_version"] == [
+            {
+                "prompt_version": "v2",
+                "model_used": "qwen-plus",
+                "total": 3,
+                "positive": 2,
+                "negative": 1,
+                "approval_rate": 66.7,
+            },
+            {
+                "prompt_version": "v2",
+                "model_used": "gpt-4o-mini",
+                "total": 1,
+                "positive": 1,
+                "negative": 0,
+                "approval_rate": 100.0,
+            },
+            {
+                "prompt_version": "v1",
+                "model_used": "qwen-plus",
+                "total": 1,
+                "positive": 0,
+                "negative": 1,
+                "approval_rate": 0.0,
+            },
+        ]
 
     def test_breakdown_by_subject_and_grade_ordered_by_total(self) -> None:
         for subject, grade, status in [
@@ -187,14 +242,22 @@ class TestCsvExports:
 
         assert lines[0] == (
             "\ufeffData;Professor;E-mail;Disciplina;Série;Tema;Status;Modelo de IA;"
-            "Tempo de geração (s)"
+            "Tempo de geração (s);Avaliação;Comentário da avaliação"
         )
         assert lines[1] == (
             "01/03/2026 09:00;Bia;bia@escola.com;História;9º ano;Revolução;Concluído;"
-            "qwen-plus;8,3"
+            "qwen-plus;8,3;;"
         )
-        assert lines[2].endswith(";Erro;;")
+        assert lines[2].endswith(";Erro;;;;")
         assert len(lines) == 3
+
+    def test_lesson_plans_csv_has_rating_and_neutralized_comment(self) -> None:
+        rated = plan(created_at=at(MARCH_1), status=PlanStatus.COMPLETED)
+        LessonPlanFeedback.objects.create(
+            lesson_plan=rated, rating=FeedbackRating.NEGATIVE, comment="=muito curto"
+        )
+
+        assert csv_lines(services.lesson_plans_table())[1].endswith(";Ruim;'=muito curto")
 
     def test_teacher_usage_csv(self) -> None:
         teacher = MembershipFactory(
@@ -241,7 +304,7 @@ class TestXlsxExports:
         assert rows[2][8] is None
         assert len(rows) == 3
         assert sheet.freeze_panes == "A2"
-        assert sheet.auto_filter.ref == "A1:I3"
+        assert sheet.auto_filter.ref == "A1:K3"
 
     def test_teacher_usage_xlsx_counts_are_numbers(self) -> None:
         teacher = UserFactory(name="Bia")

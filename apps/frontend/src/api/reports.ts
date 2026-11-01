@@ -7,6 +7,7 @@ import type { components } from "./types.gen";
 export type ReportSummary = components["schemas"]["Summary"];
 export type LessonPlanReport = components["schemas"]["LessonPlanReport"];
 export type BreakdownRow = components["schemas"]["BreakdownRow"];
+export type ApprovalRow = components["schemas"]["ApprovalRow"];
 export type TeacherUsage = components["schemas"]["TeacherUsage"];
 
 /** `GET /reports/summary/` — os três números do Dashboard. */

@@ -314,10 +314,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description `GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/`, `POST .../retry/` (§6.1). */
+        /**
+         * @description `GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/` e as ações do plano (§6.1):
+         *     `POST .../retry/`, `PUT .../feedback/` e `POST .../refine/`.
+         */
         get: operations["lesson_plans_list"];
         put?: never;
-        /** @description `GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/`, `POST .../retry/` (§6.1). */
+        /**
+         * @description `GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/` e as ações do plano (§6.1):
+         *     `POST .../retry/`, `PUT .../feedback/` e `POST .../refine/`.
+         */
         post: operations["lesson_plans_create"];
         delete?: never;
         options?: never;
@@ -332,12 +338,58 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description `GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/`, `POST .../retry/` (§6.1). */
+        /**
+         * @description `GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/` e as ações do plano (§6.1):
+         *     `POST .../retry/`, `PUT .../feedback/` e `POST .../refine/`.
+         */
         get: operations["lesson_plans_retrieve"];
         put?: never;
         post?: never;
-        /** @description `GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/`, `POST .../retry/` (§6.1). */
+        /**
+         * @description `GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/` e as ações do plano (§6.1):
+         *     `POST .../retry/`, `PUT .../feedback/` e `POST .../refine/`.
+         */
         delete: operations["lesson_plans_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lesson-plans/{id}/feedback/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description `GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/` e as ações do plano (§6.1):
+         *     `POST .../retry/`, `PUT .../feedback/` e `POST .../refine/`.
+         */
+        put: operations["lesson_plans_feedback_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lesson-plans/{id}/refine/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description `GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/` e as ações do plano (§6.1):
+         *     `POST .../retry/`, `PUT .../feedback/` e `POST .../refine/`.
+         */
+        post: operations["lesson_plans_refine_create"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -352,7 +404,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description `GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/`, `POST .../retry/` (§6.1). */
+        /**
+         * @description `GET/POST /lesson-plans/`, `GET/DELETE /lesson-plans/{id}/` e as ações do plano (§6.1):
+         *     `POST .../retry/`, `PUT .../feedback/` e `POST .../refine/`.
+         */
         post: operations["lesson_plans_retry_create"];
         delete?: never;
         options?: never;
@@ -861,6 +916,15 @@ export interface components {
             starts_at: string;
             reminder_enabled?: boolean;
         };
+        ApprovalRow: {
+            prompt_version: string;
+            model_used: string;
+            total: number;
+            positive: number;
+            negative: number;
+            /** Format: double */
+            approval_rate: number;
+        };
         BreakdownRow: {
             name: string;
             total: number;
@@ -943,9 +1007,13 @@ export interface components {
             readonly topic: string;
             readonly duration_minutes: number;
             readonly notes: string;
+            /** Format: uuid */
+            readonly refined_from: string | null;
+            readonly refinement_instructions: string;
             readonly status: components["schemas"]["StatusEnum"];
             readonly content: components["schemas"]["PlanContent"] | null;
             readonly error_message: string;
+            readonly feedback: components["schemas"]["LessonPlanFeedback"] | null;
             readonly model_used: string;
             readonly prompt_version: string;
             readonly input_tokens: number | null;
@@ -967,6 +1035,21 @@ export interface components {
             duration_minutes?: number;
             notes?: string;
         };
+        LessonPlanFeedback: {
+            readonly rating: components["schemas"]["RatingEnum"];
+            readonly comment: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        LessonPlanFeedbackInput: {
+            rating: components["schemas"]["RatingEnum"];
+            comment?: string;
+        };
+        LessonPlanRefine: {
+            instructions: string;
+        };
         /** @description Só para documentação do schema (`drf-spectacular`) — não valida entrada. */
         LessonPlanReport: {
             total: number;
@@ -979,6 +1062,12 @@ export interface components {
             average_generation_seconds: number | null;
             by_subject: components["schemas"]["BreakdownRow"][];
             by_grade: components["schemas"]["BreakdownRow"][];
+            feedback_total: number;
+            feedback_positive: number;
+            feedback_negative: number;
+            /** Format: double */
+            approval_rate: number;
+            approval_by_version: components["schemas"]["ApprovalRow"][];
         };
         Logout: {
             refresh: string;
@@ -1316,6 +1405,12 @@ export interface components {
             expo_token: string;
             platform: components["schemas"]["PlatformEnum"];
         };
+        /**
+         * @description * `POSITIVE` - Bom
+         *     * `NEGATIVE` - Ruim
+         * @enum {string}
+         */
+        RatingEnum: "POSITIVE" | "NEGATIVE";
         /**
          * @description * `TEACHER` - Professor
          *     * `ADMIN` - Administrador
@@ -2340,6 +2435,78 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    lesson_plans_feedback_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonPlanFeedbackInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["LessonPlanFeedbackInput"];
+                "multipart/form-data": components["schemas"]["LessonPlanFeedbackInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonPlanFeedback"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    lesson_plans_refine_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonPlanRefine"];
+                "application/x-www-form-urlencoded": components["schemas"]["LessonPlanRefine"];
+                "multipart/form-data": components["schemas"]["LessonPlanRefine"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonPlan"];
+                };
             };
             /** @description Erro */
             default: {

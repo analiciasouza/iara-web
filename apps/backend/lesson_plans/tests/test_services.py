@@ -10,11 +10,11 @@ from django.utils import timezone
 from accounts.tests.factories import UserFactory
 from ai_providers.tests.factories import PLAIN_API_KEY, AIProviderFactory
 from lesson_plans import services
-from lesson_plans.models import LessonPlan, PlanStatus
+from lesson_plans.models import FeedbackRating, LessonPlan, LessonPlanFeedback, PlanStatus
 from lesson_plans.signals import generation_finished
 from lesson_plans.tasks import fail_stale_generations_task, generate_lesson_plan_task
 
-from .factories import LessonPlanFactory
+from .factories import LessonPlanFactory, LessonPlanFeedbackFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -409,3 +409,153 @@ class TestFailStaleGenerations:
         schedule = settings.CELERY_BEAT_SCHEDULE["fail-stale-generations"]
 
         assert schedule["task"] == "lesson_plans.tasks.fail_stale_generations_task"
+
+
+COMPLETED_CONTENT = _fake_generated_plan().content.model_dump()
+
+
+class TestSaveFeedback:
+    def test_creates_feedback_for_completed_plan(self) -> None:
+        lesson_plan = LessonPlanFactory(status=PlanStatus.COMPLETED)
+
+        feedback = services.save_feedback(
+            lesson_plan=lesson_plan, rating=FeedbackRating.POSITIVE, comment="Muito bom."
+        )
+
+        assert feedback.lesson_plan == lesson_plan
+        assert feedback.rating == FeedbackRating.POSITIVE
+        assert feedback.comment == "Muito bom."
+
+    def test_rating_again_replaces_the_previous_feedback(self) -> None:
+        lesson_plan = LessonPlanFactory(status=PlanStatus.COMPLETED)
+        services.save_feedback(
+            lesson_plan=lesson_plan, rating=FeedbackRating.POSITIVE, comment="Bom."
+        )
+
+        services.save_feedback(lesson_plan=lesson_plan, rating=FeedbackRating.NEGATIVE)
+
+        feedback = LessonPlanFeedback.objects.get(lesson_plan=lesson_plan)
+        assert feedback.rating == FeedbackRating.NEGATIVE
+        assert feedback.comment == ""
+
+    @pytest.mark.parametrize(
+        "status", [PlanStatus.PENDING, PlanStatus.PROCESSING, PlanStatus.FAILED]
+    )
+    def test_rejects_plan_that_is_not_completed(self, status: str) -> None:
+        lesson_plan = LessonPlanFactory(status=status)
+
+        with pytest.raises(services.PlanNotCompletedError):
+            services.save_feedback(lesson_plan=lesson_plan, rating=FeedbackRating.POSITIVE)
+
+
+class TestRequestRefinement:
+    def test_creates_pending_copy_without_touching_the_original(
+        self, django_capture_on_commit_callbacks, monkeypatch
+    ) -> None:
+        enqueued = []
+        monkeypatch.setattr(generate_lesson_plan_task, "delay", enqueued.append)
+        original = LessonPlanFactory(
+            status=PlanStatus.COMPLETED,
+            content=COMPLETED_CONTENT,
+            notes="Turma agitada.",
+            model_used="gpt-4o-mini",
+        )
+        LessonPlanFeedbackFactory(lesson_plan=original)
+        updated_at = original.updated_at
+
+        with django_capture_on_commit_callbacks(execute=True):
+            refined = services.request_refinement(
+                lesson_plan=original, instructions="Mais exercícios."
+            )
+
+        assert refined.id != original.id
+        assert refined.teacher == original.teacher
+        assert refined.status == PlanStatus.PENDING
+        assert refined.content is None
+        assert refined.model_used == ""
+        assert refined.notes == "Turma agitada."
+        assert refined.refined_from == original
+        assert refined.refinement_instructions == "Mais exercícios."
+        assert enqueued == [str(refined.id)]
+        original.refresh_from_db()
+        assert original.content == COMPLETED_CONTENT
+        assert original.updated_at == updated_at
+        assert original.feedback.rating == FeedbackRating.POSITIVE
+
+    def test_task_is_not_enqueued_before_commit(self, monkeypatch) -> None:
+        enqueued = []
+        monkeypatch.setattr(generate_lesson_plan_task, "delay", enqueued.append)
+        original = LessonPlanFactory(status=PlanStatus.COMPLETED)
+
+        services.request_refinement(lesson_plan=original, instructions="Ajuste.")
+
+        assert enqueued == []
+
+    @pytest.mark.parametrize(
+        "status", [PlanStatus.PENDING, PlanStatus.PROCESSING, PlanStatus.FAILED]
+    )
+    def test_rejects_plan_that_is_not_completed(self, status: str) -> None:
+        lesson_plan = LessonPlanFactory(status=status)
+
+        with pytest.raises(services.PlanNotCompletedError):
+            services.request_refinement(lesson_plan=lesson_plan, instructions="Ajuste.")
+
+        assert LessonPlan.objects.count() == 1
+
+    def test_deleting_the_original_keeps_the_refined_plan(self) -> None:
+        original = LessonPlanFactory(status=PlanStatus.COMPLETED)
+        refined = services.request_refinement(lesson_plan=original, instructions="Ajuste.")
+
+        original.delete()
+
+        refined.refresh_from_db()
+        assert refined.refined_from is None
+
+
+class TestRunRefinementGeneration:
+    def test_sends_previous_content_and_instructions_but_never_the_comment(
+        self, monkeypatch
+    ) -> None:
+        contexts = []
+
+        def fake_generate(context, settings=None):
+            contexts.append(context)
+            return _fake_generated_plan()
+
+        monkeypatch.setattr(ia, "generate_lesson_plan", fake_generate)
+        original = LessonPlanFactory(status=PlanStatus.COMPLETED, content=COMPLETED_CONTENT)
+        LessonPlanFeedbackFactory(lesson_plan=original, comment="Comentário privado.")
+        refined = services.request_refinement(lesson_plan=original, instructions="Mais jogos.")
+
+        services.run_generation(str(refined.id))
+
+        refined.refresh_from_db()
+        assert refined.status == PlanStatus.COMPLETED
+        assert contexts[0]["previous_content"] == COMPLETED_CONTENT
+        assert contexts[0]["refinement_instructions"] == "Mais jogos."
+        assert "Comentário privado." not in str(contexts[0])
+
+    def test_regular_generation_sends_no_refinement_fields(self, monkeypatch) -> None:
+        contexts = []
+
+        def fake_generate(context, settings=None):
+            contexts.append(context)
+            return _fake_generated_plan()
+
+        monkeypatch.setattr(ia, "generate_lesson_plan", fake_generate)
+
+        services.run_generation(str(LessonPlanFactory().id))
+
+        assert "previous_content" not in contexts[0]
+
+    def test_fails_when_the_original_was_deleted_before_generating(self, monkeypatch) -> None:
+        monkeypatch.setattr(ia, "generate_lesson_plan", pytest.fail)
+        original = LessonPlanFactory(status=PlanStatus.COMPLETED, content=COMPLETED_CONTENT)
+        refined = services.request_refinement(lesson_plan=original, instructions="Ajuste.")
+        original.delete()
+
+        services.run_generation(str(refined.id))
+
+        refined.refresh_from_db()
+        assert refined.status == PlanStatus.FAILED
+        assert "plano original foi apagado" in refined.error_message
