@@ -11,9 +11,10 @@ const fieldBoxClass =
 const inputVariants = cva(fieldBoxClass, {
 	variants: {
 		density: {
-			default: "h-12 rounded-2xl p-3 text-field",
-			// Formulário de conteúdo de Bem-estar, com muitos campos na mesma tela.
-			compact: "h-10 rounded-xl px-3 py-2 text-sm",
+			default: "h-10 rounded-xl px-3 py-2 text-sm",
+			// Login: o tamanho do layout de autenticação do Figma, com ícone e
+			// botão "Mostrar senha" posicionados sobre um campo de 48px.
+			comfortable: "h-12 rounded-2xl p-3 text-field",
 		},
 	},
 	defaultVariants: { density: "default" },

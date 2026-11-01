@@ -178,7 +178,7 @@ function MediaUpload({ moduleId, onBusyChange, onNotice }: MediaUploadProps) {
 
 	return (
 		<div className="grid gap-2">
-			<Label htmlFor={inputId} variant="field" density="compact">
+			<Label htmlFor={inputId} variant="field">
 				Adicionar anexo/imagem
 			</Label>
 			<FileUpload
@@ -186,7 +186,6 @@ function MediaUpload({ moduleId, onBusyChange, onNotice }: MediaUploadProps) {
 				accept={ACCEPTED_FILE_TYPES}
 				multiple
 				hint={UPLOAD_HINT}
-				density="compact"
 				onFilesChange={(files) => void uploadFiles(files)}
 				disabled={isUploading}
 				isUploading={isUploading}

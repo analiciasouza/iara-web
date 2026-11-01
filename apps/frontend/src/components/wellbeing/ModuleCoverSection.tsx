@@ -104,14 +104,13 @@ export default function ModuleCoverSection({
 			)}
 
 			<div className="grid gap-2">
-				<Label htmlFor={inputId} variant="field" density="compact">
+				<Label htmlFor={inputId} variant="field">
 					{cover ? "Trocar capa" : "Adicionar capa"}
 				</Label>
 				<FileUpload
 					id={inputId}
 					accept={COVER_CONTENT_TYPES.join(",")}
 					hint={COVER_HINT}
-					density="compact"
 					uploadingLabel="Enviando capa…"
 					onFilesChange={upload}
 					disabled={setCover.isPending}

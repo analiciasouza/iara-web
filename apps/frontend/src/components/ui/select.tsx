@@ -12,36 +12,22 @@ const SelectValue = SelectPrimitive.Value;
 
 // Pílula preenchida do select "Visibilidade" do formulário de conteúdo.
 const FILLED_TRIGGER =
-	"h-11 max-w-85.75 px-5 text-base font-semibold shadow-select-filled focus-visible:ring-ring/50 aria-invalid:ring-3 aria-invalid:ring-destructive/40";
+	"h-9 max-w-85.75 rounded-2xl px-4 text-sm font-semibold shadow-select-filled focus-visible:ring-ring/50 aria-invalid:ring-3 aria-invalid:ring-destructive/40";
 
 const selectTriggerVariants = cva(
-	"flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-2xl outline-none transition-[color,box-shadow] focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:truncate",
+	"flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 outline-none transition-[color,box-shadow] focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:truncate",
 	{
 		variants: {
 			variant: {
 				// Mesma caixa "lavanda" do Input.
 				field:
-					"h-12 border border-input bg-background p-3 text-field text-foreground shadow-field focus-visible:border-ring focus-visible:ring-ring/40 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground",
+					"h-10 rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground shadow-field focus-visible:border-ring focus-visible:ring-ring/40 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground",
 				"filled-secondary": `${FILLED_TRIGGER} bg-secondary text-secondary-foreground`,
 				// No Figma o texto sobre o verde é `surface`, o token `background`.
 				"filled-primary": `${FILLED_TRIGGER} bg-primary text-background`,
 			},
-			// Ver `Input`: a versão compacta do formulário de conteúdo de Bem-estar.
-			density: { default: "", compact: "" },
 		},
-		compoundVariants: [
-			{
-				variant: "field",
-				density: "compact",
-				className: "h-10 rounded-xl px-3 py-2 text-sm",
-			},
-			{
-				variant: ["filled-primary", "filled-secondary"],
-				density: "compact",
-				className: "h-9 px-4 text-sm",
-			},
-		],
-		defaultVariants: { variant: "field", density: "default" },
+		defaultVariants: { variant: "field" },
 	},
 );
 
@@ -51,14 +37,13 @@ type SelectTriggerProps = ComponentProps<typeof SelectPrimitive.Trigger> &
 function SelectTrigger({
 	className,
 	variant,
-	density,
 	children,
 	...props
 }: SelectTriggerProps) {
 	return (
 		<SelectPrimitive.Trigger
 			data-slot="select-trigger"
-			className={cn(selectTriggerVariants({ variant, density }), className)}
+			className={cn(selectTriggerVariants({ variant }), className)}
 			{...props}
 		>
 			{children}

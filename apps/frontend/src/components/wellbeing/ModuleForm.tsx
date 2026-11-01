@@ -156,7 +156,7 @@ export default function ModuleForm({
 						<div className="grid w-full gap-2">
 							<output className="sr-only">Carregando categorias…</output>
 							<Skeleton className="h-5 w-32" />
-							<Skeleton className="h-12 w-full" />
+							<Skeleton className="h-10 w-full" />
 						</div>
 					)}
 					{categories.isError && (
@@ -329,11 +329,9 @@ function ModuleFields({
 					name="title"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel variant="field" density="compact">
-								Título
-							</FormLabel>
+							<FormLabel variant="field">Título</FormLabel>
 							<FormControl>
-								<Input density="compact" autoComplete="off" {...field} />
+								<Input autoComplete="off" {...field} />
 							</FormControl>
 							<FormMessage />
 						</FormItem>
@@ -344,11 +342,9 @@ function ModuleFields({
 					name="summary"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel variant="field" density="compact">
-								Resumo
-							</FormLabel>
+							<FormLabel variant="field">Resumo</FormLabel>
 							<FormControl>
-								<Input density="compact" autoComplete="off" {...field} />
+								<Input autoComplete="off" {...field} />
 							</FormControl>
 							<FormMessage />
 						</FormItem>
@@ -359,11 +355,9 @@ function ModuleFields({
 					name="body"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel variant="field" density="compact">
-								Conteúdo (Markdown)
-							</FormLabel>
+							<FormLabel variant="field">Conteúdo (Markdown)</FormLabel>
 							<FormControl>
-								<Textarea density="compact" {...field} />
+								<Textarea {...field} />
 							</FormControl>
 							<FormMessage />
 						</FormItem>
@@ -376,12 +370,7 @@ function ModuleFields({
 						render={({ field, fieldState }) => (
 							<FormItem>
 								{/* Nome do grupo: `label` só nomeia um controle, e aqui são vários. */}
-								<Label
-									asChild
-									variant="field"
-									density="compact"
-									data-error={!!fieldState.error}
-								>
+								<Label asChild variant="field" data-error={!!fieldState.error}>
 									<span id={categoryLabelId}>Categoria</span>
 								</Label>
 								<FormControl>
@@ -408,9 +397,7 @@ function ModuleFields({
 						name="is_published"
 						render={({ field }) => (
 							<FormItem className="w-full max-w-85.75">
-								<FormLabel variant="field" density="compact">
-									Visibilidade
-								</FormLabel>
+								<FormLabel variant="field">Visibilidade</FormLabel>
 								<Select
 									value={field.value ? PUBLISHED_OPTION : DRAFT_OPTION}
 									onValueChange={(option) =>
@@ -421,7 +408,6 @@ function ModuleFields({
 										<SelectTrigger
 											ref={field.ref}
 											variant={visibilityVariant}
-											density="compact"
 											onBlur={field.onBlur}
 										>
 											<SelectValue />
@@ -453,11 +439,9 @@ function ModuleFields({
 							name="link_title"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel variant="field" density="compact">
-										Título do link
-									</FormLabel>
+									<FormLabel variant="field">Título do link</FormLabel>
 									<FormControl>
-										<Input density="compact" autoComplete="off" {...field} />
+										<Input autoComplete="off" {...field} />
 									</FormControl>
 									<FormMessage />
 								</FormItem>
@@ -468,12 +452,9 @@ function ModuleFields({
 							name="link_url"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel variant="field" density="compact">
-										Link (URL)
-									</FormLabel>
+									<FormLabel variant="field">Link (URL)</FormLabel>
 									<FormControl aria-describedby={linkHintId}>
 										<Input
-											density="compact"
 											type="url"
 											inputMode="url"
 											autoComplete="off"
@@ -506,12 +487,9 @@ function ModuleFields({
 						name="position"
 						render={({ field }) => (
 							<FormItem className="w-full max-w-xs">
-								<FormLabel variant="field" density="compact">
-									Posição
-								</FormLabel>
+								<FormLabel variant="field">Posição</FormLabel>
 								<FormControl>
 									<Input
-										density="compact"
 										type="number"
 										inputMode="numeric"
 										min={0}
@@ -576,7 +554,7 @@ function CategoryOption({ category }: { category: WellbeingCategory }) {
 	return (
 		<div className="flex items-center gap-2">
 			<RadioGroupItem id={optionId} value={category.id} />
-			<Label htmlFor={optionId} variant="option" density="compact">
+			<Label htmlFor={optionId} variant="option">
 				{category.name}
 			</Label>
 		</div>

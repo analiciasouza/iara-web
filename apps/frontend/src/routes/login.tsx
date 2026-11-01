@@ -98,11 +98,12 @@ function LoginPage() {
 							name="email"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>E-mail</FormLabel>
+									<FormLabel density="comfortable">E-mail</FormLabel>
 									<div className="relative">
 										<FieldIcon icon={Mail} />
 										<FormControl>
 											<Input
+												density="comfortable"
 												type="email"
 												autoComplete="email"
 												className="pl-11"
@@ -119,11 +120,12 @@ function LoginPage() {
 							name="password"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>Senha</FormLabel>
+									<FormLabel density="comfortable">Senha</FormLabel>
 									<div className="relative">
 										<FieldIcon icon={Lock} />
 										<FormControl>
 											<Input
+												density="comfortable"
 												type={isPasswordVisible ? "text" : "password"}
 												autoComplete="current-password"
 												className="px-11"

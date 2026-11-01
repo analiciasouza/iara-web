@@ -28,9 +28,9 @@ Tamanhos além de `default` e `icon`: `wide` (largura fixa, par de ações do fo
 
 **Estilo único: campo lavanda com rótulo visível acima.** Vale para o painel inteiro (Login, Professores, Bem-estar) e mora nos primitivos `input`, `textarea` e no gatilho do `select` — não se estiliza campo na tela. O estilo "contorno" (fundo branco) deixou de existir.
 
-- Caixa: fundo `background`, borda `input`, sombra `shadow-field`, texto `text-field`, altura 48px; textarea com altura mínima ⚠️ ~154px.
-- Rótulo: `Label` acima do campo. Variantes: `default` (16px), `field` (18px medium em `label`, formulário de conteúdo) e `option` (texto ao lado de um botão de opção).
-- **Densidade `compact`** (padrão do projeto, decisão da usuária em 01/11/2026): `density="compact"` em `Input`, `Textarea`, `Label`, `SelectTrigger` e `FileUpload` deixa campo com 40px e texto `text-sm`, textarea com mínimo de 96px e redimensionável só na vertical, pílula do select com 36px e rótulo em `text-sm`. Só o formulário de conteúdo de Bem-estar usa; o padrão das outras telas não mudou. `density` e não `size`, que já é atributo nativo do `<input>`.
+- Caixa: fundo `background`, borda `input`, sombra `shadow-field`, texto `text-sm`, altura 40px, raio `rounded-xl`; textarea com altura mínima de 96px, redimensionável só na vertical. **Decisão da usuária (01/11/2026):** o Figma tem campos de 48px com `text-field` (17px), achados grandes demais; o painel inteiro usa o tamanho menor. O Login mantém o do Figma com `density="comfortable"` no `Input` e no `Label` (ícone e botão "Mostrar senha" posicionados para 48px).
+- Rótulo: `Label` acima do campo, em `text-sm` (14px). Variantes: `default` (medium), `field` (medium em `label`, formulário de conteúdo) e `option` (texto ao lado de um botão de opção). No Login, `density="comfortable"` volta a 16px.
+- Botão dentro do campo ("Mostrar chave" de Modelo de IA): `size-9`, centrado na vertical sobre o campo de 40px.
 - Campo com ícone (Login, como no Figma): o ícone decorativo fica sobre o campo, à esquerda, e o `Input` ganha `pl-11` (`px-11` quando há botão à direita, como "Mostrar senha"). É composição na tela, não variante do primitivo.
 - **Decisão da usuária:** o Figma põe o nome dentro do campo, sem rótulo; o rótulo visível acima foi escolhido por acessibilidade (`ui-accessibility` passo 3). Não voltar ao texto de dica como único nome do campo.
 - Select — variantes do gatilho:
@@ -88,7 +88,7 @@ Um componente só para desativar professor, excluir conteúdo e remover anexo. N
 
 ## FileUpload
 
-- Área com fundo `background`, borda **contínua** fina em `primary`, altura mínima ⚠️ ~175px; em `density="compact"`, 96px com ícone de 28px e instrução em `text-sm`.
+- Área com fundo `background`, borda **contínua** fina em `primary`, altura mínima de 96px (o frame tem ⚠️ ~175px; reduzido pela usuária em 01/11/2026), ícone de 28px e instrução em `text-sm`.
 - Centro: ícone de upload em `primary` e a instrução (`hint`); o padrão é "Envie o documento arrastando para esta área ou selecionando no seu dispositivo.", e anexos e capa passam a própria, com os limites.
 - **Envio direto:** escolher ou soltar chama `onFilesChange` com a lista de arquivos e quem usa o componente inicia o upload. Com `multiple` (anexos), vários de uma vez, enviados um por vez com "Enviando <nome> (1 de 3)…"; sem `multiple` (capa), só o primeiro. Não há campo "Tipo", "Legenda" nem botão de enviar; o componente não conhece `kind` nem `caption`.
 - `kind` é deduzido do tipo MIME em `components/wellbeing/media-file.ts`: `image/*` → `IMAGE`, `application/pdf` → `PDF`, `video/*` → `VIDEO`. Outro tipo é recusado com mensagem abaixo da área. `caption` não é enviada.

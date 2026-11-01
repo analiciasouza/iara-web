@@ -51,7 +51,7 @@ Tamanhos ⚠️ estimados pela proporção dos frames de 1440 px, salvo os marca
 | Título de página (`h1`) | ~24px / 600 | `foreground` | "Gerenciador de usuários" |
 | Título de cartão ou seção | ~24px / 400 | `foreground` | "Lista de conteúdo", "Cadastro de conteúdo" |
 | Rótulo de campo | 18px / 500 ✅ | `label` | "Título", "Visibilidade" |
-| Texto do campo | 17px ✅ — token `text-field` | `foreground` | valor digitado no campo lavanda |
+| Texto do campo | 17px ✅ — token `text-field` no Login; 14px (`text-sm`) no resto do painel, por decisão da usuária (01/11/2026) | `foreground` | valor digitado no campo lavanda |
 | Corpo, linha de tabela, item de menu | ~14–16px / 400 | `foreground` | linhas da tabela |
 | Cabeçalho de tabela | ~16px / 500 | `primary-strong-foreground` | "Nome", "Email" |
 | Descrição e auxiliar | ~14px / 400 | `foreground` ou `muted-foreground` | descrição da página, "Enviado dia…" |

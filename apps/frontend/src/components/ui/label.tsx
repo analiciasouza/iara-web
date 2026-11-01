@@ -8,16 +8,16 @@ const labelVariants = cva(
 	{
 		variants: {
 			variant: {
-				default: "text-base font-medium text-foreground",
+				default: "text-sm font-medium text-foreground",
 				// Rótulo do formulário de conteúdo ("Categoria", "Visibilidade").
-				field: "text-lg font-medium text-label",
+				field: "text-sm font-medium text-label",
 				// Texto ao lado de um botão de opção.
-				option: "text-base font-normal text-foreground",
+				option: "text-sm font-normal text-foreground",
 			},
-			// Vem depois de `variant`: o tamanho compacto vence o de qualquer variante.
+			// Login: acompanha o `Input` `comfortable` do layout de autenticação.
 			density: {
 				default: "",
-				compact: "text-sm",
+				comfortable: "text-base",
 			},
 		},
 		defaultVariants: { variant: "default", density: "default" },
