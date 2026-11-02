@@ -48,6 +48,8 @@
 	--text-auth-title: 1.75rem;
 	--shadow-field: 0 4px 2px rgba(0, 0, 0, 0.25);
 	--shadow-select-filled: 0 4px 4px rgba(0, 0, 0, 0.25);
+	/* Sombra leve de cartão (docs/design: `shadow-card`, a confirmar no Figma). */
+	--shadow-card: 0 1px 3px rgb(0 0 0 / 0.08);
 }
 
 @theme inline {

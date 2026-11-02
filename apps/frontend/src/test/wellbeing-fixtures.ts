@@ -29,6 +29,10 @@ export function uploadMediaRoute(moduleId: string) {
 	return `POST /api/v1/wellbeing/modules/${moduleId}/media/`;
 }
 
+export function coverRoute(method: "POST" | "DELETE", moduleId: string) {
+	return `${method} /api/v1/wellbeing/modules/${moduleId}/cover/`;
+}
+
 export function deleteMediaRoute(moduleId: string, mediaId: string) {
 	return `DELETE /api/v1/wellbeing/modules/${moduleId}/media/${mediaId}/`;
 }
@@ -96,6 +100,7 @@ export const PUBLISHED_MODULE: WellbeingModule = {
 	body: "# Higiene do sono\n\nDurma bem.",
 	link_url: "https://www.youtube.com/watch?v=sono123",
 	link_title: "Vídeo: rotina do sono",
+	cover: "http://api.test/media/wellbeing/covers/2026/03/sono.jpg",
 	is_published: true,
 	position: 0,
 	media: [PDF_MEDIA],
@@ -111,6 +116,7 @@ export const DRAFT_MODULE: WellbeingModule = {
 	body: "",
 	link_url: "",
 	link_title: "",
+	cover: null,
 	is_published: false,
 	position: 3,
 	media: [],

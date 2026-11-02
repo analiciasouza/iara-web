@@ -1,12 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useId, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { getErrorMessage } from "#/api/errors";
 import {
 	useCreateWellbeingModule,
 	useUpdateWellbeingModule,
-	useUploadWellbeingMedia,
 	useWellbeingCategories,
 	type WellbeingCategory,
 	type WellbeingModule,
@@ -15,6 +15,11 @@ import ErrorState from "#/components/ErrorState";
 import FormActions from "#/components/FormActions";
 import StatusNotice from "#/components/StatusNotice";
 import { Button } from "#/components/ui/button";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "#/components/ui/collapsible";
 import {
 	Form,
 	FormControl,
@@ -37,6 +42,7 @@ import {
 import { Skeleton } from "#/components/ui/skeleton";
 import { Textarea } from "#/components/ui/textarea";
 import { applyApiErrorToForm } from "#/lib/form-errors";
+import ModuleCoverSection from "./ModuleCoverSection";
 import ModuleMediaSection from "./ModuleMediaSection";
 import { MODULE_PUBLICATION_LABELS } from "./module-labels";
 
@@ -63,7 +69,9 @@ export default function ModuleForm({
 	const categories = useWellbeingCategories();
 	const createModule = useCreateWellbeingModule();
 	const updateModule = useUpdateWellbeingModule();
-	const uploadMedia = useUploadWellbeingMedia();
+	// Envio de capa ou de anexo em andamento: o rodapé trava até terminar.
+	const [isCoverBusy, setIsCoverBusy] = useState(false);
+	const [isMediaBusy, setIsMediaBusy] = useState(false);
 	// No cadastro, o id só existe depois do primeiro "Salvar".
 	const [moduleId, setModuleId] = useState(module?.id ?? null);
 	// O link salvo exibido no formulário; no cadastro, só existe depois de salvar.
@@ -87,15 +95,15 @@ export default function ModuleForm({
 		setModuleId(created.id);
 		setSavedModule(created);
 		setNotice(
-			`Conteúdo ${values.title} cadastrado. Agora você pode adicionar anexos.`,
+			`Conteúdo ${values.title} cadastrado. Agora você pode adicionar a capa e os anexos.`,
 		);
 	};
 
 	return (
 		<section aria-labelledby={titleId}>
-			{/* min-h-11: o título fica na mesma altura do título da lista, que divide a linha com um botão. */}
-			<div className="flex min-h-11 items-center pb-6">
-				<h2 id={titleId} className="text-2xl font-normal text-foreground">
+			{/* min-h-9: o título fica na mesma altura do título da lista, que divide a linha com um botão. */}
+			<div className="flex min-h-9 items-center pb-4">
+				<h2 id={titleId} className="text-lg font-normal text-foreground">
 					{moduleId ? "Editar conteúdo" : "Cadastro de conteúdo"}
 				</h2>
 			</div>
@@ -113,24 +121,31 @@ export default function ModuleForm({
 							onSave={save}
 						/>
 						{moduleId ? (
-							<ModuleMediaSection
-								moduleId={moduleId}
-								uploadMedia={uploadMedia}
-								onNotice={setNotice}
-							/>
+							<>
+								<ModuleCoverSection
+									moduleId={moduleId}
+									onBusyChange={setIsCoverBusy}
+									onNotice={setNotice}
+								/>
+								<ModuleMediaSection
+									moduleId={moduleId}
+									onBusyChange={setIsMediaBusy}
+									onNotice={setNotice}
+								/>
+							</>
 						) : (
-							// O upload exige o id do conteúdo; sem este aviso o cadastro parece não ter anexos.
+							// O upload exige o id do conteúdo; sem este aviso o cadastro parece não ter capa nem anexos.
 							<p className="text-sm text-muted-foreground">
-								Salve o conteúdo para adicionar anexos.
+								Salve o conteúdo para adicionar a capa e os anexos.
 							</p>
 						)}
 						<FormActions
 							variant="page"
 							formId={formId}
 							submitLabel="Salvar"
-							// Durante o envio de um anexo o rodapé trava, mas nada está sendo salvo.
+							// Durante o envio de capa ou anexo o rodapé trava, mas nada está sendo salvo.
 							pendingLabel={isSaving ? "Salvando…" : "Salvar"}
-							isPending={isSaving || uploadMedia.isPending}
+							isPending={isSaving || isCoverBusy || isMediaBusy}
 							onCancel={onClose}
 						/>
 					</div>
@@ -141,7 +156,7 @@ export default function ModuleForm({
 						<div className="grid w-full gap-2">
 							<output className="sr-only">Carregando categorias…</output>
 							<Skeleton className="h-5 w-32" />
-							<Skeleton className="h-12 w-full" />
+							<Skeleton className="h-10 w-full" />
 						</div>
 					)}
 					{categories.isError && (
@@ -274,6 +289,27 @@ function ModuleFields({
 		},
 	});
 
+	const { errors } = form.formState;
+	const hasLinkError =
+		errors.link_url !== undefined || errors.link_title !== undefined;
+	const hasPositionError = errors.position !== undefined;
+	// Fechadas por padrão para encurtar o formulário; o link salvo abre a dele.
+	const [isLinkOpen, setIsLinkOpen] = useState(
+		Boolean(module?.link_url || module?.link_title),
+	);
+	const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
+	// Erro num campo recolhido abre a seção, senão a mensagem ficaria escondida.
+	useEffect(() => {
+		if (hasLinkError) {
+			setIsLinkOpen(true);
+		}
+	}, [hasLinkError]);
+	useEffect(() => {
+		if (hasPositionError) {
+			setIsAdvancedOpen(true);
+		}
+	}, [hasPositionError]);
+
 	const submit = (values: ModuleValues) =>
 		onSave(values).catch((error: unknown) =>
 			applyApiErrorToForm(error, form.setError, MODULE_FIELDS),
@@ -327,73 +363,35 @@ function ModuleFields({
 						</FormItem>
 					)}
 				/>
-				<FormField
-					control={form.control}
-					name="link_title"
-					render={({ field }) => (
-						<FormItem>
-							<FormLabel variant="field">Título do link</FormLabel>
-							<FormControl>
-								<Input autoComplete="off" {...field} />
-							</FormControl>
-							<FormMessage />
-						</FormItem>
-					)}
-				/>
-				<FormField
-					control={form.control}
-					name="link_url"
-					render={({ field }) => (
-						<FormItem>
-							<FormLabel variant="field">Link (URL)</FormLabel>
-							<FormControl aria-describedby={linkHintId}>
-								<Input
-									type="url"
-									inputMode="url"
-									autoComplete="off"
-									{...field}
-								/>
-							</FormControl>
-							<p id={linkHintId} className="text-sm text-foreground">
-								Opcional. Ex.: um vídeo do YouTube. Use um endereço https://
-							</p>
-							<FormMessage />
-							{savedModule?.link_url && (
-								<SavedLink
-									url={savedModule.link_url}
-									title={savedModule.link_title}
-								/>
-							)}
-						</FormItem>
-					)}
-				/>
-				<FormField
-					control={form.control}
-					name="category"
-					render={({ field, fieldState }) => (
-						<FormItem>
-							{/* Nome do grupo: `label` só nomeia um controle, e aqui são vários. */}
-							<Label asChild variant="field" data-error={!!fieldState.error}>
-								<span id={categoryLabelId}>Categoria</span>
-							</Label>
-							<FormControl>
-								<RadioGroup
-									ref={field.ref}
-									aria-labelledby={categoryLabelId}
-									value={field.value}
-									onValueChange={field.onChange}
-									onBlur={field.onBlur}
-								>
-									{categories.map((category) => (
-										<CategoryOption key={category.id} category={category} />
-									))}
-								</RadioGroup>
-							</FormControl>
-							<FormMessage />
-						</FormItem>
-					)}
-				/>
-				<div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+				<div className="grid items-start gap-4 md:grid-cols-2">
+					<FormField
+						control={form.control}
+						name="category"
+						render={({ field, fieldState }) => (
+							<FormItem>
+								{/* Nome do grupo: `label` só nomeia um controle, e aqui são vários. */}
+								<Label asChild variant="field" data-error={!!fieldState.error}>
+									<span id={categoryLabelId}>Categoria</span>
+								</Label>
+								<FormControl>
+									<RadioGroup
+										ref={field.ref}
+										aria-labelledby={categoryLabelId}
+										value={field.value}
+										onValueChange={field.onChange}
+										onBlur={field.onBlur}
+										// Meia largura: duas opções por linha em vez das quatro do frame.
+										className="gap-y-2 lg:grid-cols-2"
+									>
+										{categories.map((category) => (
+											<CategoryOption key={category.id} category={category} />
+										))}
+									</RadioGroup>
+								</FormControl>
+								<FormMessage />
+							</FormItem>
+						)}
+					/>
 					<FormField
 						control={form.control}
 						name="is_published"
@@ -428,11 +426,67 @@ function ModuleFields({
 							</FormItem>
 						)}
 					/>
+				</div>
+
+				<FormSection
+					title="Link externo (opcional)"
+					open={isLinkOpen}
+					onOpenChange={setIsLinkOpen}
+				>
+					<div className="grid items-start gap-4 md:grid-cols-2">
+						<FormField
+							control={form.control}
+							name="link_title"
+							render={({ field }) => (
+								<FormItem>
+									<FormLabel variant="field">Título do link</FormLabel>
+									<FormControl>
+										<Input autoComplete="off" {...field} />
+									</FormControl>
+									<FormMessage />
+								</FormItem>
+							)}
+						/>
+						<FormField
+							control={form.control}
+							name="link_url"
+							render={({ field }) => (
+								<FormItem>
+									<FormLabel variant="field">Link (URL)</FormLabel>
+									<FormControl aria-describedby={linkHintId}>
+										<Input
+											type="url"
+											inputMode="url"
+											autoComplete="off"
+											{...field}
+										/>
+									</FormControl>
+									<p id={linkHintId} className="text-xs text-foreground">
+										Ex.: vídeo do YouTube. Use https://
+									</p>
+									<FormMessage />
+								</FormItem>
+							)}
+						/>
+					</div>
+					{savedModule?.link_url && (
+						<SavedLink
+							url={savedModule.link_url}
+							title={savedModule.link_title}
+						/>
+					)}
+				</FormSection>
+
+				<FormSection
+					title="Avançado"
+					open={isAdvancedOpen}
+					onOpenChange={setIsAdvancedOpen}
+				>
 					<FormField
 						control={form.control}
 						name="position"
 						render={({ field }) => (
-							<FormItem className="w-full max-w-85.75">
+							<FormItem className="w-full max-w-xs">
 								<FormLabel variant="field">Posição</FormLabel>
 								<FormControl>
 									<Input
@@ -452,9 +506,45 @@ function ModuleFields({
 							</FormItem>
 						)}
 					/>
-				</div>
+				</FormSection>
 			</form>
 		</Form>
+	);
+}
+
+type FormSectionProps = {
+	title: string;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	children: ReactNode;
+};
+
+/** Grupo de campos recolhível, no padrão do "Avançado" do diálogo de modelo de IA. */
+function FormSection({
+	title,
+	open,
+	onOpenChange,
+	children,
+}: FormSectionProps) {
+	return (
+		<Collapsible open={open} onOpenChange={onOpenChange}>
+			<CollapsibleTrigger asChild>
+				<Button variant="ghost" className="-ml-4 px-4">
+					<ChevronDown
+						aria-hidden="true"
+						className={
+							open
+								? "rotate-180 motion-safe:transition-transform"
+								: "motion-safe:transition-transform"
+						}
+					/>
+					{title}
+				</Button>
+			</CollapsibleTrigger>
+			<CollapsibleContent className="grid gap-4 pt-2">
+				{children}
+			</CollapsibleContent>
+		</Collapsible>
 	);
 }
 

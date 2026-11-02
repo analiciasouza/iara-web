@@ -155,6 +155,10 @@ describe("layout autenticado", () => {
 		expect(
 			await within(screen.getByRole("banner")).findByText(ADMIN_ME.name),
 		).toBeInTheDocument();
+		// O nome em texto saiu da barra superior; só a logo identifica o painel.
+		expect(
+			within(screen.getByRole("banner")).queryByText("IARA"),
+		).not.toBeInTheDocument();
 	});
 
 	it("destaca só o item ativo do menu com as cores de primary", async () => {

@@ -8,25 +8,30 @@ const labelVariants = cva(
 	{
 		variants: {
 			variant: {
-				default: "text-base font-medium text-foreground",
+				default: "text-sm font-medium text-foreground",
 				// Rótulo do formulário de conteúdo ("Categoria", "Visibilidade").
-				field: "text-lg font-medium text-label",
+				field: "text-sm font-medium text-label",
 				// Texto ao lado de um botão de opção.
-				option: "text-base font-normal text-foreground",
+				option: "text-sm font-normal text-foreground",
+			},
+			// Login: acompanha o `Input` `comfortable` do layout de autenticação.
+			density: {
+				default: "",
+				comfortable: "text-base",
 			},
 		},
-		defaultVariants: { variant: "default" },
+		defaultVariants: { variant: "default", density: "default" },
 	},
 );
 
 type LabelProps = ComponentProps<typeof LabelPrimitive.Root> &
 	VariantProps<typeof labelVariants>;
 
-function Label({ className, variant, ...props }: LabelProps) {
+function Label({ className, variant, density, ...props }: LabelProps) {
 	return (
 		<LabelPrimitive.Root
 			data-slot="label"
-			className={cn(labelVariants({ variant }), className)}
+			className={cn(labelVariants({ variant, density }), className)}
 			{...props}
 		/>
 	);

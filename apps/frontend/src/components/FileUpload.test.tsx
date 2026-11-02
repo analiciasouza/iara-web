@@ -12,15 +12,19 @@ const HINT =
 function renderUpload(
 	overrides: Partial<ComponentProps<typeof FileUpload>> = {},
 ) {
-	const onFileChange = vi.fn();
+	const onFilesChange = vi.fn();
 	const view = render(
 		<>
 			<Label htmlFor="attachment">Adicionar anexo</Label>
-			<FileUpload id="attachment" onFileChange={onFileChange} {...overrides} />
+			<FileUpload
+				id="attachment"
+				onFilesChange={onFilesChange}
+				{...overrides}
+			/>
 		</>,
 	);
 	return {
-		onFileChange,
+		onFilesChange,
 		input: screen.getByLabelText("Adicionar anexo"),
 		view,
 	};
@@ -40,11 +44,11 @@ describe("FileUpload", () => {
 
 	it("avisa o arquivo escolhido pelo seletor do dispositivo", async () => {
 		const user = userEvent.setup();
-		const { onFileChange, input } = renderUpload();
+		const { onFilesChange, input } = renderUpload();
 
 		await user.upload(input, PDF_FILE);
 
-		expect(onFileChange).toHaveBeenCalledExactlyOnceWith(PDF_FILE);
+		expect(onFilesChange).toHaveBeenCalledExactlyOnceWith([PDF_FILE]);
 	});
 
 	it("é alcançável pelo teclado", async () => {
@@ -57,15 +61,15 @@ describe("FileUpload", () => {
 	});
 
 	it("ignora o seletor fechado sem escolher arquivo", () => {
-		const { onFileChange, input } = renderUpload();
+		const { onFilesChange, input } = renderUpload();
 
 		fireEvent.change(input, { target: { files: [] } });
 
-		expect(onFileChange).not.toHaveBeenCalled();
+		expect(onFilesChange).not.toHaveBeenCalled();
 	});
 
 	it("aceita o arquivo solto na área e destaca a área enquanto ele é arrastado", () => {
-		const { onFileChange, input, view } = renderUpload();
+		const { onFilesChange, input, view } = renderUpload();
 		const area = view.container.querySelector('[data-slot="file-upload"]');
 
 		fireEvent.dragEnter(input);
@@ -75,12 +79,12 @@ describe("FileUpload", () => {
 		expect(fireEvent.dragOver(input)).toBe(false);
 
 		fireEvent.drop(input, { dataTransfer: { files: [PDF_FILE] } });
-		expect(onFileChange).toHaveBeenCalledExactlyOnceWith(PDF_FILE);
+		expect(onFilesChange).toHaveBeenCalledExactlyOnceWith([PDF_FILE]);
 		expect(area).toHaveAttribute("data-dragging", "false");
 	});
 
 	it("tira o destaque quando o arquivo sai da área e ignora o que não é arquivo", () => {
-		const { onFileChange, input, view } = renderUpload();
+		const { onFilesChange, input, view } = renderUpload();
 		const area = view.container.querySelector('[data-slot="file-upload"]');
 
 		fireEvent.dragEnter(input);
@@ -88,7 +92,7 @@ describe("FileUpload", () => {
 		expect(area).toHaveAttribute("data-dragging", "false");
 
 		fireEvent.drop(input, { dataTransfer: { files: [] } });
-		expect(onFileChange).not.toHaveBeenCalled();
+		expect(onFilesChange).not.toHaveBeenCalled();
 	});
 
 	it("durante o envio, mostra progresso indeterminado, anuncia e trava o campo", () => {
@@ -103,6 +107,42 @@ describe("FileUpload", () => {
 		expect(input).toBeDisabled();
 	});
 
+	it("com multiple, avisa todos os arquivos escolhidos ou soltos, na ordem", async () => {
+		const user = userEvent.setup();
+		const image = new File(["png"], "quarto.png", { type: "image/png" });
+		const { onFilesChange, input } = renderUpload({ multiple: true });
+		expect(input).toHaveAttribute("multiple");
+
+		await user.upload(input, [PDF_FILE, image]);
+		fireEvent.drop(input, { dataTransfer: { files: [image, PDF_FILE] } });
+
+		expect(onFilesChange).toHaveBeenNthCalledWith(1, [PDF_FILE, image]);
+		expect(onFilesChange).toHaveBeenNthCalledWith(2, [image, PDF_FILE]);
+	});
+
+	it("sem multiple, fica só com o primeiro dos arquivos soltos", () => {
+		const image = new File(["png"], "quarto.png", { type: "image/png" });
+		const { onFilesChange, input } = renderUpload();
+
+		fireEvent.drop(input, { dataTransfer: { files: [PDF_FILE, image] } });
+
+		expect(onFilesChange).toHaveBeenCalledExactlyOnceWith([PDF_FILE]);
+	});
+
+	it("usa a instrução e o rótulo de progresso de quem usa o componente", () => {
+		const { input } = renderUpload({
+			hint: "Envie a capa.",
+			uploadingLabel: "Enviando capa…",
+			isUploading: true,
+		});
+
+		expect(input).toHaveAccessibleDescription("Envie a capa.");
+		expect(
+			screen.getByRole("progressbar", { name: "Enviando capa…" }),
+		).toBeInTheDocument();
+		expect(screen.getByRole("status")).toHaveTextContent("Enviando capa…");
+	});
+
 	it("soma a mensagem de erro do campo à descrição", () => {
 		render(
 			<>
@@ -110,7 +150,7 @@ describe("FileUpload", () => {
 					aria-label="Adicionar anexo"
 					aria-invalid="true"
 					aria-describedby="file-error"
-					onFileChange={() => {}}
+					onFilesChange={() => {}}
 				/>
 				<p id="file-error">Tipo de arquivo não suportado.</p>
 			</>,

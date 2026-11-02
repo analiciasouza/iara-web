@@ -18,7 +18,7 @@ O `AdminLayout` é implementado uma vez, na rota de layout `src/routes/_admin.ts
 
 ```
 ┌────────────┬─────────────────────────────────────────────────────────┐
-│ ✦ IARA     │ IARA                                                    │ ← Topbar
+│ ✦ IARA     │                                           Nome do admin │ ← Topbar
 │ Gerenciador├─────────────────────────────────────────────────────────┤
 │ WEB        │ Título da página                                        │ ← PageHeader
 │────────────│ descrição curta                      [ Cadastrar … ]    │   (mesmo bloco branco)
@@ -35,7 +35,7 @@ O `AdminLayout` é implementado uma vez, na rota de layout `src/routes/_admin.ts
 ### `Sidebar`
 
 - Fundo `card`, largura fixa ~200px ⚠️, altura da tela.
-- Topo: logotipo IARA (estrela colorida + nome) e, abaixo, "Gerenciador WEB" em texto pequeno; uma linha `border` separa o topo dos itens.
+- Topo: logotipo IARA (estrela colorida + nome) em 112 × 34px (o PNG de 138 × 42 reduzido a pedido da usuária, 01/11/2026) e, abaixo, "Gerenciador WEB" em texto pequeno; uma linha `border` separa o topo dos itens.
 - Itens, nesta ordem, cada um com ícone de traço fino + rótulo:
 
   | Rótulo | Rota | No protótipo |
@@ -53,7 +53,7 @@ O `AdminLayout` é implementado uma vez, na rota de layout `src/routes/_admin.ts
 
 ### `Topbar`
 
-- Faixa branca com "IARA" à esquerda e uma linha `border` embaixo.
+- Faixa branca com o nome do usuário logado à direita e uma linha `border` embaixo. O protótipo tem "IARA" em texto à esquerda; **saiu por decisão da usuária (01/11/2026)**, porque repetia a logo do menu lateral, logo ao lado.
 - O protótipo tem três ícones à direita (perfil, tema, notificações). **Nenhum entra:** perfil e notificações não têm tela nem endpoint; tema escuro não foi desenhado (`frontend-design-guidelines.md` §7). Fica registrado como pendência.
 
 ### `PageHeader`
@@ -66,7 +66,7 @@ O `AdminLayout` é implementado uma vez, na rota de layout `src/routes/_admin.ts
 
 ### Área de conteúdo
 
-- Fundo `background`, com espaço ⚠️ de ~32px entre o `PageHeader` e o cartão.
+- Fundo `background`, com espaço ⚠️ de ~32px entre o `PageHeader` e o cartão no frame; 24px no painel, como o padding interno do cartão (decisão da usuária em 01/11/2026).
 - Um cartão branco (`card`, raio de cartão) com o conteúdo da tela. A tela não redefine margem de página.
 
 ### `AppFooter`

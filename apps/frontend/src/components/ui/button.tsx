@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import { cn } from "#/lib/utils";
 
 const buttonVariants = cva(
-	"inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full text-base font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-5 [&_svg]:shrink-0",
+	"inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
 	{
 		variants: {
 			variant: {
@@ -19,11 +19,14 @@ const buttonVariants = cva(
 				"ghost-destructive": "text-destructive hover:bg-destructive/10",
 			},
 			size: {
-				default: "h-11 px-6",
+				default: "h-9 px-4",
+				// Login: o tamanho do layout de autenticação do Figma.
+				lg: "h-11 px-6 text-base [&_svg]:size-5",
 				// Largura fixa dos botões do rodapé de formulário em página.
-				wide: "h-11 w-44 px-6",
-				icon: "size-11",
-				"icon-lg": "size-11 [&_svg]:size-7",
+				wide: "h-9 w-36 px-4",
+				icon: "size-9",
+				// Botão dentro do campo de 48px do Login ("Mostrar senha").
+				"icon-lg": "size-11 [&_svg]:size-5",
 			},
 		},
 		defaultVariants: { variant: "default", size: "default" },

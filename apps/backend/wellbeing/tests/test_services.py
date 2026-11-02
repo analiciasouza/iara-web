@@ -156,3 +156,101 @@ class TestRemoveMedia:
 
         with pytest.raises(services.MediaNotFoundError):
             services.remove_media(module=module, media_id="nao-e-uuid")
+
+
+class TestValidateMediaFile:
+    @pytest.mark.parametrize(
+        ("kind", "content_type"),
+        [
+            (MediaKind.IMAGE, "image/png"),
+            (MediaKind.PDF, "application/pdf"),
+            (MediaKind.VIDEO, "video/mp4"),
+        ],
+    )
+    def test_accepts_file_matching_kind(self, kind: str, content_type: str) -> None:
+        file = SimpleUploadedFile("arquivo", b"x", content_type=content_type)
+
+        services.validate_media_file(kind=kind, file=file)
+
+    @pytest.mark.parametrize(
+        ("kind", "content_type"),
+        [
+            (MediaKind.IMAGE, "application/pdf"),
+            (MediaKind.PDF, "image/png"),
+            (MediaKind.VIDEO, "image/png"),
+        ],
+    )
+    def test_rejects_file_not_matching_kind(self, kind: str, content_type: str) -> None:
+        file = SimpleUploadedFile("arquivo", b"x", content_type=content_type)
+
+        with pytest.raises(services.InvalidUploadError, match="não é do tipo informado"):
+            services.validate_media_file(kind=kind, file=file)
+
+    def test_rejects_file_above_limit(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setitem(services.MEDIA_MAX_BYTES, MediaKind.IMAGE, 3)
+        file = SimpleUploadedFile("foto.jpg", b"1234", content_type="image/jpeg")
+
+        with pytest.raises(services.InvalidUploadError, match="no máximo"):
+            services.validate_media_file(kind=MediaKind.IMAGE, file=file)
+
+    def test_add_media_does_not_save_invalid_file(self) -> None:
+        module = WellbeingModuleFactory()
+        file = SimpleUploadedFile("nota.txt", b"x", content_type="text/plain")
+
+        with pytest.raises(services.InvalidUploadError):
+            services.add_media(module=module, kind=MediaKind.IMAGE, file=file)
+        assert not module.media.exists()
+
+
+def _cover(name: str = "capa.png", content: bytes = b"png") -> SimpleUploadedFile:
+    return SimpleUploadedFile(name, content, content_type="image/png")
+
+
+class TestSetCover:
+    def test_saves_cover(self) -> None:
+        module = WellbeingModuleFactory()
+
+        services.set_cover(module=module, file=_cover())
+
+        module.refresh_from_db()
+        assert module.cover.name.startswith("wellbeing/covers/")
+
+    def test_replacing_cover_deletes_previous_file(self) -> None:
+        module = services.set_cover(module=WellbeingModuleFactory(), file=_cover("antiga.png"))
+        previous_name = module.cover.name
+
+        services.set_cover(module=module, file=_cover("nova.png"))
+
+        assert module.cover.name != previous_name
+        assert not module.cover.storage.exists(previous_name)
+
+    def test_rejects_non_image(self) -> None:
+        file = SimpleUploadedFile("capa.gif", b"gif", content_type="image/gif")
+
+        with pytest.raises(services.InvalidUploadError, match="JPEG, PNG ou WebP"):
+            services.set_cover(module=WellbeingModuleFactory(), file=file)
+
+    def test_rejects_cover_above_limit(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(services, "COVER_MAX_BYTES", 2)
+
+        with pytest.raises(services.InvalidUploadError, match="no máximo"):
+            services.set_cover(module=WellbeingModuleFactory(), file=_cover(content=b"123"))
+
+
+class TestRemoveCover:
+    def test_removes_cover_and_file(self) -> None:
+        module = services.set_cover(module=WellbeingModuleFactory(), file=_cover())
+        name = module.cover.name
+
+        services.remove_cover(module=module)
+
+        module.refresh_from_db()
+        assert not module.cover
+        assert not module.cover.storage.exists(name)
+
+    def test_module_without_cover_is_unchanged(self) -> None:
+        module = WellbeingModuleFactory()
+
+        services.remove_cover(module=module)
+
+        assert not module.cover

@@ -13,6 +13,8 @@ pytestmark = pytest.mark.django_db
 
 YOUTUBE_URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 LINK_FIELDS = {"link_url", "link_title"}
+# Campo aditivo posterior ao link (capa do módulo).
+COVER_FIELDS = {"cover"}
 # Campos da leitura do módulo antes do link — nenhum deles pode sumir ou mudar.
 LEGACY_MODULE_FIELDS = {
     "id",
@@ -276,7 +278,7 @@ class TestModuleLinkThroughApi:
             authenticated_client(UserFactory()).get(f"/api/v1/wellbeing/modules/{module.id}/").data
         )
 
-        assert set(data) == LEGACY_MODULE_FIELDS | LINK_FIELDS
+        assert set(data) == LEGACY_MODULE_FIELDS | LINK_FIELDS | COVER_FIELDS
         assert (data["link_url"], data["link_title"]) == ("", "")
 
     def test_create_without_link_fields_still_works(self) -> None:
@@ -286,7 +288,7 @@ class TestModuleLinkThroughApi:
         )
 
         assert response.status_code == 201
-        assert set(response.data) == LEGACY_MODULE_FIELDS | LINK_FIELDS
+        assert set(response.data) == LEGACY_MODULE_FIELDS | LINK_FIELDS | COVER_FIELDS
         assert (response.data["link_url"], response.data["link_title"]) == ("", "")
 
 

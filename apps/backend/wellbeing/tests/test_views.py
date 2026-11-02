@@ -381,3 +381,99 @@ class TestWellbeingCategoryAdmin:
         response = authenticated_client(AdminUserFactory()).get("/api/v1/wellbeing/modules/")
 
         assert str(module.id) in [item["id"] for item in response.data["results"]]
+
+
+class TestWellbeingModuleMediaValidation:
+    def test_media_not_matching_kind_is_validation_error_on_file(self) -> None:
+        module = WellbeingModuleFactory()
+        client = authenticated_client(AdminUserFactory())
+        file = SimpleUploadedFile("guia.pdf", b"pdf", content_type="application/pdf")
+
+        response = client.post(
+            f"/api/v1/wellbeing/modules/{module.id}/media/",
+            {"kind": MediaKind.IMAGE, "file": file},
+            format="multipart",
+        )
+
+        assert response.status_code == 400
+        assert response.data["error"]["code"] == "VALIDATION"
+        assert "file" in response.data["error"]["details"]
+        assert not module.media.exists()
+
+
+class TestWellbeingModuleCoverSubRoute:
+    def _url(self, module) -> str:
+        return f"/api/v1/wellbeing/modules/{module.id}/cover/"
+
+    def _image(self) -> SimpleUploadedFile:
+        return SimpleUploadedFile("capa.jpg", b"jpg", content_type="image/jpeg")
+
+    def test_module_without_cover_returns_null(self) -> None:
+        module = WellbeingModuleFactory()
+
+        response = authenticated_client(AdminUserFactory()).get(
+            f"/api/v1/wellbeing/modules/{module.id}/"
+        )
+
+        assert response.data["cover"] is None
+
+    def test_admin_sets_cover(self) -> None:
+        module = WellbeingModuleFactory()
+
+        response = authenticated_client(AdminUserFactory()).post(
+            self._url(module), {"cover": self._image()}, format="multipart"
+        )
+
+        assert response.status_code == 200
+        assert "/wellbeing/covers/" in response.data["cover"]
+        assert response.data["id"] == str(module.id)
+
+    def test_invalid_cover_is_validation_error_on_cover(self) -> None:
+        module = WellbeingModuleFactory()
+        file = SimpleUploadedFile("capa.pdf", b"pdf", content_type="application/pdf")
+
+        response = authenticated_client(AdminUserFactory()).post(
+            self._url(module), {"cover": file}, format="multipart"
+        )
+
+        assert response.status_code == 400
+        assert "cover" in response.data["error"]["details"]
+
+    def test_missing_cover_is_validation_error(self) -> None:
+        module = WellbeingModuleFactory()
+
+        response = authenticated_client(AdminUserFactory()).post(
+            self._url(module), {}, format="multipart"
+        )
+
+        assert response.status_code == 400
+        assert "cover" in response.data["error"]["details"]
+
+    def test_admin_removes_cover(self) -> None:
+        module = WellbeingModuleFactory()
+        client = authenticated_client(AdminUserFactory())
+        client.post(self._url(module), {"cover": self._image()}, format="multipart")
+
+        response = client.delete(self._url(module))
+
+        assert response.status_code == 200
+        assert response.data["cover"] is None
+
+    def test_teacher_cannot_set_cover(self) -> None:
+        module = WellbeingModuleFactory(is_published=True)
+
+        response = authenticated_client(UserFactory()).post(
+            self._url(module), {"cover": self._image()}, format="multipart"
+        )
+
+        assert response.status_code == 403
+
+    def test_teacher_sees_cover_of_published_module(self) -> None:
+        module = WellbeingModuleFactory(is_published=True)
+        authenticated_client(AdminUserFactory()).post(
+            self._url(module), {"cover": self._image()}, format="multipart"
+        )
+
+        response = authenticated_client(UserFactory()).get("/api/v1/wellbeing/modules/")
+
+        assert "/wellbeing/covers/" in response.data["results"][0]["cover"]

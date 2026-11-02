@@ -71,6 +71,7 @@ class WellbeingModule(BaseModel):
     body = models.TextField(blank=True)              # markdown
     link_url = models.URLField(max_length=500, blank=True)    # https público
     link_title = models.CharField(max_length=200, blank=True)
+    cover = models.FileField(upload_to="wellbeing/covers/%Y/%m/", blank=True)
     is_published = models.BooleanField(default=False)
     position = models.PositiveIntegerField(default=0)
 
@@ -101,6 +102,12 @@ class WellbeingMedia(BaseModel):
 - `services.validate_external_link`, chamado por `create_module` e `update_module`, é só sintático, sem resolver DNS. Recusa esquema diferente de `https`, `localhost`, sufixos `.localhost`, `.local` e `.internal` e IP literal não público (privado, loopback, link-local, reservado, multicast, inclusive IPv4 dentro de IPv6).
 - Os dois campos andam juntos: URL sem título é erro em `link_title`, e título sem URL também. Os dois vazios removem o link. No `PATCH`, o campo que não veio vale o valor gravado.
 - O Django admin salva direto no model; `WellbeingModuleAdminForm` reaplica a mesma regra.
+
+**Capa opcional (`cover`) e limites de upload.** Decididos em 01/11/2026, a pedido da usuária:
+
+- Uma capa por módulo, imagem do card no app; sem capa, o card aparece sem imagem. É campo do próprio módulo, não item de `media`, pelo mesmo motivo do link. `FileField`, não `ImageField`: o `ImageField` exigiria o Pillow só para validar.
+- `services.set_cover` aceita JPEG, PNG ou WebP de até 5 MB e apaga do storage a capa anterior; `services.remove_cover` apaga o arquivo e esvazia o campo.
+- `services.add_media` passa a conferir o `content_type` do upload contra o `kind` e o tamanho contra o limite do tipo: imagem 10 MB, PDF 50 MB, vídeo 500 MB (o teto que o design já mostrava). Recusa volta `VALIDATION` em `file` ou `cover`. O painel confere os mesmos limites antes de enviar, só para responder mais rápido.
 
 **Nunca montar URL de arquivo à mão.** Sempre `media.file.url` — é isso que permite trocar disco local por S3 sem tocar em código.
 

@@ -295,7 +295,7 @@ export default function AIProviderDialog({
 											<Input
 												type={isKeyVisible ? "text" : "password"}
 												autoComplete="off"
-												className="pr-12"
+												className="pr-11"
 												{...field}
 											/>
 										</FormControl>
@@ -304,7 +304,8 @@ export default function AIProviderDialog({
 											size="icon"
 											aria-label="Mostrar chave"
 											aria-pressed={isKeyVisible}
-											className="absolute top-0.5 right-0.5"
+											// Centrado no campo de 40px, menor que ele.
+											className="absolute top-1/2 right-0.5 size-9 -translate-y-1/2"
 											onClick={() => setIsKeyVisible((visible) => !visible)}
 										>
 											{isKeyVisible ? (

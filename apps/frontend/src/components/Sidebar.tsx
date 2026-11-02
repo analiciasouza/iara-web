@@ -39,9 +39,9 @@ function SidebarLink({ label, to, icon: Icon, exact }: NavItem) {
 			activeOptions={{ exact }}
 			activeProps={{ className: "bg-primary text-primary-foreground" }}
 			inactiveProps={{ className: "text-foreground hover:bg-background" }}
-			className="flex h-11 items-center gap-3 rounded-l-full px-4 text-base outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50"
+			className="flex h-9 items-center gap-3 rounded-l-full px-4 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50"
 		>
-			<Icon aria-hidden="true" className="size-5 shrink-0" />
+			<Icon aria-hidden="true" className="size-4 shrink-0" />
 			{label}
 		</Link>
 	);
@@ -54,19 +54,20 @@ export default function Sidebar() {
 
 	return (
 		<aside className="sticky top-0 flex h-screen w-50 shrink-0 flex-col overflow-y-auto bg-card">
-			<div className="border-b border-border px-6 py-5">
+			<div className="border-b border-border px-6 py-4">
+				{/* 112 × 34: o PNG de 138 × 42 reduzido na mesma proporção, a pedido da usuária. */}
 				<img
 					src={iaraLogo}
 					srcSet={`${iaraLogo} 1x, ${iaraLogo2x} 2x, ${iaraLogo3x} 3x`}
 					alt="IARA"
-					width={138}
-					height={42}
+					width={112}
+					height={34}
 				/>
 				<p className="mt-1 text-xs text-muted-foreground">Gerenciador WEB</p>
 			</div>
 
-			<nav aria-label="Navegação principal" className="flex-1 py-6 pl-4">
-				<ul className="flex flex-col gap-2">
+			<nav aria-label="Navegação principal" className="flex-1 py-4 pl-4">
+				<ul className="flex flex-col gap-1">
 					{NAV_ITEMS.map((item) => (
 						<li key={item.label}>
 							<SidebarLink {...item} />

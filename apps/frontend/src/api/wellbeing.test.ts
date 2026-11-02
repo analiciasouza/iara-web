@@ -15,6 +15,7 @@ import {
 	CATEGORY_SLEEP,
 	CREATE_CATEGORY_ROUTE,
 	CREATE_MODULE_ROUTE,
+	coverRoute,
 	DRAFT_MODULE,
 	deleteCategoryRoute,
 	deleteMediaRoute,
@@ -32,6 +33,8 @@ import {
 	useDeleteWellbeingCategory,
 	useDeleteWellbeingMedia,
 	useDeleteWellbeingModule,
+	useRemoveWellbeingCover,
+	useSetWellbeingCover,
 	useUpdateWellbeingCategory,
 	useUpdateWellbeingModule,
 	useUploadWellbeingMedia,
@@ -442,5 +445,69 @@ describe("useUpdateWellbeingCategory", () => {
 			requestsTo(fetchMock, updateCategoryRoute(CATEGORY_SLEEP.id))[0].body,
 		).toEqual({ is_active: false });
 		expect(invalidate).toHaveBeenCalledWith(CATEGORIES_INVALIDATION);
+	});
+});
+
+describe("useSetWellbeingCover", () => {
+	const file = new File(["png"], "capa.png", { type: "image/png" });
+
+	it("envia só cover em multipart, sem Content-Type fixo, e invalida os módulos", async () => {
+		startSession();
+		const fetchMock = mockFetch(() => jsonResponse(200, PUBLISHED_MODULE));
+		const { invalidate, Wrapper } = createSpiedWrapper();
+
+		const { result } = renderHook(() => useSetWellbeingCover(), {
+			wrapper: Wrapper,
+		});
+		result.current.mutate({ moduleId: MODULE_ID, file });
+
+		await waitFor(() => expect(result.current.isSuccess).toBe(true));
+		const [request] = requestsTo(fetchMock, coverRoute("POST", MODULE_ID));
+		const body = request.body as FormData;
+		expect([...body.keys()]).toEqual(["cover"]);
+		expect(body.get("cover")).toBe(file);
+		expect(request.headers.has("Content-Type")).toBe(false);
+		expect(result.current.data).toEqual(PUBLISHED_MODULE);
+		expect(invalidate).toHaveBeenCalledWith(MODULES_INVALIDATION);
+	});
+
+	it("expõe o erro de validação do backend sem invalidar", async () => {
+		startSession();
+		mockFetch(() =>
+			errorResponse(400, "VALIDATION", "Dados inválidos.", {
+				cover: ["A capa deve ser uma imagem JPEG, PNG ou WebP."],
+			}),
+		);
+		const { invalidate, Wrapper } = createSpiedWrapper();
+
+		const { result } = renderHook(() => useSetWellbeingCover(), {
+			wrapper: Wrapper,
+		});
+		result.current.mutate({ moduleId: MODULE_ID, file });
+
+		await waitFor(() => expect(result.current.isError).toBe(true));
+		expect(result.current.error).toMatchObject({ code: "VALIDATION" });
+		expect(invalidate).not.toHaveBeenCalled();
+	});
+});
+
+describe("useRemoveWellbeingCover", () => {
+	it("faz DELETE na capa do módulo certo e invalida os módulos", async () => {
+		startSession();
+		const fetchMock = mockFetch(() =>
+			jsonResponse(200, { ...PUBLISHED_MODULE, cover: null }),
+		);
+		const { invalidate, Wrapper } = createSpiedWrapper();
+
+		const { result } = renderHook(() => useRemoveWellbeingCover(), {
+			wrapper: Wrapper,
+		});
+		result.current.mutate(MODULE_ID);
+
+		await waitFor(() => expect(result.current.isSuccess).toBe(true));
+		expect(requestsTo(fetchMock, coverRoute("DELETE", MODULE_ID))).toHaveLength(
+			1,
+		);
+		expect(invalidate).toHaveBeenCalledWith(MODULES_INVALIDATION);
 	});
 });

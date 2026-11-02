@@ -2,7 +2,9 @@ import type { LucideIcon } from "lucide-react";
 import { useId } from "react";
 import { Skeleton } from "#/components/ui/skeleton";
 
-const CARD_CLASS = "min-w-56 flex-1 rounded-3xl bg-background p-6 shadow-sm";
+// Borda fina e sombra leve do cartão em docs/design (`border`, `shadow-card`).
+const CARD_CLASS =
+	"min-w-44 flex-1 rounded-3xl border border-border bg-background p-4 shadow-card";
 
 type StatCardProps = {
 	title: string;
@@ -26,15 +28,15 @@ export function StatCard({
 	return (
 		<article aria-labelledby={titleId} className={CARD_CLASS}>
 			<div className="flex items-center justify-between gap-4">
-				<Heading id={titleId} className="text-base font-medium text-foreground">
+				<Heading id={titleId} className="text-sm font-medium text-foreground">
 					{title}
 				</Heading>
-				<span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
-					<Icon aria-hidden="true" className="size-5" />
+				<span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
+					<Icon aria-hidden="true" className="size-4" />
 				</span>
 			</div>
-			<p className="mt-4 text-4xl font-semibold text-foreground">{value}</p>
-			<p className="mt-2 text-sm text-foreground">{description}</p>
+			<p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
+			<p className="mt-1 text-xs text-foreground">{description}</p>
 		</article>
 	);
 }
@@ -44,11 +46,11 @@ export function StatCardSkeleton() {
 	return (
 		<div className={CARD_CLASS}>
 			<div className="flex items-center justify-between gap-4">
-				<Skeleton className="h-6 w-32" />
-				<Skeleton className="size-10 rounded-full" />
+				<Skeleton className="h-5 w-28" />
+				<Skeleton className="size-8 rounded-full" />
 			</div>
-			<Skeleton className="mt-4 h-10 w-24" />
-			<Skeleton className="mt-2 h-5 w-40" />
+			<Skeleton className="mt-2 h-8 w-20" />
+			<Skeleton className="mt-1 h-4 w-36" />
 		</div>
 	);
 }

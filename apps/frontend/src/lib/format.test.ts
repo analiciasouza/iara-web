@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	formatDate,
 	formatDuration,
+	formatFileSize,
 	formatInteger,
 	formatPercentage,
 } from "./format";
@@ -45,5 +46,19 @@ describe("formatDuration", () => {
 		[134.6, "2 min 15 s"],
 	])("formata %d segundos como %s", (value, expected) => {
 		expect(formatDuration(value)).toBe(expected);
+	});
+});
+
+describe("formatFileSize", () => {
+	it.each([
+		[512, "512 B"],
+		[1024, "1 KB"],
+		[348_160, "340 KB"],
+		[2_516_582, "2,4 MB"],
+		[10 * 1024 * 1024, "10 MB"],
+		[3 * 1024 ** 3, "3 GB"],
+		[2 * 1024 ** 4, "2.048 GB"],
+	])("%d bytes viram %s", (bytes, label) => {
+		expect(formatFileSize(bytes)).toBe(label);
 	});
 });

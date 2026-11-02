@@ -68,6 +68,10 @@ class WellbeingMediaSerializer(serializers.ModelSerializer):
 
 class WellbeingModuleSerializer(serializers.ModelSerializer):
     media = WellbeingMediaSerializer(many=True, read_only=True)
+    # `allow_null` deixa o `null` de "sem capa" explícito no schema do app.
+    cover = serializers.FileField(
+        read_only=True, allow_null=True, help_text="URL da imagem de capa; `null` sem capa."
+    )
 
     class Meta:
         model = WellbeingModule
@@ -79,6 +83,7 @@ class WellbeingModuleSerializer(serializers.ModelSerializer):
             "body",
             "link_url",
             "link_title",
+            "cover",
             "is_published",
             "position",
             "media",
@@ -144,3 +149,7 @@ class WellbeingMediaCreateSerializer(serializers.Serializer):
     # Sem `default`, como em `WellbeingModuleCreateSerializer`: o padrão fica no service.
     caption = serializers.CharField(max_length=300, required=False, allow_blank=True)
     position = serializers.IntegerField(required=False, min_value=0)
+
+
+class WellbeingModuleCoverSerializer(serializers.Serializer):
+    cover = UploadedFileField(help_text="Imagem JPEG, PNG ou WebP de até 5 MB.")

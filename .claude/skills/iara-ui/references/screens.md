@@ -83,7 +83,7 @@ Título da página e item de menu são "Bem-estar"; dentro da tela os textos seg
 
 - `PageHeader`: "Bem-estar", descrição.
 - Cartão com título "Lista de conteúdo", botão `outline` "Cadastrar conteúdo" à direita do título, com o ícone `Plus` (o frame tem `UserPlus`, sobra da tela de usuários; trocado na Fase 5), e `DataTable` paginada (`GET /wellbeing/modules/`).
-- Colunas: Título (`title`, em negrito), Categoria (`category`, pelo nome), Visibilidade (`is_published`: "Publicado" ou "Rascunho"), Ações. As células de Categoria e Visibilidade repetem o rótulo em negrito antes do valor ("Categoria: …").
+- Colunas: Capa (`cover`, miniatura 16:9 decorativa ou "Sem capa"; padrão do projeto), Título (`title`, em negrito), Categoria (`category`, pelo nome), Visibilidade (`is_published`: "Publicado" ou "Rascunho"), Ações. As células de Categoria e Visibilidade repetem o rótulo em negrito antes do valor ("Categoria: …").
 - Ações de linha: editar (lápis) e excluir (lixeira).
 
 **Cadastro e edição** — formulário **dentro do cartão, no lugar da lista**; não é diálogo nem rota nova (estado local da rota). Título do cartão: "Cadastro de conteúdo" ou "Editar conteúdo".
@@ -93,15 +93,17 @@ Título da página e item de menu são "Bem-estar"; dentro da tela os textos seg
 | `title` | Título | campo lavanda | Figma |
 | `summary` | Resumo | campo lavanda | além do Figma, mantido |
 | `body` | Conteúdo (Markdown) | textarea lavanda (markdown como texto puro) | além do Figma, mantido |
-| `link_title` | Título do link | campo lavanda | padrão do projeto |
-| `link_url` | Link (URL) | campo lavanda, com a dica "Opcional. Ex.: um vídeo do YouTube. Use um endereço https://" | padrão do projeto |
+| `link_title` | Título do link | campo lavanda, na seção recolhível "Link externo (opcional)" | padrão do projeto |
+| `link_url` | Link (URL) | campo lavanda ao lado do título do link, com a dica "Ex.: vídeo do YouTube. Use https://" | padrão do projeto |
 | `category` | Categoria | botões de opção em linha, com `GET /wellbeing/categories/` | Figma |
 | `is_published` | Visibilidade | select em pílula, "Publicado" / "Rascunho": cinza (`filled-secondary`) no cadastro, verde (`filled-primary`) na edição | Figma |
-| `position` | Posição | campo numérico | além do Figma, mantido |
+| `position` | Posição | campo numérico, na seção recolhível "Avançado" | além do Figma, mantido |
 
 - Endpoints: `POST /wellbeing/modules/`, `PATCH` e `DELETE /wellbeing/modules/{id}/`.
 - Link: opcional; URL e título vão juntos, e os dois vazios removem o link. Com link gravado, abaixo do campo aparece "Link salvo: <título>", abrindo em nova aba (padrão do projeto). A tabela da lista não mostra o link.
-- Anexos: rótulo "Adicionar anexo/imagem", `FileUpload` com envio direto e a lista de anexos por nome de arquivo (`components.md`). O upload (`POST /wellbeing/modules/{id}/media/`, `multipart` com `kind` e `file`) exige o conteúdo já criado: depois de cadastrar, a tela fica no formulário em modo edição, com a área de anexos. Remoção: `DELETE /wellbeing/modules/{id}/media/{media_id}/`, com confirmação "Remover anexo".
+- Formulário compacto (padrão do projeto, decisão da usuária em 01/11/2026): campos no tamanho padrão do painel (`components.md`); Categoria e Visibilidade lado a lado a partir de `md`, com as categorias em duas colunas. "Link externo (opcional)" e "Avançado" usam o `Collapsible`, no padrão do "Avançado" de Modelo de IA: começam fechadas, a do link abre sozinha com link salvo, e as duas abrem quando há erro num campo de dentro.
+- Capa (padrão do projeto, sem frame): acima dos anexos, só com o conteúdo salvo. Prévia 16:9 de até 320px "Capa atual do conteúdo", botão `ghost-destructive` "Remover capa" (confirmação "Remover capa") e `FileUpload` "Adicionar capa"/"Trocar capa", JPEG/PNG/WebP até 5 MB. Endpoint `POST`/`DELETE /wellbeing/modules/{id}/cover/`.
+- Anexos: rótulo "Adicionar anexo/imagem", `FileUpload` com envio direto de um ou mais arquivos e a lista de anexos por nome de arquivo (`components.md`). O upload (`POST /wellbeing/modules/{id}/media/`, `multipart` com `kind` e `file`) exige o conteúdo já criado: depois de cadastrar, a tela fica no formulário em modo edição, com a área de anexos. Remoção: `DELETE /wellbeing/modules/{id}/media/{media_id}/`, com confirmação "Remover anexo".
 - Rodapé do cartão: "Cancelar" (volta para a lista) + "Salvar", em `FormActions` `variant="page"`.
 - Sem categoria cadastrada, carregando ou com erro ao carregar categorias, o formulário não aparece: fica o estado e o botão "Voltar para a lista" (não desenhado).
 - Excluir: `ConfirmDestructiveDialog` "Excluir conteúdo".
@@ -118,7 +120,6 @@ Não entra:
 |---|---|
 | Visibilidade "Público / Privado / Restrito" | Só existe `is_published` |
 | Ação "visualizar" (olho) | Não há tela de visualização no escopo |
-| Tamanho do arquivo na lista de anexos, "Máximo de 500 MB" | A API não devolve tamanho nem define limite |
 | Senha do administrador e "×" no diálogo "Excluir conteúdo" | Nenhum endpoint aceita a senha; o "×" é pendência |
 
 ## 5. Configurações — `/settings` (seção Modelo de IA, Fase IA-4)
@@ -168,14 +169,14 @@ Relatórios, Cadastros, Notificações, Configurações, Logs e Suporte, Minha C
 - Todo valor ⚠️ de `tokens.md`, incluindo a família da fonte; "Texto claro" `#FBFBFB` do Figma não aplicado.
 - Tema escuro e larguras além de 1440 px — não desenhados.
 - Ícones dos itens do menu ("Configurações" usa `Settings` do lucide); ícone de vídeo da lista de anexos (usa `Video` do lucide).
-- SVG do logo CESMAC/CITEC. O logotipo IARA e a ilustração do Login estão em `src/assets/` desde a Fase 5; o `Sidebar` usa o logotipo em PNG (1x/2x/3x) e a `Topbar` segue com o nome em texto.
+- SVG do logo CESMAC/CITEC. O logotipo IARA e a ilustração do Login estão em `src/assets/` desde a Fase 5; o `Sidebar` usa o logotipo em PNG (1x/2x/3x); a `Topbar` não repete o nome.
 - Rótulo, ícone e formato dos três números do Dashboard.
 - Telas "Instituições" e "Relatórios" inteiras — sem frame no Figma.
 - Tela "Modelo de IA" inteira (cartão, tabela, diálogo, "Avançado", textos e URLs padrão) — sem frame no Figma; URLs de Gemini e Anthropic a conferir na documentação dos provedores.
-- Bem-estar, diferenças do frame: diálogo de exclusão sem o "×"; linhas da tabela em 16px (frame ~14px); "Cancelar" do rodapé em semibold.
-- Bem-estar, não desenhados: campos "Título do link" e "Link (URL)" e o "Link salvo", confirmação "Remover anexo", estados vazio/carregando/erro, progresso do upload; paginação das tabelas.
+- Bem-estar, diferenças do frame: diálogo de exclusão sem o "×"; "Cancelar" do rodapé em semibold.
+- Bem-estar, não desenhados: campos "Título do link" e "Link (URL)" e o "Link salvo", confirmação "Remover anexo", estados vazio/carregando/erro, progresso do upload; paginação das tabelas; capa inteira (coluna, prévia, envio e remoção) e envio de vários anexos.
 - Conferência das telas rodando no navegador contra os frames — a de Bem-estar foi feita pelo código e pelas imagens exportadas.
-- Dependem de backend: pesquisa, filtro e ordenação nas listas; senha do administrador na confirmação; limite de tamanho do upload; criação de categoria de bem-estar.
+- Dependem de backend: pesquisa, filtro e ordenação nas listas; senha do administrador na confirmação; criação de categoria de bem-estar.
 - Onde fica o cadastro de instituição (`POST /institutions/`) — sem tela própria (`TODO-frontend.md`, Fase 3).
 
 Resolvido na Fase 4: campo lavanda com rótulo visível acima (decisão da usuária); valores de `foreground`, `input`, `destructive` e `muted-foreground`; `kind` deduzido do arquivo e `caption` fora do upload.

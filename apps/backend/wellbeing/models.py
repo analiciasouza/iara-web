@@ -28,6 +28,9 @@ class WellbeingModule(BaseModel):
     # preenchidos juntos; a regra vive em `services.validate_external_link`.
     link_url = models.URLField(max_length=500, blank=True)
     link_title = models.CharField(max_length=200, blank=True)
+    # Imagem de capa opcional, exibida no card do app. Tipo e tamanho são
+    # conferidos em `services.set_cover`.
+    cover = models.FileField(upload_to="wellbeing/covers/%Y/%m/", blank=True)
     is_published = models.BooleanField(default=False)
     position = models.PositiveIntegerField(default=0)
 

@@ -1,7 +1,26 @@
 import type { WellbeingMediaKind } from "#/api/wellbeing";
+import { formatFileSize } from "#/lib/format";
 
 export const UNSUPPORTED_FILE_MESSAGE =
 	"Tipo de arquivo não suportado. Envie imagem, PDF ou vídeo.";
+
+const MB = 1024 * 1024;
+
+// Espelham `MEDIA_MAX_BYTES` e `COVER_MAX_BYTES` do backend, que é quem decide:
+// conferir aqui só evita esperar o envio inteiro para ouvir a recusa.
+export const MEDIA_MAX_BYTES: Record<WellbeingMediaKind, number> = {
+	IMAGE: 10 * MB,
+	PDF: 50 * MB,
+	VIDEO: 500 * MB,
+};
+export const COVER_MAX_BYTES = 5 * MB;
+export const COVER_CONTENT_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+const KIND_LABELS: Record<WellbeingMediaKind, string> = {
+	IMAGE: "A imagem",
+	PDF: "O PDF",
+	VIDEO: "O vídeo",
+};
 
 /** `kind` que o backend espera, deduzido do tipo MIME; `null` quando não é aceito. */
 export function mediaKindFromMimeType(
@@ -15,6 +34,37 @@ export function mediaKindFromMimeType(
 	}
 	if (mimeType.startsWith("video/")) {
 		return "VIDEO";
+	}
+	return null;
+}
+
+type MediaFileCheck =
+	| { ok: true; kind: WellbeingMediaKind }
+	| { ok: false; error: string };
+
+/** Tipo e tamanho do anexo antes do envio, com a mensagem pt-BR da recusa. */
+export function checkMediaFile(file: File): MediaFileCheck {
+	const kind = mediaKindFromMimeType(file.type);
+	if (!kind) {
+		return { ok: false, error: UNSUPPORTED_FILE_MESSAGE };
+	}
+	const maxBytes = MEDIA_MAX_BYTES[kind];
+	if (file.size > maxBytes) {
+		return {
+			ok: false,
+			error: `${KIND_LABELS[kind]} deve ter no máximo ${formatFileSize(maxBytes)}.`,
+		};
+	}
+	return { ok: true, kind };
+}
+
+/** Mensagem pt-BR da recusa da capa; `null` quando ela pode ser enviada. */
+export function coverFileError(file: File): string | null {
+	if (!COVER_CONTENT_TYPES.includes(file.type)) {
+		return "A capa deve ser uma imagem JPEG, PNG ou WebP.";
+	}
+	if (file.size > COVER_MAX_BYTES) {
+		return `A capa deve ter no máximo ${formatFileSize(COVER_MAX_BYTES)}.`;
 	}
 	return null;
 }

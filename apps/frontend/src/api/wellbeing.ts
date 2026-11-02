@@ -194,3 +194,33 @@ export function useDeleteWellbeingMedia() {
 		onSuccess: () => invalidateModuleData(queryClient),
 	});
 }
+
+type CoverUploadVariables = { moduleId: string; file: File };
+
+/** `POST /wellbeing/modules/{id}/cover/` — envia a capa, substituindo a atual. */
+export function useSetWellbeingCover() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: ({ moduleId, file }: CoverUploadVariables) => {
+			const formData = new FormData();
+			formData.append("cover", file);
+			return apiClient.post("/api/v1/wellbeing/modules/{id}/cover/", {
+				params: { id: moduleId },
+				body: formData,
+			});
+		},
+		onSuccess: () => invalidateModuleData(queryClient),
+	});
+}
+
+/** `DELETE /wellbeing/modules/{id}/cover/` — tira a capa; o módulo fica sem imagem. */
+export function useRemoveWellbeingCover() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (moduleId: string) =>
+			apiClient.delete("/api/v1/wellbeing/modules/{id}/cover/", {
+				params: { id: moduleId },
+			}),
+		onSuccess: () => invalidateModuleData(queryClient),
+	});
+}

@@ -187,6 +187,17 @@ Decisão da usuária (25/10/2026): o link do e-mail de convite e de recuperaçã
 - [ ] Produção: `PASSWORD_RESET_URL` com o domínio público da API em `https`
 - [ ] App mobile: a tela "Nova senha" aberta por `iara://` deixa de ser usada pelo e-mail — fora deste repositório
 
+## Capa e limites de upload no bem-estar (branch `feature/wellbeing-cover-upload`)
+
+Decidido em 01/11/2026, a pedido da usuária. Lado do painel em [`TODO-frontend.md`](TODO-frontend.md#capa-e-upload-do-bem-estar-branch-featurewellbeing-cover-upload).
+
+- [x] `WellbeingModule.cover` (`FileField` opcional); migration `0004_module_cover`
+- [x] `POST`/`DELETE /wellbeing/modules/{id}/cover/` (só admin): `services.set_cover` aceita JPEG/PNG/WebP até 5 MB e apaga a capa anterior do storage; `services.remove_cover` apaga o arquivo
+- [x] `services.add_media` confere o `content_type` contra o `kind` e o limite por tipo (imagem 10 MB, PDF 50 MB, vídeo 500 MB); recusa vira `VALIDATION` em `file`
+- [x] `cover` na leitura do módulo (`null` sem capa): contrato só ampliado; `types.gen.ts` regenerado
+- [x] Testes de service e de view; `ruff check` limpo, `makemigrations --check` sem pendência e `pytest --cov` completo — 634 testes, 100%
+- [ ] App mobile (`professor-ia-mobile`): exibir a capa no card e deixar o card inteiro clicável
+
 ## Pendências do backend
 
 Itens de `apps/backend` e `apps/ia` que ficaram abertos nas fases 1–6 ou foram encontrados depois. Nenhum bloqueia o painel.

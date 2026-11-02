@@ -133,8 +133,8 @@ Fixadas por decisão de escopo (`architecture-core.md` §11.8) — três número
 
 **Funcionalidades:**
 - Listar categorias de bem-estar.
-- Listar e visualizar módulos publicados, com suas mídias e, quando houver, um link público opcional (ex.: vídeo do YouTube) com título próprio.
-- (Administração) Criar, editar, apagar módulos, fazer upload de mídia e definir ou remover o link; controlar o que está publicado vs. rascunho; cadastrar, editar, ativar/desativar e excluir categorias (categoria inativa some do app junto com seus módulos; excluir só sem módulo vinculado — decisão da usuária em 26/10/2026).
+- Listar e visualizar módulos publicados, com capa opcional, suas mídias e, quando houver, um link público opcional (ex.: vídeo do YouTube) com título próprio.
+- (Administração) Criar, editar, apagar módulos, fazer upload de mídia (vários arquivos de uma vez, com limite de tamanho por tipo), enviar ou remover a capa e definir ou remover o link; controlar o que está publicado vs. rascunho; cadastrar, editar, ativar/desativar e excluir categorias (categoria inativa some do app junto com seus módulos; excluir só sem módulo vinculado — decisão da usuária em 26/10/2026).
 
 **Critérios de aceite:**
 - [ ] Professor nunca vê conteúdo em rascunho.
@@ -202,7 +202,7 @@ Escopo travado em **sete telas**, decisão de produto para proteger o cronograma
 | Relatórios | Planos de aula e uso por professor, com filtro de período e instituição e exportação em CSV e Excel (§4.5) |
 | Professores | Tabela, criar/editar, vincular a instituição |
 | Instituições | Tabela, cadastrar, editar, desativar, excluir. O vínculo com o professor continua em Professores |
-| Bem-estar | Tabela de módulos, CRUD, upload de mídia, link opcional |
+| Bem-estar | Tabela de módulos com miniatura da capa, CRUD, capa, upload de mídia, link opcional |
 | Configurações | Na base do menu lateral. Seção Modelo de IA: aviso de impacto no aplicativo, provedor em uso, tabela dos cadastrados, cadastrar/editar/ativar/excluir (§4.7) |
 
 **Regra de produto:** nenhuma tela nova entra sem que outra saia. Qualquer pedido de nova tela é, por definição, uma renegociação de escopo — não uma adição. O app mobile (professor) tem seu escopo de tela descrito em `architecture-mobile.md` (fora deste PRD).

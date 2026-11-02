@@ -93,8 +93,8 @@ export default function DataTable<TData extends RowData>({
 
 	return (
 		<section aria-labelledby={titleId}>
-			<div className="flex flex-wrap items-center justify-between gap-4 pb-6">
-				<h2 id={titleId} className="text-2xl font-normal text-foreground">
+			<div className="flex flex-wrap items-center justify-between gap-4 pb-4">
+				<h2 id={titleId} className="text-lg font-normal text-foreground">
 					{title}
 				</h2>
 				{action}
@@ -107,10 +107,10 @@ export default function DataTable<TData extends RowData>({
 					<output className="sr-only">
 						{isPending ? loadingLabel : updatingLabel}
 					</output>
-					{/* -mx-8 anula o padding do ContentCard: a faixa do cabeçalho vai de ponta a ponta do cartão. */}
+					{/* -mx-6 anula o padding do ContentCard (p-6): a faixa do cabeçalho vai de ponta a ponta do cartão. */}
 					<div
 						aria-busy={isPending || isUpdating}
-						className={cn("-mx-8", isUpdating && "opacity-60")}
+						className={cn("-mx-6", isUpdating && "opacity-60")}
 					>
 						<Table aria-labelledby={titleId}>
 							<TableHeader>
@@ -159,7 +159,7 @@ export default function DataTable<TData extends RowData>({
 					{hasRows && onPaginationChange && (
 						<nav
 							aria-label="Paginação"
-							className="flex flex-wrap items-center justify-end gap-4 pt-6"
+							className="flex flex-wrap items-center justify-end gap-4 pt-4"
 						>
 							<p className="text-sm text-foreground">
 								Página {pagination.pageIndex + 1} de {table.getPageCount()}

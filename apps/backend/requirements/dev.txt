@@ -7,3 +7,6 @@ factory-boy>=3.3,<3.4
 freezegun>=1.5,<1.6
 ruff>=0.6,<0.7
 honcho>=1.1,<1.2
+# O honcho 1.1 importa `pkg_resources`, que o venv do Python 3.12+ não traz mais;
+# o setuptools 81 em diante deixa de fornecê-lo.
+setuptools>=70,<81

@@ -15,7 +15,7 @@ import { formatDuration, formatInteger, formatPercentage } from "#/lib/format";
 import BreakdownTable from "./BreakdownTable";
 import ExportButton from "./ExportButton";
 
-const STAT_ROW_CLASS = "flex flex-wrap gap-6";
+const STAT_ROW_CLASS = "flex flex-wrap gap-4";
 const STAT_SKELETON_KEYS = ["total", "completed", "failed", "rate", "time"];
 
 type LessonPlanReportSectionProps = {
@@ -35,7 +35,7 @@ export default function LessonPlanReportSection({
 	return (
 		<section aria-labelledby={titleId} className="grid gap-6">
 			<div className="flex flex-wrap items-start justify-between gap-4">
-				<h2 id={titleId} className="text-2xl font-normal text-foreground">
+				<h2 id={titleId} className="text-lg font-normal text-foreground">
 					Planos de aula
 				</h2>
 				<ExportButton

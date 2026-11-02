@@ -8,7 +8,7 @@ Medidas ⚠️ são lidas de imagem (ver `tokens.md`).
 
 ## Button
 
-Todos em pílula, altura ⚠️ ~44px.
+Todos em pílula. Frame ⚠️ ~44px; no painel, 36px (`default`, `wide` com 144px de largura e `icon`), texto `text-sm` e ícone de 16px. `lg` (44px, `text-base`) e `icon-lg` (44px) só no Login, que segue o frame (decisão da usuária em 01/11/2026).
 
 | `variant` | Visual | Uso no painel |
 |---|---|---|
@@ -28,8 +28,9 @@ Tamanhos além de `default` e `icon`: `wide` (largura fixa, par de ações do fo
 
 **Estilo único: campo lavanda com rótulo visível acima.** Vale para o painel inteiro (Login, Professores, Bem-estar) e mora nos primitivos `input`, `textarea` e no gatilho do `select` — não se estiliza campo na tela. O estilo "contorno" (fundo branco) deixou de existir.
 
-- Caixa: fundo `background`, borda `input`, sombra `shadow-field`, texto `text-field`, altura 48px; textarea com altura mínima ⚠️ ~154px.
-- Rótulo: `Label` acima do campo. Variantes: `default` (16px), `field` (18px medium em `label`, formulário de conteúdo) e `option` (texto ao lado de um botão de opção).
+- Caixa: fundo `background`, borda `input`, sombra `shadow-field`, texto `text-sm`, altura 40px, raio `rounded-xl`; textarea com altura mínima de 96px, redimensionável só na vertical. **Decisão da usuária (01/11/2026):** o Figma tem campos de 48px com `text-field` (17px), achados grandes demais; o painel inteiro usa o tamanho menor. O Login mantém o do Figma com `density="comfortable"` no `Input` e no `Label` (ícone e botão "Mostrar senha" posicionados para 48px).
+- Rótulo: `Label` acima do campo, em `text-sm` (14px). Variantes: `default` (medium), `field` (medium em `label`, formulário de conteúdo) e `option` (texto ao lado de um botão de opção). No Login, `density="comfortable"` volta a 16px.
+- Botão dentro do campo ("Mostrar chave" de Modelo de IA): `size-9`, centrado na vertical sobre o campo de 40px.
 - Campo com ícone (Login, como no Figma): o ícone decorativo fica sobre o campo, à esquerda, e o `Input` ganha `pl-11` (`px-11` quando há botão à direita, como "Mostrar senha"). É composição na tela, não variante do primitivo.
 - **Decisão da usuária:** o Figma põe o nome dentro do campo, sem rótulo; o rótulo visível acima foi escolhido por acessibilidade (`ui-accessibility` passo 3). Não voltar ao texto de dica como único nome do campo.
 - Select — variantes do gatilho:
@@ -55,8 +56,8 @@ Tamanhos além de `default` e `icon`: `wide` (largura fixa, par de ações do fo
 
 - Título de seção acima, à esquerda; na lista de conteúdo, o botão `outline` de cadastro fica à direita dele.
 - Na lista de conteúdo, a célula repete o nome da coluna em negrito antes do valor ("Categoria: …", "Visibilidade: …") e o título vai em negrito, como no frame.
-- Cabeçalho: faixa `bg-primary-strong text-primary-strong-foreground`, **reta e de ponta a ponta do cartão** (sem cantos arredondados), altura ⚠️ ~76px.
-- Linhas: fundo branco, divisória `border`, altura ⚠️ ~58px, texto em 16px (no frame de conteúdo ~14px; a tabela é a mesma de Professores — pendência).
+- Cabeçalho: faixa `bg-primary-strong text-primary-strong-foreground`, **reta e de ponta a ponta do cartão** (sem cantos arredondados), altura ⚠️ ~76px no frame; 48px no painel, com `px-6` (decisão da usuária em 01/11/2026).
+- Linhas: fundo branco, divisória `border`, altura ⚠️ ~58px no frame; 44px no painel, texto em 14px (decisão da usuária em 01/11/2026).
 - Última coluna "Ações": botões de ícone — lápis (editar) em `foreground`, lixeira em `destructive`.
 - Paginação: **não foi desenhada**. É obrigatória (server-side); usar padrão do projeto abaixo da tabela e listar no relatório.
 - Do protótipo, **não entram** — a API não tem o parâmetro ou a ação:
@@ -87,16 +88,15 @@ Um componente só para desativar professor, excluir conteúdo e remover anexo. N
 
 ## FileUpload
 
-- Área com fundo `background`, borda **contínua** fina em `primary`, altura mínima ⚠️ ~175px.
-- Centro: ícone de upload em `primary` e o texto "Envie o documento arrastando para esta área ou selecionando no seu dispositivo."
-- **Envio direto:** escolher ou soltar o arquivo chama `onFileChange` e quem usa o componente inicia o upload. Não há campo "Tipo", "Legenda" nem botão de enviar; o componente não conhece `kind` nem `caption`.
+- Área com fundo `background`, borda **contínua** fina em `primary`, altura mínima de 96px (o frame tem ⚠️ ~175px; reduzido pela usuária em 01/11/2026), ícone de 28px e instrução em `text-sm`.
+- Centro: ícone de upload em `primary` e a instrução (`hint`); o padrão é "Envie o documento arrastando para esta área ou selecionando no seu dispositivo.", e anexos e capa passam a própria, com os limites.
+- **Envio direto:** escolher ou soltar chama `onFilesChange` com a lista de arquivos e quem usa o componente inicia o upload. Com `multiple` (anexos), vários de uma vez, enviados um por vez com "Enviando <nome> (1 de 3)…"; sem `multiple` (capa), só o primeiro. Não há campo "Tipo", "Legenda" nem botão de enviar; o componente não conhece `kind` nem `caption`.
 - `kind` é deduzido do tipo MIME em `components/wellbeing/media-file.ts`: `image/*` → `IMAGE`, `application/pdf` → `PDF`, `video/*` → `VIDEO`. Outro tipo é recusado com mensagem abaixo da área. `caption` não é enviada.
-- O protótipo mostra "Máximo de 500 MB por arquivo". **Não entra:** o backend não define limite de tamanho. Pendência.
+- Limites, conferidos antes do envio e de novo no backend: imagem 10 MB, PDF 50 MB, vídeo 500 MB (o "Máximo de 500 MB" do protótipo virou o teto do vídeo); capa JPEG/PNG/WebP até 5 MB. Recusas de vários arquivos aparecem numa lista, cada uma com o nome do arquivo.
 - Lista de anexos abaixo, uma linha por mídia com divisória `border`:
-  - ícone do tipo (72px) à esquerda — imagem e PDF vêm do Figma (`src/assets/file-image.png`, `file-pdf.png`); vídeo não tem ícone no design e usa `Video` do lucide (pendência);
-  - nome do arquivo como link (último segmento da URL de `file` — a API não tem campo de nome) e "Enviado dia dd/mm/aaaa" em `muted-foreground`;
-  - lixeira em `destructive` à direita (`icon-lg`).
-  - Tamanho do arquivo, que o protótipo mostra, não existe na API.
+  - miniatura (48px) à esquerda — imagem mostra o próprio arquivo (`object-cover`; se não carregar, o ícone `src/assets/file-image.png` do Figma), PDF usa `file-pdf.png` do Figma, e vídeo, sem ícone no design, usa `Video` do lucide (pendência);
+  - nome do arquivo como link em `text-base` (último segmento da URL de `file` — a API não tem campo de nome) e "Enviado dia dd/mm/aaaa · 2,4 MB · 8 páginas" em `text-xs` `muted-foreground` (tamanho e páginas só quando a API os tem);
+  - lixeira em `destructive` à direita (`icon`).
 - Progresso de envio não foi desenhado e o `fetch` não informa percentual: indicação indeterminada (`ui-states`).
 
 ## Collapsible
@@ -105,7 +105,8 @@ Um componente só para desativar professor, excluir conteúdo e remover anexo. N
 
 ## StatCard (Dashboard)
 
-- Cartão `bg-background`, raio de cartão, sombra curta para baixo.
+- Cartão `bg-background`, raio de cartão, borda fina `border` e sombra leve `shadow-card` (`docs/design`, a confirmar no Figma), `p-4`, 16px entre cartões. Dashboard e Relatórios.
+- Título `text-sm`, ícone de 16px em círculo de 32px, valor `text-2xl` e descrição `text-xs` (decisão da usuária em 01/11/2026: menor que o frame).
 - Topo: título à esquerda e ícone dentro de um círculo cinza à direita.
 - O protótipo só tem título e um texto em Lorem ipsum — **não desenhou o número**. Padrão do projeto: o valor em destaque no lugar do texto, com uma descrição curta abaixo.
 

@@ -24,7 +24,7 @@ function AlertDialogContent({
 				<AlertDialogPrimitive.Content
 					data-slot="alert-dialog-content"
 					className={cn(
-						"grid w-full max-w-xl gap-6 rounded-3xl bg-card p-8 text-card-foreground shadow-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+						"grid w-full max-w-xl gap-4 rounded-3xl bg-card p-6 text-card-foreground shadow-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
 						className,
 					)}
 					{...returnFocus}
@@ -42,7 +42,7 @@ function AlertDialogTitle({
 	return (
 		<AlertDialogPrimitive.Title
 			data-slot="alert-dialog-title"
-			className={cn("text-2xl font-normal text-foreground", className)}
+			className={cn("text-lg font-normal text-foreground", className)}
 			{...props}
 		/>
 	);

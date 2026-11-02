@@ -182,7 +182,7 @@ function SettingsPage() {
 			<ContentCard>
 				<div className="grid gap-6">
 					<div className="grid gap-1">
-						<h2 className="text-2xl font-normal text-foreground">
+						<h2 className="text-lg font-normal text-foreground">
 							Modelo de IA
 						</h2>
 						<p className="text-sm text-muted-foreground">

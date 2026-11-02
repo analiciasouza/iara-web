@@ -75,7 +75,7 @@ describe("FormActions", () => {
 		);
 
 		for (const name of ["Cancelar", "Salvar"]) {
-			expect(screen.getByRole("button", { name })).toHaveClass("w-44");
+			expect(screen.getByRole("button", { name })).toHaveClass("w-36");
 		}
 	});
 });
