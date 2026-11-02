@@ -4,6 +4,7 @@ Aqui mockamos o SDK da OpenAI em si (`openai.OpenAI`), não `ia.client` — este
 módulo que *é* a fronteira, então o mock desce um nível, para o SDK do fornecedor.
 """
 
+import logging
 from types import SimpleNamespace
 
 import httpx
@@ -79,6 +80,18 @@ class TestCompleteChat:
 
         assert raw["model"] == "gpt-4o-mini"
         assert raw["usage"]["prompt_tokens"] == 10
+
+    def test_logs_the_model_and_duration_without_the_messages(
+        self, monkeypatch, llm_settings, caplog
+    ):
+        _install_fake_client(monkeypatch, result=_FakeResponse())
+        caplog.set_level(logging.INFO, logger="ia.client")
+
+        client.complete_chat(MESSAGES, llm_settings)
+
+        assert "LLM respondeu em" in caplog.text
+        assert llm_settings.model in caplog.text
+        assert MESSAGES[0]["content"] not in caplog.text
 
     def test_uses_url_key_model_and_timeout_from_settings(self, monkeypatch, llm_settings):
         fake = _install_fake_client(monkeypatch, result=_FakeResponse())

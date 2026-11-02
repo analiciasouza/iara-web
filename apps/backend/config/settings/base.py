@@ -204,3 +204,20 @@ LESSON_PLAN_GENERATION_TIME_LIMIT = int(os.environ.get("LESSON_PLAN_GENERATION_T
 # Plano em PROCESSING sem atualização há mais que isto teve o worker morto no meio
 # da geração. Fica bem acima do teto acima para nunca pegar geração em andamento.
 LESSON_PLAN_STALE_AFTER_MINUTES = int(os.environ.get("LESSON_PLAN_STALE_AFTER_MINUTES", "10"))
+
+# Sem isto o Python descarta o INFO no processo web, e a geração fica invisível.
+# `propagate=False`: no worker, o root é do Celery e repetiria cada linha.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "plain": {"format": "[%(asctime)s] %(levelname)s %(name)s: %(message)s"},
+    },
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "plain"},
+    },
+    "loggers": {
+        "lesson_plans": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "ia": {"handlers": ["console"], "level": "INFO", "propagate": False},
+    },
+}

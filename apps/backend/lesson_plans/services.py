@@ -1,3 +1,5 @@
+import logging
+import time
 from datetime import timedelta
 
 import ia
@@ -10,6 +12,8 @@ from ai_providers.services import get_active_settings
 
 from .models import LessonPlan, PlanStatus
 from .signals import generation_finished
+
+logger = logging.getLogger(__name__)
 
 
 class InvalidRetryError(Exception):
@@ -53,6 +57,10 @@ def list_lesson_plans(*, teacher, search: str = "", subject: str = ""):
 def run_generation(lesson_plan_id: str) -> None:
     """Entrypoint chamado pela task Celery — busca pelo ID, nunca recebe o objeto ORM."""
     lesson_plan = LessonPlan.objects.get(id=lesson_plan_id)
+    # `updated_at` ainda é o do enfileiramento: a diferença separa demora da fila
+    # (worker parado ou ocupado) de demora do provedor de IA.
+    queued_seconds = (timezone.now() - lesson_plan.updated_at).total_seconds()
+    logger.info("Geração do plano %s iniciada após %.1fs na fila.", lesson_plan_id, queued_seconds)
     lesson_plan.status = PlanStatus.PROCESSING
     lesson_plan.save(update_fields=["status", "updated_at"])
 
@@ -66,12 +74,27 @@ def run_generation(lesson_plan_id: str) -> None:
         "notes": lesson_plan.notes,
     }
 
+    started = time.perf_counter()
     try:
         # lido a cada geração: trocar o provedor ativo vale sem reiniciar o worker.
         # Sem provedor ativo, `None` faz o `ia` cair nas variáveis `LLM_*`.
         settings = get_active_settings()
         result = ia.generate_lesson_plan(context, settings=settings)
+    except ia.LLMTemporaryError as exc:
+        logger.warning(
+            "Geração do plano %s com falha temporária após %.1fs: %s",
+            lesson_plan_id,
+            time.perf_counter() - started,
+            exc,
+        )
+        raise
     except (ia.LLMPermanentError, EncryptionKeyError) as exc:
+        logger.warning(
+            "Geração do plano %s falhou após %.1fs: %s",
+            lesson_plan_id,
+            time.perf_counter() - started,
+            exc,
+        )
         lesson_plan.status = PlanStatus.FAILED
         lesson_plan.error_message = str(exc)
         lesson_plan.save()
@@ -88,6 +111,14 @@ def run_generation(lesson_plan_id: str) -> None:
     lesson_plan.estimated_cost = result.cost
     lesson_plan.generated_at = timezone.now()
     lesson_plan.save()
+    logger.info(
+        "Geração do plano %s concluída em %.1fs (modelo=%s, tokens=%d/%d).",
+        lesson_plan_id,
+        time.perf_counter() - started,
+        result.model,
+        result.input_tokens,
+        result.output_tokens,
+    )
     generation_finished.send(sender=LessonPlan, lesson_plan=lesson_plan)
 
 
@@ -124,6 +155,7 @@ def fail_stale_generations() -> int:
 
 
 def _mark_failed(lesson_plan: LessonPlan, message: str) -> None:
+    logger.warning("Geração do plano %s encerrada como FAILED: %s", lesson_plan.id, message)
     lesson_plan.status = PlanStatus.FAILED
     lesson_plan.error_message = message
     lesson_plan.save(update_fields=["status", "error_message", "updated_at"])
@@ -147,4 +179,11 @@ def _enqueue(lesson_plan: LessonPlan) -> None:
     # `run_generation` (tasks.py é o entrypoint fino, services.py concentra a regra).
     from .tasks import generate_lesson_plan_task
 
-    transaction.on_commit(lambda: generate_lesson_plan_task.delay(str(lesson_plan.id)))
+    lesson_plan_id = str(lesson_plan.id)
+
+    def dispatch() -> None:
+        generate_lesson_plan_task.delay(lesson_plan_id)
+        # sai no processo web: sem worker ligado, é a única linha que aparece
+        logger.info("Geração do plano %s enfileirada; aguardando o worker.", lesson_plan_id)
+
+    transaction.on_commit(dispatch)

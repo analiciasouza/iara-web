@@ -8,6 +8,7 @@ Sem `settings` explícito, a configuração vem das variáveis `LLM_*` do ambien
 """
 
 import json
+import logging
 from typing import Any
 
 from pydantic import ValidationError
@@ -18,6 +19,8 @@ from .exceptions import LLMPermanentError
 from .pricing import estimate_cost
 from .prompts import LessonPlanContext, build_messages, build_repair_messages, prompt_version
 from .schemas import GeneratedPlan, PlanContent
+
+logger = logging.getLogger(__name__)
 
 
 def generate_lesson_plan(
@@ -31,6 +34,8 @@ def generate_lesson_plan(
     if content is not None:
         return _build_generated_plan(content=content, raw=raw, settings=settings)
 
+    # sem `error` na mensagem: o erro do Pydantic ecoa trechos da resposta do provedor
+    logger.warning("Resposta do LLM fora do schema; tentando o reparo.")
     raw = client.complete_chat(build_repair_messages(_extract_text(raw), error), settings)
     content, error = _parse_content(raw)
     if content is None:

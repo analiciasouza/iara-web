@@ -4,6 +4,7 @@ Recebe a configuração pronta em um `LLMSettings`, nunca a lê de `django.conf.
 é o que mantém `apps/ia` importável e testável fora do Django (`architecture-web.md` §8.3).
 """
 
+import logging
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -22,6 +23,8 @@ from openai import (
 from .config import LLMSettings
 from .exceptions import LLMPermanentError, LLMTemporaryError
 from .schemas import ConnectionCheck
+
+logger = logging.getLogger(__name__)
 
 _TEMPORARY_ERRORS = (RateLimitError, InternalServerError, APITimeoutError, APIConnectionError)
 
@@ -45,10 +48,15 @@ def complete_chat(messages: list[dict[str, str]], settings: LLMSettings) -> dict
     # nem todo provedor compatível aceita `response_format` — com `json_mode` desligado,
     # o formato fica a cargo do prompt e da validação Pydantic
     extra = {"response_format": {"type": "json_object"}} if settings.json_mode else {}
+    logger.info("Chamada ao LLM iniciada (modelo=%s).", settings.model)
+    started = time.perf_counter()
     with _mapped_errors(settings):
         response = _build_client(settings).chat.completions.create(
             model=settings.model, messages=messages, **extra
         )
+    logger.info(
+        "LLM respondeu em %.1fs (modelo=%s).", time.perf_counter() - started, settings.model
+    )
     return response.model_dump()
 
 

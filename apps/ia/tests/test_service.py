@@ -230,3 +230,19 @@ def test_generate_lesson_plan_without_any_configuration_raises_permanent_error(
 
     with pytest.raises(LLMPermanentError, match="LLM_API_KEY"):
         generate_lesson_plan(sample_context)
+
+
+def test_generate_lesson_plan_logs_repair_attempt(
+    sample_context, raw_response_factory, patch_complete_chat, caplog
+):
+    responses = iter(
+        [
+            raw_response_factory(content=json.dumps(INVALID_CONTENT)),
+            raw_response_factory(content=json.dumps(VALID_CONTENT)),
+        ]
+    )
+    patch_complete_chat(lambda messages, settings: next(responses))
+
+    generate_lesson_plan(sample_context)
+
+    assert "tentando o reparo" in caplog.text

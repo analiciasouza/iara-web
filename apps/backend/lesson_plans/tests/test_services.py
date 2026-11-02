@@ -1,3 +1,4 @@
+import logging
 from datetime import timedelta
 from decimal import Decimal
 
@@ -409,3 +410,69 @@ class TestFailStaleGenerations:
         schedule = settings.CELERY_BEAT_SCHEDULE["fail-stale-generations"]
 
         assert schedule["task"] == "lesson_plans.tasks.fail_stale_generations_task"
+
+
+class TestGenerationLogging:
+    @pytest.fixture(autouse=True)
+    def capture_logs(self, caplog):
+        # `LOGGING` usa `propagate=False`, e o `caplog` escuta no logger raiz
+        logger = logging.getLogger("lesson_plans")
+        logger.propagate = True
+        caplog.set_level(logging.INFO, logger="lesson_plans")
+        yield
+        logger.propagate = False
+
+    def test_enqueue_logs_only_after_commit(
+        self, caplog, django_capture_on_commit_callbacks, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(generate_lesson_plan_task, "delay", lambda *_: None)
+        lesson_plan = LessonPlanFactory(status=PlanStatus.FAILED)
+
+        with django_capture_on_commit_callbacks(execute=True):
+            services.retry_generation(lesson_plan=lesson_plan)
+
+        assert f"plano {lesson_plan.id} enfileirada" in caplog.text
+
+    def test_success_logs_queue_wait_and_duration(self, caplog, monkeypatch) -> None:
+        lesson_plan = LessonPlanFactory()
+        monkeypatch.setattr(
+            services.ia, "generate_lesson_plan", lambda *_, **__: _fake_generated_plan()
+        )
+
+        services.run_generation(str(lesson_plan.id))
+
+        assert "na fila" in caplog.text
+        assert "concluída em" in caplog.text
+        assert "tokens=120/340" in caplog.text
+
+    def test_temporary_error_is_logged_and_reraised(self, caplog, monkeypatch) -> None:
+        lesson_plan = LessonPlanFactory()
+
+        def fail(*_, **__):
+            raise ia.LLMTemporaryError("provedor fora do ar")
+
+        monkeypatch.setattr(services.ia, "generate_lesson_plan", fail)
+
+        with pytest.raises(ia.LLMTemporaryError):
+            services.run_generation(str(lesson_plan.id))
+
+        assert "falha temporária" in caplog.text
+
+    def test_permanent_error_is_logged(self, caplog, monkeypatch) -> None:
+        lesson_plan = LessonPlanFactory()
+
+        def fail(*_, **__):
+            raise ia.LLMPermanentError("chave recusada")
+
+        monkeypatch.setattr(services.ia, "generate_lesson_plan", fail)
+
+        services.run_generation(str(lesson_plan.id))
+
+        assert "chave recusada" in caplog.text
+
+    def test_abandoned_generation_is_logged(self, caplog) -> None:
+        lesson_plan = LessonPlanFactory(status=PlanStatus.PROCESSING)
+
+        services.fail_generation(str(lesson_plan.id), timed_out=True)
+
+        assert "encerrada como FAILED" in caplog.text
