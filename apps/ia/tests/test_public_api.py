@@ -9,6 +9,7 @@ import ia
 
 EXPECTED_PUBLIC_SYMBOLS = {
     "generate_lesson_plan",
+    "build_prompt",
     "list_models",
     "check_connection",
     "LLMSettings",

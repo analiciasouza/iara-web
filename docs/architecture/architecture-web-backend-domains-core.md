@@ -266,29 +266,32 @@ def generate_lesson_plan_task(self, lesson_plan_id: str) -> None:
 - **Timeout:** `soft_time_limit` (`LESSON_PLAN_GENERATION_TIME_LIMIT`, padrão 120 s) corta cada tentativa. O timeout por requisição do provedor não basta, porque o SDK repete sozinho. `SoftTimeLimitExceeded` não está em `autoretry_for`: vai direto para `FAILED`.
 - **Worker morto no meio:** a varredura `fail_stale_generations_task` (beat, a cada 5 min) fecha em `FAILED` o plano em `PROCESSING` sem atualização há mais de `LESSON_PLAN_STALE_AFTER_MINUTES` (padrão 10). `PENDING` fica de fora: a mensagem ainda está na fila.
 
-#### Feedback e refinamento (planejado)
+#### Feedback e versões do plano
 
-Decisão 28 de `architecture-core.md`; produto em [`prd-lesson-plan-feedback.md`](../prd-lesson-plan-feedback.md).
+Decisão 29 de `architecture-core.md` (substitui a 28); produto em [`prd-lesson-plan-feedback.md`](../prd-lesson-plan-feedback.md).
 
 ```python
-class FeedbackRating(models.TextChoices):
-    POSITIVE = "POSITIVE", "Bom"
-    NEGATIVE = "NEGATIVE", "Ruim"
+class FeedbackAction(models.TextChoices):
+    APPROVE = "APPROVE", "Aprovar"
+    REJECT = "REJECT", "Gerar de novo"
+    REFINE = "REFINE", "Detalhar"
 
-class LessonPlanFeedback(BaseModel):
-    lesson_plan = models.OneToOneField(
-        LessonPlan, on_delete=models.CASCADE, related_name="feedback"
-    )
-    rating = models.CharField(max_length=20, choices=FeedbackRating.choices)
-    comment = models.TextField(max_length=1000, blank=True)
+class LessonPlanGeneration(BaseModel):  # related_name="generations" em LessonPlan
+    lesson_plan, version                 # UniqueConstraint "unique_lesson_plan_version"
+    source_generation                    # FK "self" opcional, SET_NULL: a versão que recebeu o feedback
+    refinement_instructions              # até 1.000, só em REFINE
+    prompt_sent                          # JSON com as mensagens enviadas à IA
+    # mesma saída e metadados de LessonPlan: status, content, error_message, raw_response,
+    # model_used, prompt_version, tokens, estimated_cost, generated_at
+    feedback, feedback_at                # FeedbackAction, vazio até o professor responder
 
-# novos campos em LessonPlan
-refined_from = models.ForeignKey(
-    "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="refinements"
-)
-refinement_instructions = models.TextField(max_length=1000, blank=True)
+# novo campo em LessonPlan
+approved_generation = models.ForeignKey("LessonPlanGeneration", null=True, on_delete=models.SET_NULL)
 ```
 
-- **Feedback em model próprio:** não mistura dado do professor com metadados de geração. O professor vem de `lesson_plan.teacher`, sem campo duplicado.
-- **Refinar cria outro plano:** sobrescrever faria a avaliação apontar para um conteúdo que não existe mais. `SET_NULL` preserva a versão refinada quando o original é apagado.
-- **`services.py`:** o refinamento copia os campos de entrada e enfileira a mesma task com `transaction.on_commit`. O plano anterior é lido no início da task, para montar o contexto.
+- **Versão no mesmo plano:** cada feedback fica ligado ao conteúdo e ao prompt que o receberam, sem criar outro `LessonPlan`. Apagar o plano apaga as versões (`CASCADE`).
+- **Saída espelhada:** `status`, `content` e metadados de `LessonPlan` repetem a versão mais recente, para o contrato publicado não mudar. Nenhum `PlanStatus` novo: aguardando feedback é `COMPLETED` sem `approved_generation`. A migration `0003` criou a versão 1 de todo plano existente copiando a saída.
+- **`services.submit_feedback`:** `transaction.atomic` com `select_for_update` no plano, então um duplo clique vê a versão nova ainda `PENDING` e é recusado. Aceita só a versão mais recente, `COMPLETED`, sem feedback e com o plano sem versão aprovada. `REJECT` e `REFINE` criam a versão seguinte e enfileiram a mesma task com `transaction.on_commit`; a task, com a assinatura de sempre (`lesson_plan_id`), processa a versão mais recente.
+- **Limite:** `LESSON_PLAN_MAX_REGENERATIONS` (padrão 5) regenerações por plano além da versão 1. Aprovar não conta.
+- **Prompt:** `services.build_prompt` decide o contexto e o pacote `ia` escreve o texto (§8.4). `REJECT` usa só o formulário; `REFINE` soma o `content` da versão que recebeu o feedback e o pedido. `prompt_sent` é gravado a cada execução.
+- **Falha:** marca `FAILED` só a versão em andamento e o plano; as anteriores ficam intactas. `/retry/` repete a mesma versão, sem contar no limite.

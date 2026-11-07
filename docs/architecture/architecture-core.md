@@ -880,7 +880,7 @@ Em `LessonPlan`, persistir:
 
 Sem isso não dá para responder "por que este plano saiu ruim", nem comparar Qwen com OpenAI, nem estimar custo. É barato agora e **impossível reconstruir depois**.
 
-**Feedback do professor (decisão 28, planejado).** Cruzar a avaliação do plano com `prompt_version` e `model_used` mede a qualidade percebida. Refinar cria um novo plano para que cada avaliação continue ligada ao conteúdo avaliado. Produto em [`prd-lesson-plan-feedback.md`](../prd-lesson-plan-feedback.md).
+**Feedback do professor (decisão 29, substitui a 28).** Cada geração é uma versão dentro do mesmo plano (`LessonPlanGeneration`), com os mesmos metadados acima, o prompt enviado (`prompt_sent`) e a resposta do professor: aprovar, gerar de novo ou detalhar. Assim cada feedback fica ligado ao conteúdo e ao prompt que o receberam, sem criar outro plano. Produto em [`prd-lesson-plan-feedback.md`](../prd-lesson-plan-feedback.md).
 
 ### 7.8 Cronograma — instâncias materializadas, não regra de recorrência
 
@@ -1247,7 +1247,8 @@ Se depende de alguém fora do time entregar textos, PDFs ou vídeos, é **depend
 | 25 | Código em inglês, texto de usuário em português | 0.1 | Baixa | Fechada |
 | 26 | Frontend não usa server functions | 4.7 | Alta | Fechada |
 | 27 | Provedor de LLM configurável pelo painel; chave no banco, criptografada (Fernet) | 4.5 | Alta | Fechada — 24/10/2026 |
-| 28 | Feedback e refinamento do plano no MVP; refinamento cria novo `LessonPlan`, e o feedback orienta ajuste manual do prompt, sem treino de modelo | 7.7 | Média | Fechada — 01/11/2026 |
+| 28 | Feedback e refinamento do plano no MVP; refinamento cria novo `LessonPlan`, e o feedback orienta ajuste manual do prompt, sem treino de modelo | 7.7 | Média | **Substituída pela 29** em 06/11/2026 |
+| 29 | Feedback por versão do plano: cada geração é uma `LessonPlanGeneration` no mesmo `LessonPlan`; o professor aprova, gera de novo ou detalha, com limite de regenerações por plano. Saem do escopo a avaliação "Bom/Ruim" com comentário, o relatório de aprovação por `prompt_version`/`model_used` e as colunas de avaliação na exportação. Sem treino de modelo | 7.7 | Média | Fechada — 06/11/2026 |
 
 ---
 

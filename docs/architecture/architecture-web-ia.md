@@ -63,11 +63,13 @@ flowchart TB
 from .client import check_connection, list_models
 from .config import LLMSettings
 from .exceptions import LLMPermanentError, LLMTemporaryError
+from .prompts import build_messages as build_prompt
 from .schemas import GeneratedPlan, PlanContent
 from .service import generate_lesson_plan
 
 __all__ = [
     "generate_lesson_plan",
+    "build_prompt",
     "list_models",
     "check_connection",
     "LLMSettings",
@@ -81,10 +83,11 @@ __all__ = [
 | Função | O que faz |
 |---|---|
 | `generate_lesson_plan(context, settings=None)` | Contexto do professor → `GeneratedPlan` validado. Sem `settings`, usa o ambiente |
+| `build_prompt(context)` | Mensagens que `generate_lesson_plan` enviaria para o contexto. O backend grava em `prompt_sent` (§4.3) |
 | `list_models(settings)` | IDs de `GET /v1/models` do provedor, em ordem alfabética |
 | `check_connection(settings)` | Pedido mínimo ao provedor. Devolve modelo, latência (ms) e tokens |
 
-As três traduzem o erro do SDK para `LLMTemporaryError` (429, 5xx, timeout, falha de conexão) ou `LLMPermanentError` (chave recusada, outro erro de status, configuração ausente ou inválida).
+`generate_lesson_plan`, `list_models` e `check_connection` traduzem o erro do SDK para `LLMTemporaryError` (429, 5xx, timeout, falha de conexão) ou `LLMPermanentError` (chave recusada, outro erro de status, configuração ausente ou inválida).
 
 O backend importa **apenas** isso. Nada de `from openai import OpenAI` fora deste pacote.
 
@@ -158,12 +161,13 @@ class GeneratedPlan(BaseModel):
 
 **Prompt versionado.** `prompt_version` (hoje `"v1"`) é gravado em cada plano concluído. Sem isso não há como correlacionar queda de qualidade com mudança de prompt — e vai haver mudança de prompt.
 
-**Prompt `v2` e refinamento (planejado).**
+**Refinamento (implementado).** `generate_lesson_plan` continua sendo a entrada única. `previous_content` e `refinement_instructions`, opcionais no contexto, fazem `build_messages` delegar a `build_refinement_messages`: formulário, plano atual em JSON e pedido do professor, com a ordem de ajustar sem gerar do zero e manter o que não foi pedido. Sem os dois, o prompt é o da primeira geração. Quem decide o contexto é `lesson_plans/services.build_prompt` (§4.3).
+
+**Prompt `v2` (planejado).**
 
 - **Mensagens:** regras pedagógicas em texto no `system`, formato vindo de `PlanContent.model_json_schema()` e dados do professor em JSON no `user`, sempre tratados como dados, nunca como instruções.
 - **Formato de `content`:** não muda, porque isso seria mudança de contrato.
 - **Durações:** a soma de `steps[].duration_minutes` igual a `duration_minutes` passa a ser validada, e a divergência usa a tentativa de reparo.
-- **Refinamento:** `generate_lesson_plan` continua sendo a entrada única. `previous_content` e `refinement_instructions`, opcionais no contexto, selecionam `build_refinement_messages`.
 
 ### 8.5 O que este módulo nunca faz
 

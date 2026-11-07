@@ -204,3 +204,6 @@ LESSON_PLAN_GENERATION_TIME_LIMIT = int(os.environ.get("LESSON_PLAN_GENERATION_T
 # Plano em PROCESSING sem atualização há mais que isto teve o worker morto no meio
 # da geração. Fica bem acima do teto acima para nunca pegar geração em andamento.
 LESSON_PLAN_STALE_AFTER_MINUTES = int(os.environ.get("LESSON_PLAN_STALE_AFTER_MINUTES", "10"))
+# Quantas vezes o professor pode pedir "gerar de novo" ou "detalhar" num mesmo plano,
+# além da primeira geração. Cada uma também conta no limite diário de gerações.
+LESSON_PLAN_MAX_REGENERATIONS = int(os.environ.get("LESSON_PLAN_MAX_REGENERATIONS", "5"))

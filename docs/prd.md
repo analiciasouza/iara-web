@@ -104,7 +104,7 @@ Fixadas por decisão de escopo (`architecture-core.md` §11.8) — três número
 - [ ] Existe um limite diário de gerações por professor (proteção de custo — 20/dia).
 - [ ] Cada plano gerado registra qual modelo de IA foi usado e o custo estimado (uso interno/relatório, não exibido ao professor).
 
-**Fora do MVP:** edição do conteúdo gerado pelo professor, exportação em PDF/Word, biblioteca de planos compartilhados entre professores. Feedback e refinamento do plano entraram no MVP em 01/11/2026: ver [`prd-lesson-plan-feedback.md`](prd-lesson-plan-feedback.md).
+**Fora do MVP:** edição do conteúdo gerado pelo professor, exportação em PDF/Word, biblioteca de planos compartilhados entre professores. Feedback e refinamento do plano entraram no MVP em 01/11/2026 e foram redesenhados em 06/11/2026: ver [`prd-lesson-plan-feedback.md`](prd-lesson-plan-feedback.md).
 
 ### 4.2 Cronograma semanal (aulas e atividades)
 
@@ -288,7 +288,7 @@ Cada seção deste PRD corresponde a uma peça já decidida na arquitetura — n
 
 | Seção do PRD | Ver em `architecture-core.md` | Ver em `architecture-web.md` |
 |---|---|---|
-| §4.1 Geração de plano, feedback e refinamento | §5.1 (fluxo), §7.7 (metadados), decisão 28 | §4.3 `lesson_plans`, §8 `apps/ia` |
+| §4.1 Geração de plano, feedback e refinamento | §5.1 (fluxo), §7.7 (metadados), decisão 29 | §4.3 `lesson_plans`, §8 `apps/ia` |
 | §4.2 Cronograma | §5.2 (notificação), §7.8 (materialização) | §4.4 `schedule`, §4.6 `notifications` |
 | §4.3 Bem-estar | §5.4 (mídia) | §4.5 `wellbeing` |
 | §4.4 Administração | §11.2 (`Institution`/`Membership`) | §4.2 `accounts` |

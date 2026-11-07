@@ -107,10 +107,10 @@ Tela "Modelo de IA" (/ai-models)
 
 ## Fase IA-7 — Feedback, refinamento e prompt `v2`
 
-Decisão de 01/11/2026. Produto em [`docs/prd-lesson-plan-feedback.md`](docs/prd-lesson-plan-feedback.md).
+Decisão de 01/11/2026, com feedback e refinamento redesenhados em 06/11/2026 (decisão 29, substitui a 28). Produto em [`docs/prd-lesson-plan-feedback.md`](docs/prd-lesson-plan-feedback.md); entrega do backend em [`TODO-backend.md`](TODO-backend.md).
 
-- [x] Escopo: PRD, arquitetura e decisão 28 de `architecture-core.md`
+- [x] Escopo: PRD, arquitetura e decisão 29 de `architecture-core.md`
 - [ ] Prompt `v2`: guardar antes a linha de base da `v1` com contextos fixos, implementar em `prompts.py`, validar a soma das durações e comparar as duas versões
-- [ ] Feedback: `LessonPlanFeedback`, `PUT /lesson-plans/{id}/feedback/`, aprovação em Relatórios, colunas na exportação e `bun run gen:api`
-- [ ] Refinamento: `refined_from`, `POST /lesson-plans/{id}/refine/` com a cota de geração e `build_refinement_messages`. É a parte que pode sair se o prazo apertar
-- [ ] App mobile, em `professor-ia-mobile`: avaliação e pedido de refinamento, depois do feedback em `develop`
+- [x] Refinamento no pacote: `build_refinement_messages`, escolhida por `build_messages` quando o contexto traz `previous_content` e `refinement_instructions`; `ia.build_prompt` na superfície pública
+- [x] Feedback por versão no backend: `LessonPlanGeneration`, `POST /lesson-plans/{id}/feedback/` e limite de regenerações
+- [ ] App mobile, em `professor-ia-mobile`: botões Ok, Não e Detalhar

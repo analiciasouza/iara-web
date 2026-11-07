@@ -198,6 +198,17 @@ Decidido em 01/11/2026, a pedido da usuária. Lado do painel em [`TODO-frontend.
 - [x] Testes de service e de view; `ruff check` limpo, `makemigrations --check` sem pendência e `pytest --cov` completo — 634 testes, 100%
 - [ ] App mobile (`professor-ia-mobile`): exibir a capa no card e deixar o card inteiro clicável
 
+## Feedback e versões do plano (branch `feature/lesson-plan-feedback`)
+
+Decisão da usuária em 06/11/2026 (decisão 29, substitui a 28). Produto em [`docs/prd-lesson-plan-feedback.md`](docs/prd-lesson-plan-feedback.md).
+
+- [x] `LessonPlanGeneration` e `LessonPlan.approved_generation`; migrations `0002_lesson_plan_generation` e `0003_backfill_first_generation` (versão 1 de todo plano existente)
+- [x] `POST /lesson-plans/{id}/feedback/` (`APPROVE`/`REJECT`/`REFINE`) com `services.submit_feedback`; `current_generation` e `approved_generation` na leitura do plano
+- [x] `LESSON_PLAN_MAX_REGENERATIONS` (padrão 5) em settings e `.env.example`; `REJECT`/`REFINE` gastam a cota de `lesson_plan_generation`
+- [x] `services.build_prompt` e `prompt_sent` gravado em cada versão
+- [ ] `bun run gen:api` para o `types.gen.ts` acompanhar o schema
+- [ ] App mobile (`professor-ia-mobile`): botões Ok, Não e Detalhar
+
 ## Pendências do backend
 
 Itens de `apps/backend` e `apps/ia` que ficaram abertos nas fases 1–6 ou foram encontrados depois. Nenhum bloqueia o painel.
