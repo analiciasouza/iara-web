@@ -12,7 +12,7 @@ mesmos campos de entrada do professor (`subject`, `grade`, `topic`, `duration_mi
 import json
 from typing import Any, NotRequired, TypedDict
 
-prompt_version = "v1"
+prompt_version = "v2"
 
 
 class LessonPlanContext(TypedDict):
@@ -32,8 +32,11 @@ _RESPONSE_SCHEMA_HINT = (
 )
 
 _SYSTEM_PROMPT = (
-    "Você é um assistente que cria planos de aula para professores da educação básica "
-    "brasileira. Responda SOMENTE com um objeto JSON válido, sem texto fora do JSON, "
+    "Você é um assistente que cria planos de aula para professores brasileiros de "
+    "qualquer nível de ensino — da educação básica ao ensino técnico, à graduação e à "
+    "pós-graduação. Adapte a linguagem, a profundidade do conteúdo e as estratégias "
+    "didáticas ao nível informado pelo professor. "
+    "Responda SOMENTE com um objeto JSON válido, sem texto fora do JSON, "
     f"seguindo exatamente este formato: {_RESPONSE_SCHEMA_HINT}"
 )
 
@@ -81,7 +84,7 @@ def build_refinement_messages(
 def _teacher_input(context: LessonPlanContext) -> str:
     return (
         f"Disciplina: {context['subject']}\n"
-        f"Série: {context['grade']}\n"
+        f"Série/nível de ensino: {context['grade']}\n"
         f"Tema: {context['topic']}\n"
         f"Duração da aula: {context['duration_minutes']} minutos\n"
         f"Observações do professor: {context['notes'] or 'nenhuma'}"

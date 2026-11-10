@@ -30,7 +30,7 @@
 
 ### 1.1 Problema
 
-Professores da educação básica gastam tempo desproporcional planejando aulas, têm dificuldade em manter o cronograma semanal de aulas e atividades organizado, e carecem de suporte estruturado ao próprio bem-estar em uma profissão com alto índice de esgotamento.
+Professores — da educação básica ao ensino técnico, à graduação e à pós-graduação — gastam tempo desproporcional planejando aulas, têm dificuldade em manter o cronograma semanal de aulas e atividades organizado, e carecem de suporte estruturado ao próprio bem-estar em uma profissão com alto índice de esgotamento.
 
 ### 1.2 Solução
 
@@ -50,7 +50,7 @@ O sistema é um **MVP de TCC**: o objetivo não é maximizar funcionalidades, é
 
 | Persona | Quem é | O que faz no sistema |
 |---|---|---|
-| **Professor** (`TEACHER`) | Usuário final, professor da educação básica, com o app instalado no celular | Gera planos de aula, consulta e edita seu cronograma, marca atividades como concluídas, recebe lembretes, acessa conteúdo de bem-estar |
+| **Professor** (`TEACHER`) | Usuário final, professor de qualquer nível de ensino (educação básica, ensino técnico, graduação ou pós-graduação), com o app instalado no celular | Gera planos de aula, consulta e edita seu cronograma, marca atividades como concluídas, recebe lembretes, acessa conteúdo de bem-estar |
 | **Administrador** (`ADMIN`) | Equipe interna/institucional, usa o painel web no navegador | Cadastra professores, vincula a instituições, publica conteúdo de bem-estar, acompanha três indicadores de uso |
 
 Um professor pode ter vínculo com **mais de uma instituição** (rede de ensino) sob uma única conta — identidade é da pessoa, não da instituição.
