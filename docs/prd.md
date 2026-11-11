@@ -30,7 +30,7 @@
 
 ### 1.1 Problema
 
-Professores da educação básica gastam tempo desproporcional planejando aulas, têm dificuldade em manter o cronograma semanal de aulas e atividades organizado, e carecem de suporte estruturado ao próprio bem-estar em uma profissão com alto índice de esgotamento.
+Professores — da educação básica ao ensino técnico, à graduação e à pós-graduação — gastam tempo desproporcional planejando aulas, têm dificuldade em manter o cronograma semanal de aulas e atividades organizado, e carecem de suporte estruturado ao próprio bem-estar em uma profissão com alto índice de esgotamento.
 
 ### 1.2 Solução
 
@@ -50,7 +50,7 @@ O sistema é um **MVP de TCC**: o objetivo não é maximizar funcionalidades, é
 
 | Persona | Quem é | O que faz no sistema |
 |---|---|---|
-| **Professor** (`TEACHER`) | Usuário final, professor da educação básica, com o app instalado no celular | Gera planos de aula, consulta e edita seu cronograma, marca atividades como concluídas, recebe lembretes, acessa conteúdo de bem-estar |
+| **Professor** (`TEACHER`) | Usuário final, professor de qualquer nível de ensino (educação básica, ensino técnico, graduação ou pós-graduação), com o app instalado no celular | Gera planos de aula, consulta e edita seu cronograma, marca atividades como concluídas, recebe lembretes, acessa conteúdo de bem-estar |
 | **Administrador** (`ADMIN`) | Equipe interna/institucional, usa o painel web no navegador | Cadastra professores, vincula a instituições, publica conteúdo de bem-estar, acompanha três indicadores de uso |
 
 Um professor pode ter vínculo com **mais de uma instituição** (rede de ensino) sob uma única conta — identidade é da pessoa, não da instituição.
@@ -104,7 +104,7 @@ Fixadas por decisão de escopo (`architecture-core.md` §11.8) — três número
 - [ ] Existe um limite diário de gerações por professor (proteção de custo — 20/dia).
 - [ ] Cada plano gerado registra qual modelo de IA foi usado e o custo estimado (uso interno/relatório, não exibido ao professor).
 
-**Fora do MVP:** edição do conteúdo gerado pelo professor, exportação em PDF/Word, biblioteca de planos compartilhados entre professores. Feedback e refinamento do plano entraram no MVP em 01/11/2026: ver [`prd-lesson-plan-feedback.md`](prd-lesson-plan-feedback.md).
+**Fora do MVP:** edição do conteúdo gerado pelo professor, exportação em PDF/Word, biblioteca de planos compartilhados entre professores. Feedback e refinamento do plano entraram no MVP em 01/11/2026 e foram redesenhados em 06/11/2026: ver [`prd-lesson-plan-feedback.md`](prd-lesson-plan-feedback.md).
 
 ### 4.2 Cronograma semanal (aulas e atividades)
 
@@ -288,7 +288,7 @@ Cada seção deste PRD corresponde a uma peça já decidida na arquitetura — n
 
 | Seção do PRD | Ver em `architecture-core.md` | Ver em `architecture-web.md` |
 |---|---|---|
-| §4.1 Geração de plano, feedback e refinamento | §5.1 (fluxo), §7.7 (metadados), decisão 28 | §4.3 `lesson_plans`, §8 `apps/ia` |
+| §4.1 Geração de plano, feedback e refinamento | §5.1 (fluxo), §7.7 (metadados), decisão 29 | §4.3 `lesson_plans`, §8 `apps/ia` |
 | §4.2 Cronograma | §5.2 (notificação), §7.8 (materialização) | §4.4 `schedule`, §4.6 `notifications` |
 | §4.3 Bem-estar | §5.4 (mídia) | §4.5 `wellbeing` |
 | §4.4 Administração | §11.2 (`Institution`/`Membership`) | §4.2 `accounts` |

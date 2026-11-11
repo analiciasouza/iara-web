@@ -62,8 +62,7 @@ class BaseModel(models.Model):
 | `GET` `POST` | `/lesson-plans/` | professor | Listar os seus (`?search=` no título, `?subject=` exata) · **`POST` → 202** |
 | `GET` `DELETE` | `/lesson-plans/{id}/` | professor | Detalhar (polling), apagar |
 | `POST` | `/lesson-plans/{id}/retry/` | professor | Reenfileira quando `status=FAILED` |
-| `PUT` | `/lesson-plans/{id}/feedback/` | professor | **Planejado.** Cria ou substitui a avaliação do plano em `COMPLETED` |
-| `POST` | `/lesson-plans/{id}/refine/` | professor | **Planejado.** Gera um novo plano a partir de um `COMPLETED` · **`POST` → 202** |
+| `POST` | `/lesson-plans/{id}/feedback/` | professor | Aprovar, gerar de novo ou detalhar a versão mais recente · **`APPROVE` → 200, `REJECT`/`REFINE` → 202** |
 | `GET` `POST` | `/schedule/lessons/` | professor | `?starts_after=&starts_before=` obrigatório, limites incluídos |
 | `GET` `PATCH` `DELETE` | `/schedule/lessons/{id}/` | professor | — |
 | `GET` `POST` | `/schedule/activities/` | professor | `?has_lesson=true\|false` opcional |
@@ -108,7 +107,7 @@ class BaseModel(models.Model):
 
 `POST /lesson-plans/` responde `202` com o plano inteiro (`id`, `status` `PENDING`); só `title`, `subject`, `grade` e `topic` são obrigatórios, com `duration_minutes` 50 e `notes` vazio por padrão. Na listagem, `search` busca parte do título e `subject` compara a disciplina inteira, os dois sem diferenciar maiúsculas. `content` é `null` até `COMPLETED` e depois segue `PlanContent`: `objectives` e `resources` (listas de texto), `steps` (`title`, `duration_minutes`, `description`) e `assessment`.
 
-**Feedback e refinamento (planejado, só acréscimos).** `PUT /feedback/` recebe `rating` (`POSITIVE` ou `NEGATIVE`) e `comment` opcional, e responde `200` com a avaliação. `POST /refine/` recebe `instructions` e responde `202` com o plano novo. Plano fora de `COMPLETED` volta `VALIDATION` em `status` nos dois, e plano de outro professor, `404`. A leitura do plano ganha `feedback` (`null` sem avaliação), `refined_from` e `refinement_instructions`.
+**Feedback do plano (só acréscimos).** `POST /feedback/` recebe `action` (`APPROVE`, `REJECT` ou `REFINE`), `instructions` (obrigatório e não só espaços no `REFINE`, até 1.000; ignorado nos outros) e `generation` opcional, o `id` da versão vista na tela. `APPROVE` responde `200` com o plano apontando `approved_generation`, sem gerar. `REJECT` e `REFINE` respondem `202` com o plano; a versão nova sai em `current_generation` e o app volta ao polling de `GET /lesson-plans/{id}/`. Voltam `VALIDATION` em `status`: `generation` que não é a versão mais recente, versão não concluída ou já respondida, e plano já aprovado. Limite de regenerações atingido volta `VALIDATION` em `action`; plano de outro professor, `404`. A leitura do plano ganha `current_generation` (`id`, `version`, `status`, `refinement_instructions`, `feedback`, `feedback_at`, `created_at`) e `approved_generation` (`id` ou `null`).
 
 `POST /schedule/lessons/` responde `201` com a aula inteira, `id` incluído; o `PATCH` devolve o mesmo formato. `title` é opcional: vazio, a aula leva o nome de `subject`, e sem os dois volta `VALIDATION` em `title`. A turma vai em `class_group` e a sala em `location`. Na listagem, `starts_after` e `starts_before` entram nos dois limites (`>=` e `<=`), e as aulas canceladas aparecem, com `is_canceled`.
 
@@ -158,7 +157,7 @@ class LessonPlanGenerationThrottle(UserRateThrottle):
     scope = "lesson_plan_generation"     # 20/day
 ```
 
-Aplicado só no `POST` de `/lesson-plans/` e, quando existir, no de `/refine/`, com a mesma cota. Protege orçamento de LLM contra bug de retry no cliente — que é justamente onde o dinheiro some sem ninguém perceber.
+Aplicado no `POST` de `/lesson-plans/` e no de `/feedback/` com `REJECT` ou `REFINE`, com a mesma cota; `APPROVE` não gasta cota. Protege orçamento de LLM contra bug de retry no cliente — que é justamente onde o dinheiro some sem ninguém perceber.
 
 **Throttle de recuperação de senha.** `PasswordResetThrottle(AnonRateThrottle)`, escopo `password_reset`, 5 por hora **por IP**, nos dois endpoints públicos de `/auth/password/reset/`. Sem ele, o endpoint vira disparador de e-mail para qualquer endereço e queima a cota do provedor.
 

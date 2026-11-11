@@ -1,7 +1,7 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from .models import LessonPlan
+from .models import FeedbackAction, LessonPlan, LessonPlanGeneration
 
 
 class PlanStepSerializer(serializers.Serializer):
@@ -21,8 +21,26 @@ class PlanContentSerializer(serializers.Serializer):
     assessment = serializers.CharField()
 
 
+class LessonPlanGenerationSummarySerializer(serializers.ModelSerializer):
+    """Versão mais recente do plano: o `id` e o `feedback` que o app usa no fluxo."""
+
+    class Meta:
+        model = LessonPlanGeneration
+        fields = [
+            "id",
+            "version",
+            "status",
+            "refinement_instructions",
+            "feedback",
+            "feedback_at",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+
 class LessonPlanSerializer(serializers.ModelSerializer):
     content = serializers.SerializerMethodField()
+    current_generation = LessonPlanGenerationSummarySerializer(read_only=True, allow_null=True)
 
     class Meta:
         model = LessonPlan
@@ -43,6 +61,8 @@ class LessonPlanSerializer(serializers.ModelSerializer):
             "output_tokens",
             "estimated_cost",
             "generated_at",
+            "current_generation",
+            "approved_generation",
             "created_at",
             "updated_at",
         ]
@@ -71,3 +91,23 @@ class LessonPlanCreateSerializer(serializers.Serializer):
     # como obrigatório. O padrão (50 e "") fica em `services.request_generation`.
     duration_minutes = serializers.IntegerField(min_value=1, required=False)
     notes = serializers.CharField(required=False, allow_blank=True)
+
+
+class LessonPlanFeedbackSerializer(serializers.Serializer):
+    """`instructions` só vale em `REFINE`; nas outras ações é descartado."""
+
+    action = serializers.ChoiceField(choices=FeedbackAction.choices)
+    instructions = serializers.CharField(required=False, allow_blank=True, max_length=1000)
+    # Opcional: com ele, feedback dado numa tela desatualizada é recusado em vez de cair
+    # na versão nova.
+    generation = serializers.UUIDField(required=False)
+
+    def validate(self, attrs: dict) -> dict:
+        if attrs["action"] != FeedbackAction.REFINE:
+            attrs["instructions"] = ""
+        elif not attrs.get("instructions"):
+            # `CharField` já tira os espaços: só espaços chega aqui como vazio
+            raise serializers.ValidationError(
+                {"instructions": ["Descreva o que deve ser ajustado no plano."]}
+            )
+        return attrs

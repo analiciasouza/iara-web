@@ -35,7 +35,8 @@ Identificador em inglês é o padrão do ecossistema — Django, DRF, React e as
 | Instituição | `institution` |
 | Vínculo | `membership` |
 | Plano de aula | `lesson_plan` / `LessonPlan` |
-| Feedback do plano | `lesson_plan_feedback` / `LessonPlanFeedback` |
+| Versão do plano | `lesson_plan_generation` / `LessonPlanGeneration` |
+| Feedback do plano (aprovar, gerar de novo, detalhar) | `feedback` / `FeedbackAction` |
 | Aula | `lesson` / `Lesson` |
 | Atividade | `activity` / `Activity` |
 | Cronograma | `schedule` |
@@ -455,32 +456,35 @@ def generate_lesson_plan_task(self, lesson_plan_id: str) -> None:
 - **Timeout:** `soft_time_limit` (`LESSON_PLAN_GENERATION_TIME_LIMIT`, padrão 120 s) corta cada tentativa. O timeout por requisição do provedor não basta, porque o SDK repete sozinho. `SoftTimeLimitExceeded` não está em `autoretry_for`: vai direto para `FAILED`.
 - **Worker morto no meio:** a varredura `fail_stale_generations_task` (beat, a cada 5 min) fecha em `FAILED` o plano em `PROCESSING` sem atualização há mais de `LESSON_PLAN_STALE_AFTER_MINUTES` (padrão 10). `PENDING` fica de fora: a mensagem ainda está na fila.
 
-#### Feedback e refinamento (planejado)
+#### Feedback e versões do plano
 
-Decisão 28 de `architecture-core.md`; produto em [`prd-lesson-plan-feedback.md`](../prd-lesson-plan-feedback.md).
+Decisão 29 de `architecture-core.md` (substitui a 28); produto em [`prd-lesson-plan-feedback.md`](../prd-lesson-plan-feedback.md).
 
 ```python
-class FeedbackRating(models.TextChoices):
-    POSITIVE = "POSITIVE", "Bom"
-    NEGATIVE = "NEGATIVE", "Ruim"
+class FeedbackAction(models.TextChoices):
+    APPROVE = "APPROVE", "Aprovar"
+    REJECT = "REJECT", "Gerar de novo"
+    REFINE = "REFINE", "Detalhar"
 
-class LessonPlanFeedback(BaseModel):
-    lesson_plan = models.OneToOneField(
-        LessonPlan, on_delete=models.CASCADE, related_name="feedback"
-    )
-    rating = models.CharField(max_length=20, choices=FeedbackRating.choices)
-    comment = models.TextField(max_length=1000, blank=True)
+class LessonPlanGeneration(BaseModel):  # related_name="generations" em LessonPlan
+    lesson_plan, version                 # UniqueConstraint "unique_lesson_plan_version"
+    source_generation                    # FK "self" opcional, SET_NULL: a versão que recebeu o feedback
+    refinement_instructions              # até 1.000, só em REFINE
+    prompt_sent                          # JSON com as mensagens enviadas à IA
+    # mesma saída e metadados de LessonPlan: status, content, error_message, raw_response,
+    # model_used, prompt_version, tokens, estimated_cost, generated_at
+    feedback, feedback_at                # FeedbackAction, vazio até o professor responder
 
-# novos campos em LessonPlan
-refined_from = models.ForeignKey(
-    "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="refinements"
-)
-refinement_instructions = models.TextField(max_length=1000, blank=True)
+# novo campo em LessonPlan
+approved_generation = models.ForeignKey("LessonPlanGeneration", null=True, on_delete=models.SET_NULL)
 ```
 
-- **Feedback em model próprio:** não mistura dado do professor com metadados de geração. O professor vem de `lesson_plan.teacher`, sem campo duplicado.
-- **Refinar cria outro plano:** sobrescrever faria a avaliação apontar para um conteúdo que não existe mais. `SET_NULL` preserva a versão refinada quando o original é apagado.
-- **`services.py`:** o refinamento copia os campos de entrada e enfileira a mesma task com `transaction.on_commit`. O plano anterior é lido no início da task, para montar o contexto.
+- **Versão no mesmo plano:** cada feedback fica ligado ao conteúdo e ao prompt que o receberam, sem criar outro `LessonPlan`. Apagar o plano apaga as versões (`CASCADE`).
+- **Saída espelhada:** `status`, `content` e metadados de `LessonPlan` repetem a versão mais recente, para o contrato publicado não mudar. Nenhum `PlanStatus` novo: aguardando feedback é `COMPLETED` sem `approved_generation`. A migration `0003` criou a versão 1 de todo plano existente copiando a saída.
+- **`services.submit_feedback`:** `transaction.atomic` com `select_for_update` no plano, então um duplo clique vê a versão nova ainda `PENDING` e é recusado. Aceita só a versão mais recente, `COMPLETED`, sem feedback e com o plano sem versão aprovada. `REJECT` e `REFINE` criam a versão seguinte e enfileiram a mesma task com `transaction.on_commit`; a task, com a assinatura de sempre (`lesson_plan_id`), processa a versão mais recente.
+- **Limite:** `LESSON_PLAN_MAX_REGENERATIONS` (padrão 5) regenerações por plano além da versão 1. Aprovar não conta.
+- **Prompt:** `services.build_prompt` decide o contexto e o pacote `ia` escreve o texto (§8.4). `REJECT` usa só o formulário; `REFINE` soma o `content` da versão que recebeu o feedback e o pedido. `prompt_sent` é gravado a cada execução.
+- **Falha:** marca `FAILED` só a versão em andamento e o plano; as anteriores ficam intactas. `/retry/` repete a mesma versão, sem contar no limite.
 
 ### 4.4 `schedule`
 
@@ -698,8 +702,6 @@ def daily_summary(*, teacher: User, starts_after, starts_before) -> dict:
 
 **Relatórios da tela.** `lesson_plan_report` e `teacher_usage` recebem `start_date`/`end_date` (datas inclusivas no `TIME_ZONE` do servidor; o fim vira o início do dia seguinte, exclusivo) e `institution` (professor com vínculo; em duas instituições, conta nas duas). Uso por professor inclui quem não gerou plano; "último plano" é de todos os tempos. A exportação separa dado e formato: `lesson_plans_table`/`teacher_usage_table` devolvem uma `ReportTable` com valores crus, e `reports/exports.py` a escreve em CSV (`;`, vírgula decimal e BOM UTF-8, para o Excel em pt-BR abrir com acento e em colunas) ou XLSX (`openpyxl`; data e número como valor, cabeçalho fixo e filtro ligado). Nos dois, texto que começa com `=`, `+`, `-` ou `@` não vira fórmula — o tema é digitado pelo professor.
 
-**Aprovação dos planos (planejado).** `lesson_plan_report` ganha total de avaliações, positivas, negativas e taxa de aprovação por `prompt_version` e `model_used`, e `lesson_plans_table` ganha as colunas de avaliação e comentário. Registrado em [`prd-lesson-plan-feedback.md`](../prd-lesson-plan-feedback.md).
-
 **Existe como domínio separado por disciplina de escopo.** Relatório novo é escopo novo: entra só com decisão registrada no PRD.
 
 ## 5. `core/`
@@ -762,8 +764,7 @@ class BaseModel(models.Model):
 | `GET` `POST` | `/lesson-plans/` | professor | Listar os seus (`?search=` no título, `?subject=` exata) · **`POST` → 202** |
 | `GET` `DELETE` | `/lesson-plans/{id}/` | professor | Detalhar (polling), apagar |
 | `POST` | `/lesson-plans/{id}/retry/` | professor | Reenfileira quando `status=FAILED` |
-| `PUT` | `/lesson-plans/{id}/feedback/` | professor | **Planejado.** Cria ou substitui a avaliação do plano em `COMPLETED` |
-| `POST` | `/lesson-plans/{id}/refine/` | professor | **Planejado.** Gera um novo plano a partir de um `COMPLETED` · **`POST` → 202** |
+| `POST` | `/lesson-plans/{id}/feedback/` | professor | Aprovar, gerar de novo ou detalhar a versão mais recente · **`APPROVE` → 200, `REJECT`/`REFINE` → 202** |
 | `GET` `POST` | `/schedule/lessons/` | professor | `?starts_after=&starts_before=` obrigatório, limites incluídos |
 | `GET` `PATCH` `DELETE` | `/schedule/lessons/{id}/` | professor | — |
 | `GET` `POST` | `/schedule/activities/` | professor | `?has_lesson=true\|false` opcional |
@@ -800,7 +801,7 @@ class BaseModel(models.Model):
 
 `POST /lesson-plans/` responde `202` com o plano inteiro (`id`, `status` `PENDING`); só `title`, `subject`, `grade` e `topic` são obrigatórios, com `duration_minutes` 50 e `notes` vazio por padrão. Na listagem, `search` busca parte do título e `subject` compara a disciplina inteira, os dois sem diferenciar maiúsculas. `content` é `null` até `COMPLETED` e depois segue `PlanContent`: `objectives` e `resources` (listas de texto), `steps` (`title`, `duration_minutes`, `description`) e `assessment`.
 
-**Feedback e refinamento (planejado, só acréscimos).** `PUT /feedback/` recebe `rating` (`POSITIVE` ou `NEGATIVE`) e `comment` opcional, e responde `200` com a avaliação. `POST /refine/` recebe `instructions` e responde `202` com o plano novo. Plano fora de `COMPLETED` volta `VALIDATION` em `status` nos dois, e plano de outro professor, `404`. A leitura do plano ganha `feedback` (`null` sem avaliação), `refined_from` e `refinement_instructions`.
+**Feedback do plano (só acréscimos).** `POST /feedback/` recebe `action` (`APPROVE`, `REJECT` ou `REFINE`), `instructions` (obrigatório e não só espaços no `REFINE`, até 1.000; ignorado nos outros) e `generation` opcional, o `id` da versão vista na tela. `APPROVE` responde `200` com o plano apontando `approved_generation`, sem gerar. `REJECT` e `REFINE` respondem `202` com o plano; a versão nova sai em `current_generation` e o app volta ao polling de `GET /lesson-plans/{id}/`. Voltam `VALIDATION` em `status`: `generation` que não é a versão mais recente, versão não concluída ou já respondida, e plano já aprovado. Limite de regenerações atingido volta `VALIDATION` em `action`; plano de outro professor, `404`. A leitura do plano ganha `current_generation` (`id`, `version`, `status`, `refinement_instructions`, `feedback`, `feedback_at`, `created_at`) e `approved_generation` (`id` ou `null`).
 
 `POST /schedule/lessons/` responde `201` com a aula inteira, `id` incluído; o `PATCH` devolve o mesmo formato. `title` é opcional: vazio, a aula leva o nome de `subject`, e sem os dois volta `VALIDATION` em `title`. A turma vai em `class_group` e a sala em `location`. Na listagem, `starts_after` e `starts_before` entram nos dois limites (`>=` e `<=`), e as aulas canceladas aparecem, com `is_canceled`.
 
@@ -843,7 +844,7 @@ class LessonPlanGenerationThrottle(UserRateThrottle):
     scope = "lesson_plan_generation"     # 20/day
 ```
 
-Aplicado só no `POST` de `/lesson-plans/` e, quando existir, no de `/refine/`, com a mesma cota. Protege orçamento de LLM contra bug de retry no cliente — que é justamente onde o dinheiro some sem ninguém perceber.
+Aplicado no `POST` de `/lesson-plans/` e no de `/feedback/` com `REJECT` ou `REFINE`, com a mesma cota; `APPROVE` não gasta cota. Protege orçamento de LLM contra bug de retry no cliente — que é justamente onde o dinheiro some sem ninguém perceber.
 
 **Throttle de recuperação de senha.** `PasswordResetThrottle(AnonRateThrottle)`, escopo `password_reset`, 5 por hora **por IP**, nos dois endpoints públicos de `/auth/password/reset/`. Sem ele, o endpoint vira disparador de e-mail para qualquer endereço e queima a cota do provedor.
 
@@ -1039,12 +1040,13 @@ class GeneratedPlan(BaseModel):
 
 **Prompt versionado.** `prompt_version` (hoje `"v1"`) é gravado em cada plano concluído. Sem isso não há como correlacionar queda de qualidade com mudança de prompt — e vai haver mudança de prompt.
 
-**Prompt `v2` e refinamento (planejado).**
+**Refinamento (implementado).** `generate_lesson_plan` continua sendo a entrada única. `previous_content` e `refinement_instructions`, opcionais no contexto, fazem `build_messages` delegar a `build_refinement_messages`: formulário, plano atual em JSON e pedido do professor, com a ordem de ajustar sem gerar do zero e manter o que não foi pedido. Sem os dois, o prompt é o da primeira geração. Quem decide o contexto é `lesson_plans/services.build_prompt` (§4.3).
+
+**Prompt `v2` (planejado).**
 
 - **Mensagens:** regras pedagógicas em texto no `system`, formato vindo de `PlanContent.model_json_schema()` e dados do professor em JSON no `user`, sempre tratados como dados, nunca como instruções.
 - **Formato de `content`:** não muda, porque isso seria mudança de contrato.
 - **Durações:** a soma de `steps[].duration_minutes` igual a `duration_minutes` passa a ser validada, e a divergência usa a tentativa de reparo.
-- **Refinamento:** `generate_lesson_plan` continua sendo a entrada única. `previous_content` e `refinement_instructions`, opcionais no contexto, selecionam `build_refinement_messages`.
 
 ### 8.5 O que este módulo nunca faz
 
