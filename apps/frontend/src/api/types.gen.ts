@@ -925,6 +925,7 @@ export interface components {
             readonly starts_at: string;
             readonly is_done: boolean;
             readonly reminder_enabled: boolean;
+            readonly reminder_lead_minutes: components["schemas"]["ReminderLeadMinutesEnum"];
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
@@ -938,6 +939,7 @@ export interface components {
             /** Format: date-time */
             starts_at: string;
             reminder_enabled?: boolean;
+            reminder_lead_minutes?: components["schemas"]["ReminderLeadMinutesEnum"];
         };
         BreakdownRow: {
             name: string;
@@ -1327,6 +1329,7 @@ export interface components {
             starts_at?: string;
             is_done?: boolean;
             reminder_enabled?: boolean;
+            reminder_lead_minutes?: components["schemas"]["ReminderLeadMinutesEnum"];
         };
         PatchedInstitutionUpdate: {
             name?: string;
@@ -1424,6 +1427,15 @@ export interface components {
             expo_token: string;
             platform: components["schemas"]["PlatformEnum"];
         };
+        /**
+         * @description * `30` - 30 minutos antes
+         *     * `60` - 1 hora antes
+         *     * `1440` - 1 dia antes
+         *     * `4320` - 3 dias antes
+         *     * `10080` - 7 dias antes
+         * @enum {integer}
+         */
+        ReminderLeadMinutesEnum: 30 | 60 | 1440 | 4320 | 10080;
         /**
          * @description * `TEACHER` - Professor
          *     * `ADMIN` - Administrador

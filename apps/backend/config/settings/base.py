@@ -137,6 +137,7 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "KindEnum": "wellbeing.models.MediaKind",
         "NotificationKindEnum": "notifications.models.NotificationKind",
+        "ReminderLeadMinutesEnum": "schedule.models.ReminderLead",
     },
 }
 

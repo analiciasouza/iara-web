@@ -5,8 +5,6 @@ inverso não é permitido (architecture-web.md §3.4). O cronograma não sabe qu
 existe, e o plano de aula só avisa que terminou pelo sinal `generation_finished`.
 """
 
-from datetime import timedelta
-
 from django.db import transaction
 from django.utils import timezone
 
@@ -16,12 +14,6 @@ from lesson_plans.models import LessonPlan, PlanStatus
 from schedule.models import Activity
 
 from .models import Notification, NotificationKind, PushDevice
-
-# A janela (5 min) precisa ser >= o intervalo do beat (5 min, ver `CELERY_BEAT_SCHEDULE`)
-# — se o beat atrasar, a varredura seguinte ainda cobre o que ficou para trás
-# (architecture-web.md §4.6).
-WINDOW_START = timedelta(minutes=25)
-WINDOW_END = timedelta(minutes=30)
 
 REMINDER_TITLE = "Lembrete de atividade"
 
@@ -106,15 +98,18 @@ def send_reminder(activity: Activity) -> bool:
 
 
 def scan_upcoming_activities() -> int:
-    """Varredura periódica idempotente — replica architecture-web.md §4.6 exatamente.
+    """Varredura periódica idempotente — architecture-web.md §4.6.
 
-    `notified_at` só é gravado após envio aceito: falha temporária deixa o campo nulo
-    e a próxima varredura tenta de novo.
+    Pega toda atividade cujo `remind_at` já passou e que ainda não começou. Sem janela
+    fixa: se o beat ou o worker ficarem fora do ar, a varredura seguinte envia o que
+    ficou para trás, desde que a atividade não tenha começado. `notified_at` só é
+    gravado após envio aceito: falha temporária deixa o campo nulo e a próxima
+    varredura tenta de novo.
     """
     now = timezone.now()
     activities = Activity.objects.filter(
-        starts_at__gte=now + WINDOW_START,
-        starts_at__lt=now + WINDOW_END,
+        remind_at__lte=now,
+        starts_at__gt=now,
         notified_at__isnull=True,
         is_done=False,
         reminder_enabled=True,

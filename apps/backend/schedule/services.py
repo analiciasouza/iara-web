@@ -89,7 +89,13 @@ def update_activity(*, activity: Activity, **data) -> Activity:
         activity.lesson = _resolve_lesson(
             teacher=activity.teacher, lesson_id=data.pop("lesson_id")
         )
+    previous_remind_at = activity.remind_at
     for field, value in data.items():
         setattr(activity, field, value)
     activity.save()
+    if activity.remind_at != previous_remind_at:
+        # Remarcar a atividade (ou mudar a antecedência) rearma o lembrete; sem isso, uma
+        # atividade já avisada e adiada nunca seria lembrada de novo.
+        activity.notified_at = None
+        activity.save(update_fields=["notified_at", "updated_at"])
     return activity

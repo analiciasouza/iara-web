@@ -250,6 +250,8 @@ erDiagram
         uuid teacher_id FK
         datetime starts_at
         bool is_done
+        int reminder_lead_minutes
+        datetime remind_at
         datetime notified_at
     }
     PUSH_DEVICE {
@@ -521,12 +523,16 @@ class Activity(BaseModel):
     starts_at = models.DateTimeField()
     is_done = models.BooleanField(default=False)
     reminder_enabled = models.BooleanField(default=True)  # desligado, a varredura pula
+    reminder_lead_minutes = models.PositiveIntegerField(
+        choices=ReminderLead.choices, default=ReminderLead.MINUTES_30
+    )
+    remind_at = models.DateTimeField(editable=False)  # starts_at - antecedência, recalculado no save()
     notified_at = models.DateTimeField(null=True, blank=True)
     external_event_id = models.CharField(max_length=255, null=True, blank=True)
 
     class Meta:
         indexes = [
-            models.Index(fields=["starts_at", "notified_at"]),  # varredura de notificações
+            models.Index(fields=["remind_at", "notified_at"]),  # varredura de notificações
             models.Index(fields=["teacher", "starts_at"]),      # listagem do app
         ]
 ```
@@ -535,7 +541,9 @@ class Activity(BaseModel):
 
 **`teacher` denormalizado em `Activity`,** apesar de alcançável via `lesson`. Atividade pode existir sem aula, e a varredura precisa do professor sem `JOIN` a cada linha.
 
-**Índice `(starts_at, notified_at)` é obrigatório.** A varredura roda a cada 5 minutos; sem ele é full scan permanente.
+**Índice `(remind_at, notified_at)` é obrigatório.** A varredura roda a cada 5 minutos; sem ele é full scan permanente.
+
+**Antecedência do lembrete configurável por atividade.** `reminder_lead_minutes` aceita só os valores de `ReminderLead`: 30 min (padrão), 1 h, 1 dia, 3 dias e 7 dias. Os prazos longos atendem compromissos como o exame periódico ocupacional (NR-7), que o professor cadastra como atividade comum — sem tipo próprio, para não estruturar dado de saúde. `remind_at` é materializado em `Activity.save()`, para nenhum caminho de escrita deixá-lo defasado. `update_activity` zera `notified_at` quando `remind_at` muda: remarcar uma atividade já avisada rearma o lembrete.
 
 **Sem recorrência no MVP.** O professor cria cada aula. Se entrar, é task que materializa N semanas — nunca cálculo sob demanda.
 
@@ -616,14 +624,11 @@ Sem isso, o professor anterior continua recebendo as notificações do aparelho 
 
 ```python
 # notifications/services.py
-WINDOW_START = timedelta(minutes=25)
-WINDOW_END = timedelta(minutes=30)
-
 def scan_upcoming_activities() -> int:
     now = timezone.now()
     activities = Activity.objects.filter(
-        starts_at__gte=now + WINDOW_START,
-        starts_at__lt=now + WINDOW_END,
+        remind_at__lte=now,
+        starts_at__gt=now,
         notified_at__isnull=True,
         is_done=False,
         reminder_enabled=True,
@@ -645,7 +650,7 @@ def scan_upcoming_activities() -> int:
     return sent
 ```
 
-**A janela (5 min) precisa ser maior ou igual ao intervalo do beat (5 min)** — se o beat atrasar, a janela seguinte ainda pega o que ficou para trás. Janela menor cria buracos silenciosos.
+**Sem janela fixa: `remind_at <= now` e `starts_at > now`.** Se o beat ou o worker atrasarem, a varredura seguinte envia o que ficou para trás, desde que a atividade não tenha começado. Atividade criada depois do seu `remind_at` é lembrada na varredura seguinte.
 
 **`notified_at` só é gravado após envio aceito.** Falha temporária deixa o campo nulo e a próxima varredura tenta de novo. Isso é a idempotência inteira.
 
