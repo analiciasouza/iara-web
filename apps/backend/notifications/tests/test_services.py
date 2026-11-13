@@ -174,7 +174,7 @@ class TestSendReminder:
 
 
 class TestScanUpcomingActivities:
-    def test_sends_reminder_for_activity_inside_window(self, monkeypatch) -> None:
+    def test_sends_reminder_when_remind_time_has_arrived(self, monkeypatch) -> None:
         now = timezone.now()
         with freeze_time(now):
             activity = ActivityFactory(starts_at=now + timedelta(minutes=27))
@@ -204,20 +204,18 @@ class TestScanUpcomingActivities:
         assert activity.notified_at is None
         assert not Notification.objects.exists()
 
-    def test_skips_activity_before_window(self, monkeypatch) -> None:
+    def test_sends_reminder_for_activity_created_after_its_remind_time(self, monkeypatch) -> None:
         now = timezone.now()
         calls = _spy_on_send_reminder(monkeypatch)
         with freeze_time(now):
-            activity = ActivityFactory(starts_at=now + timedelta(minutes=20))
+            activity = ActivityFactory(starts_at=now + timedelta(minutes=10))
 
             sent = services.scan_upcoming_activities()
 
-        activity.refresh_from_db()
-        assert sent == 0
-        assert activity.notified_at is None
-        assert calls == []
+        assert sent == 1
+        assert calls == [activity]
 
-    def test_skips_activity_after_window(self, monkeypatch) -> None:
+    def test_skips_activity_whose_remind_time_has_not_arrived(self, monkeypatch) -> None:
         now = timezone.now()
         calls = _spy_on_send_reminder(monkeypatch)
         with freeze_time(now):
@@ -229,6 +227,33 @@ class TestScanUpcomingActivities:
         assert sent == 0
         assert activity.notified_at is None
         assert calls == []
+
+    def test_skips_activity_that_already_started(self, monkeypatch) -> None:
+        now = timezone.now()
+        calls = _spy_on_send_reminder(monkeypatch)
+        with freeze_time(now):
+            ActivityFactory(starts_at=now - timedelta(minutes=1))
+
+            sent = services.scan_upcoming_activities()
+
+        assert sent == 0
+        assert calls == []
+
+    def test_long_lead_sends_reminder_days_before(self, monkeypatch) -> None:
+        now = timezone.now()
+        calls = _spy_on_send_reminder(monkeypatch)
+        with freeze_time(now):
+            due = ActivityFactory(
+                starts_at=now + timedelta(days=6, hours=23), reminder_lead_minutes=10_080
+            )
+            ActivityFactory(
+                starts_at=now + timedelta(days=7, hours=1), reminder_lead_minutes=10_080
+            )
+
+            sent = services.scan_upcoming_activities()
+
+        assert sent == 1
+        assert calls == [due]
 
     def test_skips_activity_with_reminder_off(self, monkeypatch) -> None:
         now = timezone.now()

@@ -64,6 +64,8 @@ erDiagram
         uuid teacher_id FK
         datetime starts_at
         bool is_done
+        int reminder_lead_minutes
+        datetime remind_at
         datetime notified_at
     }
     PUSH_DEVICE {

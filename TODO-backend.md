@@ -115,7 +115,7 @@ Commit `99d0b2f`, push e [PR #6](https://github.com/analiciasouza/professores-ia
 **`apps/backend/notifications/`**
 - [x] `models.py` — `PushDevice(BaseModel)` (`user` FK CASCADE, `expo_token` único **globalmente** — não por usuário —, `platform` IOS/ANDROID, `is_active`); index `(user, is_active)`
 - [x] `migrations/0001_initial.py` gerada e aplicada
-- [x] `services.py` — `register_device` (`update_or_create` por `expo_token`, não por `user`+token — migra o token de dono quando o aparelho troca de professor, em vez de duplicar); `deactivate_device` (404 nunca 403, mesma lógica de `queryset-isolation` via `.get(user=...)`); `send_reminder` (envia a todos os dispositivos ativos do professor da atividade, desativa os que a Expo reporta `DeviceNotRegistered`); `scan_upcoming_activities` — varredura idempotente via `Activity.notified_at`, janela `WINDOW_START=25min`/`WINDOW_END=30min` (§4.6 — precisa ser ≥ intervalo do beat pra não abrir buraco se o beat atrasar)
+- [x] `services.py` — `register_device` (`update_or_create` por `expo_token`, não por `user`+token — migra o token de dono quando o aparelho troca de professor, em vez de duplicar); `deactivate_device` (404 nunca 403, mesma lógica de `queryset-isolation` via `.get(user=...)`); `send_reminder` (envia a todos os dispositivos ativos do professor da atividade, desativa os que a Expo reporta `DeviceNotRegistered`); `scan_upcoming_activities` — varredura idempotente via `Activity.notified_at`, originalmente por janela fixa de 25–30 min; substituída por `remind_at` (ver [Antecedência configurável do lembrete](#antecedência-configurável-do-lembrete-branch-featureconfigurable-reminder-lead))
 - [x] `tasks.py` — task Celery ligada ao `CELERY_BEAT_SCHEDULE`
 - [x] `viewsets.py`/`urls.py` — `POST`/`DELETE /notifications/devices/`
 
@@ -208,6 +208,18 @@ Decisão da usuária em 06/11/2026 (decisão 29, substitui a 28). Produto em [`d
 - [x] `services.build_prompt` e `prompt_sent` gravado em cada versão
 - [ ] `bun run gen:api` para o `types.gen.ts` acompanhar o schema
 - [ ] App mobile (`professor-ia-mobile`): botões Ok, Não e Detalhar
+
+## Antecedência configurável do lembrete (branch `feature/configurable-reminder-lead`)
+
+Pedido do cliente, aprovado pela usuária em 10/11/2026: exame periódico ocupacional (NR-7) cadastrado pelo professor como atividade comum, com lembrete dias antes. Calendário vacinal fica só como conteúdo de bem-estar, sem código.
+
+- [x] `ReminderLead` (30 min, 1 h, 1 dia, 3 dias, 7 dias) e `Activity.reminder_lead_minutes` (padrão 30); `remind_at` materializado em `Activity.save()`; índice `(remind_at, notified_at)`; migration `0004_activity_reminder_lead` com preenchimento das atividades existentes
+- [x] Varredura por `remind_at <= now < starts_at`, sem janela fixa; atividade criada em cima da hora é lembrada na varredura seguinte
+- [x] `update_activity` zera `notified_at` quando `remind_at` muda — corrige atividade já avisada e remarcada que nunca era lembrada de novo
+- [x] `reminder_lead_minutes` nos serializers de atividade; `ReminderLeadMinutesEnum` fixado em `ENUM_NAME_OVERRIDES`; `types.gen.ts` regenerado
+- [x] `ruff check` limpo e `pytest --cov` completo — 674 testes passando, 100% de cobertura
+- [ ] App mobile: seletor de antecedência (ver `TODO.md` do `iara-mobile`)
+- [ ] Conteúdo "Calendário vacinal do trabalhador" (fonte SBIm) cadastrado pela tela Bem-estar
 
 ## Pendências do backend
 

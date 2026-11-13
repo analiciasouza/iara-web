@@ -259,3 +259,31 @@ class TestUpdateActivity:
 
         with pytest.raises(services.InvalidLessonReferenceError):
             services.update_activity(activity=activity, lesson_id=other_lesson.id)
+
+    def test_rescheduling_rearms_the_reminder(self) -> None:
+        activity = ActivityFactory(notified_at=timezone.now())
+
+        updated = services.update_activity(
+            activity=activity, starts_at=activity.starts_at + timedelta(days=1)
+        )
+
+        updated.refresh_from_db()
+        assert updated.notified_at is None
+
+    def test_changing_reminder_lead_rearms_the_reminder(self) -> None:
+        activity = ActivityFactory(notified_at=timezone.now())
+
+        updated = services.update_activity(activity=activity, reminder_lead_minutes=1_440)
+
+        updated.refresh_from_db()
+        assert updated.notified_at is None
+        assert updated.remind_at == updated.starts_at - timedelta(days=1)
+
+    def test_editing_title_keeps_reminder_already_sent(self) -> None:
+        notified_at = timezone.now()
+        activity = ActivityFactory(notified_at=notified_at)
+
+        updated = services.update_activity(activity=activity, title="Novo título")
+
+        updated.refresh_from_db()
+        assert updated.notified_at == notified_at

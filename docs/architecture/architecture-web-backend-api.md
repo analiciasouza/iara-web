@@ -111,7 +111,7 @@ class BaseModel(models.Model):
 
 `POST /schedule/lessons/` responde `201` com a aula inteira, `id` incluído; o `PATCH` devolve o mesmo formato. `title` é opcional: vazio, a aula leva o nome de `subject`, e sem os dois volta `VALIDATION` em `title`. A turma vai em `class_group` e a sala em `location`. Na listagem, `starts_after` e `starts_before` entram nos dois limites (`>=` e `<=`), e as aulas canceladas aparecem, com `is_canceled`.
 
-`POST /schedule/activities/` responde `201` com a atividade inteira, `id` incluído; o `PATCH` devolve o mesmo formato. Só `title` e `starts_at` são obrigatórios. `reminder_enabled` (padrão `true`) liga ou desliga o lembrete push daquela atividade. Na listagem, `has_lesson=true` traz só as atividades com aula e `false`, só as avulsas.
+`POST /schedule/activities/` responde `201` com a atividade inteira, `id` incluído; o `PATCH` devolve o mesmo formato. Só `title` e `starts_at` são obrigatórios. `reminder_enabled` (padrão `true`) liga ou desliga o lembrete push daquela atividade, e `reminder_lead_minutes` (padrão `30`; aceita `30`, `60`, `1440`, `4320` e `10080`) define a antecedência — valor fora da lista devolve `400 VALIDATION`. Na listagem, `has_lesson=true` traz só as atividades com aula e `false`, só as avulsas.
 
 **Campo opcional de entrada não declara `default` no serializer.** O `openapi-typescript` trata campo com `default` como obrigatório no tipo gerado. O valor padrão fica no service ou no model, e `core/tests/test_schema.py` impede que isso volte.
 

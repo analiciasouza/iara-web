@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from rest_framework.fields import empty
 
-from .models import Activity, Lesson
+from .models import Activity, Lesson, ReminderLead
 
 
 class OmittableBooleanField(serializers.BooleanField):
@@ -92,6 +92,7 @@ class ActivitySerializer(serializers.ModelSerializer):
             "starts_at",
             "is_done",
             "reminder_enabled",
+            "reminder_lead_minutes",
             "created_at",
             "updated_at",
         ]
@@ -105,6 +106,9 @@ class ActivityCreateSerializer(serializers.Serializer):
     description = serializers.CharField(required=False, allow_blank=True)
     starts_at = serializers.DateTimeField()
     reminder_enabled = OmittableBooleanField(required=False)
+    reminder_lead_minutes = serializers.ChoiceField(
+        choices=ReminderLead.choices, required=False
+    )
 
 
 class ActivityListQuerySerializer(serializers.Serializer):
@@ -121,3 +125,6 @@ class ActivityUpdateSerializer(serializers.Serializer):
     starts_at = serializers.DateTimeField(required=False)
     is_done = serializers.BooleanField(required=False)
     reminder_enabled = serializers.BooleanField(required=False)
+    reminder_lead_minutes = serializers.ChoiceField(
+        choices=ReminderLead.choices, required=False
+    )

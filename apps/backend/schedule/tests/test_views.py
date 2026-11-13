@@ -414,6 +414,7 @@ class TestActivityCreate:
         assert response.data["id"]
         assert response.data["description"] == ""
         assert response.data["reminder_enabled"] is True
+        assert response.data["reminder_lead_minutes"] == 30
 
     def test_create_with_reminder_off(self) -> None:
         starts_at = timezone.now() + timedelta(days=1)
@@ -547,3 +548,42 @@ class TestActivityRetrieveAndReminder:
 
         assert response.status_code == 200
         assert response.data["reminder_enabled"] is False
+
+    def test_patch_changes_reminder_lead(self) -> None:
+        activity = ActivityFactory()
+
+        response = authenticated_client(activity.teacher).patch(
+            f"/api/v1/schedule/activities/{activity.id}/", {"reminder_lead_minutes": 4320}
+        )
+
+        assert response.status_code == 200
+        assert response.data["reminder_lead_minutes"] == 4320
+
+
+class TestActivityReminderLead:
+    def test_create_with_reminder_lead_of_seven_days(self) -> None:
+        starts_at = timezone.now() + timedelta(days=30)
+
+        response = authenticated_client(UserFactory()).post(
+            "/api/v1/schedule/activities/",
+            {
+                "title": "Exame periódico",
+                "starts_at": _iso(starts_at),
+                "reminder_lead_minutes": 10080,
+            },
+        )
+
+        assert response.status_code == 201
+        assert response.data["reminder_lead_minutes"] == 10080
+
+    def test_rejects_reminder_lead_outside_the_allowed_list(self) -> None:
+        starts_at = timezone.now() + timedelta(days=1)
+
+        response = authenticated_client(UserFactory()).post(
+            "/api/v1/schedule/activities/",
+            {"title": "Exame periódico", "starts_at": _iso(starts_at), "reminder_lead_minutes": 45},
+        )
+
+        assert response.status_code == 400
+        assert response.data["error"]["code"] == "VALIDATION"
+        assert "reminder_lead_minutes" in response.data["error"]["details"]

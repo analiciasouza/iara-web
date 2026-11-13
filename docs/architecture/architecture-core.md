@@ -563,7 +563,7 @@ sequenceDiagram
     Note over B: crontab every 5 minutes
     B->>R: enqueue scan_upcoming_activities
     R->>K: deliver task
-    K->>DB: SELECT activities in the<br/>25-to-30-minute window<br/>AND notified_at IS NULL<br/>AND is_done = false
+    K->>DB: SELECT activities with<br/>remind_at <= now < starts_at<br/>AND notified_at IS NULL<br/>AND is_done = false
     DB-->>K: activity list
 
     loop for each activity
@@ -589,11 +589,11 @@ sequenceDiagram
 
 - **Idempotente** — `notified_at` impede envio duplicado.
 - **Sobrevive a restart** — o estado está no PostgreSQL, não no broker.
-- **Edição é trivial** — alterar a data não exige cancelar nada; a query simplesmente não a encontra mais na janela anterior.
+- **Edição é trivial** — alterar a data ou a antecedência recalcula `remind_at` e zera `notified_at`; não há nada a cancelar.
 - **Auditável** — dá para consultar o que foi enviado e quando.
 - **Autorrecupera** — se o worker ficou fora do ar por 20 minutos, a varredura seguinte encontra o que ficou para trás.
 
-**Índice obrigatório** sobre `(starts_at, notified_at)` em `Activity`. Sem ele, a varredura faz full scan a cada 5 minutos.
+**Índice obrigatório** sobre `(remind_at, notified_at)` em `Activity`. Sem ele, a varredura faz full scan a cada 5 minutos.
 
 ### 5.3 Autenticação
 
