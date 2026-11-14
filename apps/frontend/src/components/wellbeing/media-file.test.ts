@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	checkMediaFile,
+	checkMediaFileOfKind,
 	coverFileError,
 	mediaFileName,
 	mediaKindFromMimeType,
@@ -94,5 +95,34 @@ describe("coverFileError", () => {
 		expect(coverFileError(fileOfSize("image/png", 5 * MB + 1))).toBe(
 			"A capa deve ter no máximo 5 MB.",
 		);
+	});
+});
+
+describe("checkMediaFileOfKind", () => {
+	it("aceita o arquivo do tipo escolhido", () => {
+		expect(
+			checkMediaFileOfKind(fileOfSize("application/pdf", MB), "PDF"),
+		).toEqual({ ok: true, kind: "PDF" });
+	});
+
+	it.each([
+		["image/png", "PDF", "O arquivo não é um PDF."],
+		["application/pdf", "IMAGE", "O arquivo não é uma imagem."],
+		["image/png", "VIDEO", "O arquivo não é um vídeo."],
+	] as const)("recusa %s no tipo %s", (mimeType, kind, error) => {
+		expect(checkMediaFileOfKind(fileOfSize(mimeType, MB), kind)).toEqual({
+			ok: false,
+			error,
+		});
+	});
+
+	it("mantém a recusa de tipo não suportado e de tamanho", () => {
+		expect(checkMediaFileOfKind(fileOfSize("text/plain", 1), "PDF")).toEqual({
+			ok: false,
+			error: UNSUPPORTED_FILE_MESSAGE,
+		});
+		expect(
+			checkMediaFileOfKind(fileOfSize("application/pdf", 50 * MB + 1), "PDF"),
+		).toEqual({ ok: false, error: "O PDF deve ter no máximo 50 MB." });
 	});
 });

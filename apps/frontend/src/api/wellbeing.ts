@@ -1,6 +1,7 @@
 import {
 	keepPreviousData,
 	type QueryClient,
+	skipToken,
 	useMutation,
 	useQuery,
 	useQueryClient,
@@ -100,15 +101,20 @@ export function useWellbeingModules({ page, pageSize }: ModuleListParams) {
 	});
 }
 
-/** `GET /wellbeing/modules/{id}/` — o módulo aberto no formulário, com as mídias. */
-export function useWellbeingModule(id: string) {
+/**
+ * `GET /wellbeing/modules/{id}/` — o módulo aberto no formulário, com as mídias.
+ * `null` no cadastro, antes de o módulo existir: não busca nada.
+ */
+export function useWellbeingModule(id: string | null) {
 	return useQuery({
-		queryKey: queryKeys.wellbeingModuleDetail(id),
-		queryFn: ({ signal }) =>
-			apiClient.get("/api/v1/wellbeing/modules/{id}/", {
-				params: { id },
-				signal,
-			}),
+		queryKey: queryKeys.wellbeingModuleDetail(id ?? ""),
+		queryFn: id
+			? ({ signal }) =>
+					apiClient.get("/api/v1/wellbeing/modules/{id}/", {
+						params: { id },
+						signal,
+					})
+			: skipToken,
 	});
 }
 

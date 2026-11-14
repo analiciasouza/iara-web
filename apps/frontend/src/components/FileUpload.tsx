@@ -8,20 +8,15 @@ type FileUploadProps = Omit<
 > & {
 	/**
 	 * Recebe os arquivos escolhidos ou soltos, na ordem em que vieram; quem usa
-	 * o componente inicia o envio. Sem `multiple`, chega no máximo um.
+	 * o componente decide quando enviar. Sem `multiple`, chega no máximo um.
 	 */
 	onFilesChange: (files: File[]) => void;
-	/** Envio em andamento: o `fetch` não informa percentual, então é indeterminado. */
-	isUploading?: boolean;
 	/** Instrução da área, lida também como descrição do campo. */
 	hint?: string;
-	/** O que está sendo enviado agora, anunciado e usado como nome do progresso. */
-	uploadingLabel?: string;
 };
 
 const DEFAULT_HINT =
 	"Envie o documento arrastando para esta área ou selecionando no seu dispositivo.";
-const DEFAULT_UPLOADING_LABEL = "Enviando arquivo…";
 
 /**
  * Área de envio de arquivo, por arrastar ou pelo seletor do dispositivo.
@@ -30,9 +25,7 @@ const DEFAULT_UPLOADING_LABEL = "Enviando arquivo…";
  */
 export default function FileUpload({
 	onFilesChange,
-	isUploading = false,
 	hint = DEFAULT_HINT,
-	uploadingLabel = DEFAULT_UPLOADING_LABEL,
 	multiple = false,
 	className,
 	"aria-describedby": describedBy,
@@ -71,14 +64,6 @@ export default function FileUpload({
 			<p id={hintId} className="text-sm text-foreground">
 				{hint}
 			</p>
-			{/* A região existe antes do envio: só assim o início dele é anunciado. */}
-			<output className="sr-only">{isUploading ? uploadingLabel : ""}</output>
-			{isUploading && (
-				<progress
-					aria-label={uploadingLabel}
-					className="h-2 w-full max-w-xs accent-primary"
-				/>
-			)}
 			<input
 				type="file"
 				data-slot="file-upload-input"

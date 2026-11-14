@@ -58,6 +58,53 @@ export function checkMediaFile(file: File): MediaFileCheck {
 	return { ok: true, kind };
 }
 
+type MediaKindOption = {
+	/** Opção do select "Tipo de material". */
+	label: string;
+	/** Complemento do rótulo da área de envio: "Adicionar PDF". */
+	noun: string;
+	/** Usado na dica da área de envio: "um ou mais PDFs". */
+	plural: string;
+	accept: string;
+};
+
+export const MEDIA_KIND_OPTIONS: Record<WellbeingMediaKind, MediaKindOption> = {
+	PDF: { label: "PDF", noun: "PDF", plural: "PDFs", accept: "application/pdf" },
+	IMAGE: {
+		label: "Imagem",
+		noun: "imagem",
+		plural: "imagens",
+		accept: "image/*",
+	},
+	VIDEO: {
+		label: "Vídeo",
+		noun: "vídeo",
+		plural: "vídeos",
+		accept: "video/*",
+	},
+};
+
+const KIND_MISMATCH_MESSAGES: Record<WellbeingMediaKind, string> = {
+	IMAGE: "O arquivo não é uma imagem.",
+	PDF: "O arquivo não é um PDF.",
+	VIDEO: "O arquivo não é um vídeo.",
+};
+
+/**
+ * Como `checkMediaFile`, exigindo o tipo escolhido em "Tipo de material":
+ * soltar arquivo na área ignora o `accept` do seletor.
+ */
+export function checkMediaFileOfKind(
+	file: File,
+	expectedKind: WellbeingMediaKind,
+): MediaFileCheck {
+	const check = checkMediaFile(file);
+	if (check.ok && check.kind !== expectedKind) {
+		return { ok: false, error: KIND_MISMATCH_MESSAGES[expectedKind] };
+	}
+	return check;
+}
+
 /** Mensagem pt-BR da recusa da capa; `null` quando ela pode ser enviada. */
 export function coverFileError(file: File): string | null {
 	if (!COVER_CONTENT_TYPES.includes(file.type)) {

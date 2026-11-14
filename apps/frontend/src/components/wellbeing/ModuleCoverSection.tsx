@@ -1,41 +1,49 @@
-import { Trash2 } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { getErrorMessage } from "#/api/errors";
-import {
-	useRemoveWellbeingCover,
-	useSetWellbeingCover,
-	useWellbeingModule,
-} from "#/api/wellbeing";
+import { useRemoveWellbeingCover, useWellbeingModule } from "#/api/wellbeing";
 import ConfirmDestructiveDialog from "#/components/ConfirmDestructiveDialog";
 import FileUpload from "#/components/FileUpload";
 import { Button } from "#/components/ui/button";
 import { Label } from "#/components/ui/label";
 import { Skeleton } from "#/components/ui/skeleton";
-import { getApiErrorSummary } from "#/lib/form-errors";
 import { formatFileSize } from "#/lib/format";
 import {
 	COVER_CONTENT_TYPES,
 	COVER_MAX_BYTES,
 	coverFileError,
 } from "./media-file";
+import type { PendingFile } from "./use-module-save";
 
-const COVER_HINT = `Arraste ou clique para enviar. JPEG, PNG ou WebP até ${formatFileSize(COVER_MAX_BYTES)}, de preferência 16:9.`;
+const COVER_HINT = `Arraste ou clique para escolher. JPEG, PNG ou WebP até ${formatFileSize(COVER_MAX_BYTES)}, de preferência 16:9. A capa é enviada ao salvar.`;
+
+const PREVIEW_CLASS =
+	"aspect-video w-full max-w-xs rounded-xl bg-background object-cover";
 
 type ModuleCoverSectionProps = {
-	moduleId: string;
-	/** Avisa o formulário, que trava o rodapé enquanto a capa sobe. */
-	onBusyChange: (isBusy: boolean) => void;
-	/** Recebe a confirmação em pt-BR da última ação; `null` ao começar outra. */
+	/** Conteúdo já salvo, com a capa atual; `null` no cadastro. */
+	moduleId: string | null;
+	/** Capa escolhida, enviada só no "Salvar". */
+	pendingCover: PendingFile | null;
+	onPick: (file: File) => void;
+	onDiscard: () => void;
+	/** "Salvar" em andamento: a escolha e a remoção travam até terminar. */
+	isSaving: boolean;
+	/** Recebe a confirmação em pt-BR da remoção; `null` ao começar outra ação. */
 	onNotice: (message: string | null) => void;
 };
 
 /**
- * Capa do conteúdo já salvo: prévia, envio e remoção. É a imagem do card do
- * conteúdo no app; sem ela, o card aparece sem imagem.
+ * Capa do conteúdo: a atual (com remoção) e a escolhida, que só sobe no
+ * "Salvar". É a imagem do card do conteúdo no app; sem ela, o card aparece
+ * sem imagem.
  */
 export default function ModuleCoverSection({
 	moduleId,
-	onBusyChange,
+	pendingCover,
+	onPick,
+	onDiscard,
+	isSaving,
 	onNotice,
 }: ModuleCoverSectionProps) {
 	const inputId = useId();
@@ -43,50 +51,40 @@ export default function ModuleCoverSection({
 	// Mesma consulta da área de anexos: o erro de carregamento, com o "Tentar
 	// novamente", já aparece lá; aqui só falta a prévia.
 	const moduleQuery = useWellbeingModule(moduleId);
-	const setCover = useSetWellbeingCover();
-	const [errorMessage, setErrorMessage] = useState<string | null>(null);
+	const [pickError, setPickError] = useState<string | null>(null);
 	const [isRemoveOpen, setIsRemoveOpen] = useState(false);
-	const cover = moduleQuery.data?.cover;
+	const savedCover = moduleQuery.data?.cover;
+	const isLoadingCover = moduleId !== null && moduleQuery.isPending;
+	const hasNoCover = !isLoadingCover && !savedCover && !pendingCover;
 
-	useEffect(() => {
-		onBusyChange(setCover.isPending);
-	}, [setCover.isPending, onBusyChange]);
-
-	const upload = ([file]: File[]) => {
+	const pick = ([file]: File[]) => {
 		onNotice(null);
 		const fileError = coverFileError(file);
-		setErrorMessage(fileError);
-		if (fileError) {
-			return;
+		setPickError(fileError);
+		if (!fileError) {
+			onPick(file);
 		}
-		setCover.mutate(
-			{ moduleId, file },
-			{
-				onSuccess: () =>
-					onNotice(cover ? "Capa substituída." : "Capa enviada."),
-				onError: (error) => setErrorMessage(getApiErrorSummary(error)),
-			},
-		);
 	};
 
 	return (
 		<section aria-label="Capa" className="grid gap-3">
-			{moduleQuery.isPending && (
+			{isLoadingCover && (
 				<>
 					<output className="sr-only">Carregando capa…</output>
 					<Skeleton className="aspect-video w-full max-w-xs rounded-xl" />
 				</>
 			)}
-			{cover && (
+			{savedCover && (
 				<div className="flex flex-wrap items-end gap-4">
 					{/* `cover` é a URL que a API devolve: o caminho nunca é montado aqui. */}
 					<img
-						src={cover}
+						src={savedCover}
 						alt="Capa atual do conteúdo"
-						className="aspect-video w-full max-w-xs rounded-xl bg-background object-cover"
+						className={PREVIEW_CLASS}
 					/>
 					<Button
 						variant="ghost-destructive"
+						disabled={isSaving}
 						onClick={() => {
 							onNotice(null);
 							setIsRemoveOpen(true);
@@ -97,7 +95,14 @@ export default function ModuleCoverSection({
 					</Button>
 				</div>
 			)}
-			{moduleQuery.data && !cover && (
+			{pendingCover && (
+				<PendingCoverPreview
+					cover={pendingCover}
+					isSaving={isSaving}
+					onDiscard={onDiscard}
+				/>
+			)}
+			{hasNoCover && (
 				<p className="text-sm text-foreground">
 					Sem capa: o card aparece sem imagem no app.
 				</p>
@@ -105,27 +110,25 @@ export default function ModuleCoverSection({
 
 			<div className="grid gap-2">
 				<Label htmlFor={inputId} variant="field">
-					{cover ? "Trocar capa" : "Adicionar capa"}
+					{savedCover || pendingCover ? "Trocar capa" : "Adicionar capa"}
 				</Label>
 				<FileUpload
 					id={inputId}
 					accept={COVER_CONTENT_TYPES.join(",")}
 					hint={COVER_HINT}
-					uploadingLabel="Enviando capa…"
-					onFilesChange={upload}
-					disabled={setCover.isPending}
-					isUploading={setCover.isPending}
-					aria-invalid={errorMessage !== null}
-					aria-describedby={errorMessage ? errorId : undefined}
+					onFilesChange={pick}
+					disabled={isSaving}
+					aria-invalid={pickError !== null}
+					aria-describedby={pickError ? errorId : undefined}
 				/>
-				{errorMessage && (
+				{pickError && (
 					<p id={errorId} role="alert" className="text-sm text-destructive">
-						{errorMessage}
+						{pickError}
 					</p>
 				)}
 			</div>
 
-			{isRemoveOpen && (
+			{moduleId && isRemoveOpen && (
 				<RemoveCoverDialog
 					moduleId={moduleId}
 					onClose={() => setIsRemoveOpen(false)}
@@ -136,6 +139,67 @@ export default function ModuleCoverSection({
 				/>
 			)}
 		</section>
+	);
+}
+
+/** URL local do arquivo escolhido, para a prévia antes do envio; revogada ao trocar. */
+function useObjectUrl(file: File) {
+	const [url, setUrl] = useState<string | null>(null);
+	useEffect(() => {
+		const objectUrl = URL.createObjectURL(file);
+		setUrl(objectUrl);
+		return () => URL.revokeObjectURL(objectUrl);
+	}, [file]);
+	return url;
+}
+
+type PendingCoverPreviewProps = {
+	cover: PendingFile;
+	isSaving: boolean;
+	onDiscard: () => void;
+};
+
+function PendingCoverPreview({
+	cover,
+	isSaving,
+	onDiscard,
+}: PendingCoverPreviewProps) {
+	const previewUrl = useObjectUrl(cover.file);
+	const errorId = useId();
+
+	return (
+		<div className="flex flex-wrap items-end gap-4">
+			{previewUrl && (
+				<img
+					src={previewUrl}
+					alt="Nova capa, enviada ao salvar"
+					className={PREVIEW_CLASS}
+				/>
+			)}
+			<div className="grid gap-1">
+				<p className="text-sm text-foreground">
+					<span className="font-medium">{cover.file.name}</span> ·{" "}
+					{formatFileSize(cover.file.size)}
+				</p>
+				{cover.error ? (
+					<p id={errorId} className="text-sm text-destructive">
+						Não enviada: {cover.error}
+					</p>
+				) : (
+					<p className="text-xs text-muted-foreground">Enviada ao salvar.</p>
+				)}
+				<Button
+					variant="ghost-destructive"
+					className="justify-self-start"
+					disabled={isSaving}
+					aria-describedby={cover.error ? errorId : undefined}
+					onClick={onDiscard}
+				>
+					<X aria-hidden="true" />
+					Descartar nova capa
+				</Button>
+			</div>
+		</div>
 	);
 }
 

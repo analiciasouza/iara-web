@@ -1,4 +1,5 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type {
 	WellbeingCategory,
 	WellbeingMedia,
@@ -145,4 +146,46 @@ export function categoriesTable() {
 /** Linha da tabela de um módulo, pelo título. */
 export function moduleRow(title: string) {
 	return screen.findByRole("row", { name: new RegExp(title) });
+}
+
+/** Abre o cadastro e preenche o mínimo para salvar: título e categoria. */
+export async function openFilledCreateForm(title = "Respiração guiada") {
+	const user = userEvent.setup();
+	await user.click(
+		await screen.findByRole("button", { name: "Cadastrar conteúdo" }),
+	);
+	const form = await screen.findByRole("region", {
+		name: "Cadastro de conteúdo",
+	});
+	await user.type(await within(form).findByLabelText("Título"), title);
+	await user.click(within(form).getByRole("radio", { name: "Respiração" }));
+	return { user, form };
+}
+
+/** Clica em "Salvar" no rodapé do formulário. */
+export function clickSave(
+	user: ReturnType<typeof userEvent.setup>,
+	form: HTMLElement,
+) {
+	return user.click(within(form).getByRole("button", { name: "Salvar" }));
+}
+
+/** Conteúdo recém-cadastrado pelos testes de envio no cadastro. */
+export const CREATED_MODULE: WellbeingModule = {
+	...DRAFT_MODULE,
+	id: "8a6e0f1c-0000-4000-8000-0000000000db",
+	title: "Respiração guiada",
+	media: [],
+};
+
+/** Escolhe uma opção do select "Tipo de material". */
+export async function chooseMaterial(
+	user: ReturnType<typeof userEvent.setup>,
+	form: HTMLElement,
+	option: string,
+) {
+	await user.click(
+		within(form).getByRole("combobox", { name: "Tipo de material" }),
+	);
+	await user.click(await screen.findByRole("option", { name: option }));
 }
