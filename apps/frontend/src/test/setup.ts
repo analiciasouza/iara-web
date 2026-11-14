@@ -11,6 +11,10 @@ Element.prototype.hasPointerCapture = () => false;
 Element.prototype.setPointerCapture = () => {};
 Element.prototype.releasePointerCapture = () => {};
 Element.prototype.scrollIntoView = () => {};
+// Prévia da capa escolhida antes do envio; o jsdom não cria URL de arquivo.
+URL.createObjectURL = (file: Blob) =>
+	`blob:${file instanceof File ? file.name : "arquivo"}`;
+URL.revokeObjectURL = () => {};
 globalThis.ResizeObserver = class {
 	observe() {}
 	unobserve() {}

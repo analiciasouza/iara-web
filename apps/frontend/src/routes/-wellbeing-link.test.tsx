@@ -8,6 +8,7 @@ import {
 	CATEGORY_BREATHING,
 	CREATE_MODULE_ROUTE,
 	categoriesList,
+	chooseMaterial,
 	DRAFT_MODULE,
 	MODULES_ROUTE,
 	moduleRoute,
@@ -18,7 +19,6 @@ import {
 vi.mock("@tanstack/react-devtools", () => ({ TanStackDevtools: () => null }));
 
 const LINK_HINT = "Ex.: vídeo do YouTube. Use https://";
-const LINK_SECTION = "Link externo (opcional)";
 const GET_PUBLISHED = moduleRoute("GET", PUBLISHED_MODULE.id);
 const UPDATE_PUBLISHED = moduleRoute("PATCH", PUBLISHED_MODULE.id);
 
@@ -64,8 +64,8 @@ async function openEditForm() {
 	return { user, form };
 }
 
-function linkSectionToggle(form: HTMLElement) {
-	return within(form).getByRole("button", { name: LINK_SECTION });
+function materialSelect(form: HTMLElement) {
+	return within(form).getByRole("combobox", { name: "Tipo de material" });
 }
 
 function linkTitleInput(form: HTMLElement) {
@@ -94,20 +94,19 @@ function savedLink(form: HTMLElement, title: string) {
 }
 
 describe("rota /wellbeing — link externo do conteúdo", () => {
-	it("cadastra com link e mostra o link salvo, que abre em nova aba", async () => {
+	it("cadastra com link escolhendo o tipo Link e volta para a lista", async () => {
 		const { fetchMock } = openWellbeingPage({
 			...categoriesList,
 			[MODULES_ROUTE]: () => jsonResponse(200, pageOf([])),
 			[CREATE_MODULE_ROUTE]: () => jsonResponse(201, NEW_MODULE),
-			[moduleRoute("GET", NEW_MODULE.id)]: () => jsonResponse(200, NEW_MODULE),
 		});
 		const { user, form } = await openCreateForm();
-		expect(within(form).queryByText(/Link salvo/)).not.toBeInTheDocument();
-		// No cadastro a seção do link começa recolhida.
-		expect(linkSectionToggle(form)).toHaveAttribute("aria-expanded", "false");
+		// Os campos do link só aparecem com o tipo "Link".
 		expect(within(form).queryByLabelText("Link (URL)")).not.toBeInTheDocument();
 
-		await user.click(linkSectionToggle(form));
+		await chooseMaterial(user, form, "Link");
+		expect(materialSelect(form)).toHaveTextContent("Link");
+		expect(within(form).queryByText(/Link salvo/)).not.toBeInTheDocument();
 		await user.type(linkTitleInput(form), "  Vídeo: respiração 4-7-8 ");
 		await user.type(
 			linkUrlInput(form),
@@ -115,13 +114,7 @@ describe("rota /wellbeing — link externo do conteúdo", () => {
 		);
 		await save(user, form);
 
-		const link = await savedLink(form, "Vídeo: respiração 4-7-8");
-		expect(link).toHaveAttribute(
-			"href",
-			"https://www.youtube.com/watch?v=respira1",
-		);
-		expect(link).toHaveAttribute("target", "_blank");
-		expect(link).toHaveAttribute("rel", "noopener noreferrer");
+		await waitFor(() => expect(form).not.toBeInTheDocument());
 		expect(requestsTo(fetchMock, CREATE_MODULE_ROUTE)[0].body).toMatchObject({
 			title: "Respiração guiada",
 			category: CATEGORY_BREATHING.id,
@@ -130,23 +123,31 @@ describe("rota /wellbeing — link externo do conteúdo", () => {
 		});
 	});
 
-	it("na edição, mostra o link atual nos campos, com a dica ligada ao campo de URL", async () => {
+	it("na edição, abre no tipo Trocar link, com o link atual nos campos e o link salvo", async () => {
 		openWellbeingPage(listHandlers);
-		const { form } = await openEditForm();
+		const { user, form } = await openEditForm();
 
-		// Com link salvo, a seção já abre expandida.
-		expect(linkSectionToggle(form)).toHaveAttribute("aria-expanded", "true");
+		// Link segue único por conteúdo: com link salvo, a opção vira "Trocar link".
+		expect(materialSelect(form)).toHaveTextContent("Trocar link");
 		expect(linkTitleInput(form)).toHaveValue(PUBLISHED_MODULE.link_title);
 		const urlInput = linkUrlInput(form);
 		expect(urlInput).toHaveValue(PUBLISHED_MODULE.link_url);
 		expect(urlInput).toHaveAccessibleDescription(LINK_HINT);
-		expect(await savedLink(form, PUBLISHED_MODULE.link_title)).toHaveAttribute(
-			"href",
-			PUBLISHED_MODULE.link_url,
-		);
+		const link = await savedLink(form, PUBLISHED_MODULE.link_title);
+		expect(link).toHaveAttribute("href", PUBLISHED_MODULE.link_url);
+		expect(link).toHaveAttribute("target", "_blank");
+		expect(link).toHaveAttribute("rel", "noopener noreferrer");
+
+		await user.click(materialSelect(form));
+		expect(
+			await screen.findByRole("option", { name: "Trocar link" }),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("option", { name: "Link" }),
+		).not.toBeInTheDocument();
 	});
 
-	it("conteúdo sem link não mostra link salvo", async () => {
+	it("conteúdo sem link abre sem tipo escolhido e sem link salvo", async () => {
 		openWellbeingPage({
 			...categoriesList,
 			[MODULES_ROUTE]: () => jsonResponse(200, pageOf([DRAFT_MODULE])),
@@ -161,29 +162,29 @@ describe("rota /wellbeing — link externo do conteúdo", () => {
 		);
 		const form = await screen.findByRole("region", { name: "Editar conteúdo" });
 
-		expect(linkSectionToggle(form)).toHaveAttribute("aria-expanded", "false");
-		await user.click(linkSectionToggle(form));
+		expect(materialSelect(form)).toHaveTextContent("Selecione o tipo");
+		await chooseMaterial(user, form, "Link");
 		expect(linkUrlInput(form)).toHaveValue("");
 		expect(within(form).queryByText(/Link salvo/)).not.toBeInTheDocument();
 	});
 
-	it("erro num campo do link reabre a seção recolhida, com a mensagem visível", async () => {
+	it("erro num campo do link volta ao tipo Link, com a mensagem visível", async () => {
 		openWellbeingPage({
 			...categoriesList,
 			[MODULES_ROUTE]: () => jsonResponse(200, pageOf([])),
 		});
 		const { user, form } = await openCreateForm();
-		await user.click(linkSectionToggle(form));
+		await chooseMaterial(user, form, "Link");
 		await user.type(linkUrlInput(form), "https://www.youtube.com/watch?v=x");
-		await user.click(linkSectionToggle(form));
-		expect(linkSectionToggle(form)).toHaveAttribute("aria-expanded", "false");
+		await chooseMaterial(user, form, "PDF");
+		expect(within(form).queryByLabelText("Link (URL)")).not.toBeInTheDocument();
 
 		await save(user, form);
 
 		expect(
 			await within(form).findByText("Informe o título do link."),
 		).toBeVisible();
-		expect(linkSectionToggle(form)).toHaveAttribute("aria-expanded", "true");
+		expect(materialSelect(form)).toHaveTextContent("Link");
 	});
 
 	it("na edição, troca o link e envia os dois campos no PATCH", async () => {

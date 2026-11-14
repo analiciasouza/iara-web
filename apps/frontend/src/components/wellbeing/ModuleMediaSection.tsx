@@ -1,9 +1,8 @@
-import { Trash2, Video } from "lucide-react";
-import { useId, useState } from "react";
+import { Trash2, Video, X } from "lucide-react";
+import { useState } from "react";
 import { getErrorMessage } from "#/api/errors";
 import {
 	useDeleteWellbeingMedia,
-	useUploadWellbeingMedia,
 	useWellbeingModule,
 	type WellbeingMedia,
 	type WellbeingMediaKind,
@@ -12,27 +11,31 @@ import imageFileIcon from "#/assets/file-image.png";
 import pdfFileIcon from "#/assets/file-pdf.png";
 import ConfirmDestructiveDialog from "#/components/ConfirmDestructiveDialog";
 import ErrorState from "#/components/ErrorState";
-import FileUpload from "#/components/FileUpload";
 import { Button } from "#/components/ui/button";
-import { Label } from "#/components/ui/label";
 import { Skeleton } from "#/components/ui/skeleton";
-import { getApiErrorSummary } from "#/lib/form-errors";
 import { formatDate, formatFileSize } from "#/lib/format";
 import { cn } from "#/lib/utils";
-import { checkMediaFile, MEDIA_MAX_BYTES, mediaFileName } from "./media-file";
+import { mediaFileName } from "./media-file";
+import type { PendingMedia } from "./use-module-save";
 
 type ModuleMediaSectionProps = {
-	moduleId: string;
-	/** Avisa o formulário, que trava o rodapé enquanto houver envio em andamento. */
-	onBusyChange: (isBusy: boolean) => void;
-	/** Recebe a confirmação em pt-BR da última ação; `null` ao começar outra. */
+	/** Conteúdo já salvo, com os anexos enviados; `null` no cadastro. */
+	moduleId: string | null;
+	/** Arquivos escolhidos em "Tipo de material", enviados só no "Salvar". */
+	pendingMedia: PendingMedia[];
+	onDiscard: (key: number) => void;
+	/** "Salvar" em andamento: as remoções travam até terminar. */
+	isSaving: boolean;
+	/** Recebe a confirmação em pt-BR da remoção; `null` ao começar outra ação. */
 	onNotice: (message: string | null) => void;
 };
 
-/** Anexos de um conteúdo já salvo: envio, lista e remoção. */
+/** Anexos do conteúdo: os enviados, com remoção, e os que sobem no "Salvar". */
 export default function ModuleMediaSection({
 	moduleId,
-	onBusyChange,
+	pendingMedia,
+	onDiscard,
+	isSaving,
 	onNotice,
 }: ModuleMediaSectionProps) {
 	const moduleQuery = useWellbeingModule(moduleId);
@@ -40,16 +43,11 @@ export default function ModuleMediaSection({
 		null,
 	);
 	const mediaList = moduleQuery.data?.media;
+	const isLoading = moduleId !== null && moduleQuery.isPending;
 
 	return (
 		<section aria-label="Anexos" className="grid gap-3">
-			<MediaUpload
-				moduleId={moduleId}
-				onBusyChange={onBusyChange}
-				onNotice={onNotice}
-			/>
-
-			{moduleQuery.isPending && (
+			{isLoading && (
 				<div className="grid gap-2">
 					<output className="sr-only">Carregando anexos…</output>
 					<Skeleton className="h-14 w-full" />
@@ -65,7 +63,7 @@ export default function ModuleMediaSection({
 				/>
 			)}
 
-			{mediaList?.length === 0 && (
+			{mediaList?.length === 0 && pendingMedia.length === 0 && (
 				<p className="text-sm text-foreground">Nenhum anexo enviado ainda.</p>
 			)}
 
@@ -75,6 +73,7 @@ export default function ModuleMediaSection({
 						<MediaListItem
 							key={media.id}
 							media={media}
+							isSaving={isSaving}
 							onRemove={() => {
 								onNotice(null);
 								setMediaToRemove(media);
@@ -84,7 +83,20 @@ export default function ModuleMediaSection({
 				</ul>
 			)}
 
-			{mediaToRemove && (
+			{pendingMedia.length > 0 && (
+				<ul aria-label="Anexos a enviar" className="divide-y divide-border">
+					{pendingMedia.map((item) => (
+						<PendingMediaItem
+							key={item.key}
+							item={item}
+							isSaving={isSaving}
+							onDiscard={() => onDiscard(item.key)}
+						/>
+					))}
+				</ul>
+			)}
+
+			{moduleId && mediaToRemove && (
 				<RemoveMediaDialog
 					moduleId={moduleId}
 					media={mediaToRemove}
@@ -99,128 +111,6 @@ export default function ModuleMediaSection({
 	);
 }
 
-// Mesmo conjunto que `mediaKindFromMimeType` aceita: o seletor do dispositivo já filtra.
-const ACCEPTED_FILE_TYPES = "image/*,application/pdf,video/*";
-
-const UPLOAD_HINT =
-	"Arraste ou clique para enviar um ou mais arquivos. " +
-	`Imagem até ${formatFileSize(MEDIA_MAX_BYTES.IMAGE)}, ` +
-	`PDF até ${formatFileSize(MEDIA_MAX_BYTES.PDF)}, ` +
-	`vídeo até ${formatFileSize(MEDIA_MAX_BYTES.VIDEO)}.`;
-
-type QueuedFile = { file: File; kind: WellbeingMediaKind };
-
-type MediaUploadProps = Pick<
-	ModuleMediaSectionProps,
-	"moduleId" | "onBusyChange" | "onNotice"
->;
-
-/**
- * Envio direto: escolher ou soltar já inicia o upload. Vários arquivos vão um
- * por vez, para o progresso dizer qual está subindo e uma recusa não derrubar
- * os outros.
- */
-function MediaUpload({ moduleId, onBusyChange, onNotice }: MediaUploadProps) {
-	const inputId = useId();
-	const errorId = useId();
-	const uploadMedia = useUploadWellbeingMedia();
-	const [errors, setErrors] = useState<string[]>([]);
-	const [uploadingLabel, setUploadingLabel] = useState<string | null>(null);
-
-	const uploadFiles = async (files: File[]) => {
-		onNotice(null);
-		setErrors([]);
-		// Com um arquivo só, a mensagem dispensa o nome: ele é o que acabou de ser escolhido.
-		const describeFailure = (file: File, message: string) =>
-			files.length > 1 ? `${file.name}: ${message}` : message;
-		const failures: string[] = [];
-		const queue: QueuedFile[] = [];
-		for (const file of files) {
-			const check = checkMediaFile(file);
-			if (check.ok) {
-				queue.push({ file, kind: check.kind });
-			} else {
-				failures.push(describeFailure(file, check.error));
-			}
-		}
-
-		const sentNames: string[] = [];
-		if (queue.length > 0) {
-			onBusyChange(true);
-		}
-		for (const [index, { file, kind }] of queue.entries()) {
-			setUploadingLabel(
-				queue.length > 1
-					? `Enviando ${file.name} (${index + 1} de ${queue.length})…`
-					: `Enviando ${file.name}…`,
-			);
-			try {
-				await uploadMedia.mutateAsync({ moduleId, kind, file });
-				sentNames.push(file.name);
-			} catch (error) {
-				failures.push(describeFailure(file, getApiErrorSummary(error)));
-			}
-		}
-		if (queue.length > 0) {
-			setUploadingLabel(null);
-			onBusyChange(false);
-		}
-
-		setErrors(failures);
-		if (sentNames.length === 1) {
-			onNotice(`Anexo ${sentNames[0]} enviado.`);
-		} else if (sentNames.length > 1) {
-			onNotice(`${sentNames.length} anexos enviados.`);
-		}
-	};
-
-	const isUploading = uploadingLabel !== null;
-
-	return (
-		<div className="grid gap-2">
-			<Label htmlFor={inputId} variant="field">
-				Adicionar anexo/imagem
-			</Label>
-			<FileUpload
-				id={inputId}
-				accept={ACCEPTED_FILE_TYPES}
-				multiple
-				hint={UPLOAD_HINT}
-				onFilesChange={(files) => void uploadFiles(files)}
-				disabled={isUploading}
-				isUploading={isUploading}
-				uploadingLabel={uploadingLabel ?? undefined}
-				aria-invalid={errors.length > 0}
-				aria-describedby={errors.length > 0 ? errorId : undefined}
-			/>
-			<UploadErrors id={errorId} errors={errors} />
-		</div>
-	);
-}
-
-function UploadErrors({ id, errors }: { id: string; errors: string[] }) {
-	if (errors.length === 0) {
-		return null;
-	}
-	if (errors.length === 1) {
-		return (
-			<p id={id} role="alert" className="text-sm text-destructive">
-				{errors[0]}
-			</p>
-		);
-	}
-	return (
-		<div id={id} role="alert" className="text-sm text-destructive">
-			<p>Alguns arquivos não foram enviados:</p>
-			<ul className="list-disc pl-5">
-				{errors.map((message) => (
-					<li key={message}>{message}</li>
-				))}
-			</ul>
-		</div>
-	);
-}
-
 const THUMBNAIL_CLASS = "size-12 shrink-0 rounded-lg";
 
 /**
@@ -228,13 +118,20 @@ const THUMBNAIL_CLASS = "size-12 shrink-0 rounded-lg";
  * PDF, o ícone do Figma; vídeo, um ícone do lucide (sem ícone no design).
  * Tudo decorativo: o nome do arquivo, ao lado, já identifica o anexo.
  */
-function MediaThumbnail({ media }: { media: WellbeingMedia }) {
+function MediaThumbnail({
+	kind,
+	previewUrl,
+}: {
+	kind: WellbeingMediaKind;
+	/** Imagem a mostrar no lugar do ícone; ausente nos arquivos ainda não enviados. */
+	previewUrl?: string;
+}) {
 	const [hasPreviewFailed, setHasPreviewFailed] = useState(false);
 
-	if (media.kind === "IMAGE" && !hasPreviewFailed) {
+	if (kind === "IMAGE" && previewUrl && !hasPreviewFailed) {
 		return (
 			<img
-				src={media.file}
+				src={previewUrl}
 				alt=""
 				loading="lazy"
 				onError={() => setHasPreviewFailed(true)}
@@ -242,7 +139,7 @@ function MediaThumbnail({ media }: { media: WellbeingMedia }) {
 			/>
 		);
 	}
-	if (media.kind === "VIDEO") {
+	if (kind === "VIDEO") {
 		return (
 			<span
 				className={cn(
@@ -256,7 +153,7 @@ function MediaThumbnail({ media }: { media: WellbeingMedia }) {
 	}
 	return (
 		<img
-			src={media.kind === "PDF" ? pdfFileIcon : imageFileIcon}
+			src={kind === "PDF" ? pdfFileIcon : imageFileIcon}
 			alt=""
 			className={cn(THUMBNAIL_CLASS, "object-contain")}
 		/>
@@ -278,14 +175,18 @@ function mediaDetails(media: WellbeingMedia): string {
 	return details.join(" · ");
 }
 
-type MediaListItemProps = { media: WellbeingMedia; onRemove: () => void };
+type MediaListItemProps = {
+	media: WellbeingMedia;
+	isSaving: boolean;
+	onRemove: () => void;
+};
 
-function MediaListItem({ media, onRemove }: MediaListItemProps) {
+function MediaListItem({ media, isSaving, onRemove }: MediaListItemProps) {
 	const name = mediaFileName(media.file);
 
 	return (
 		<li className="flex items-center gap-3 py-1.5">
-			<MediaThumbnail media={media} />
+			<MediaThumbnail kind={media.kind} previewUrl={media.file} />
 			<div className="min-w-0 flex-1">
 				{/* `file` é a URL que a API devolve: o caminho nunca é montado aqui. */}
 				<a
@@ -304,9 +205,54 @@ function MediaListItem({ media, onRemove }: MediaListItemProps) {
 				variant="ghost-destructive"
 				size="icon"
 				aria-label={`Remover anexo ${name}`}
+				disabled={isSaving}
 				onClick={onRemove}
 			>
 				<Trash2 aria-hidden="true" />
+			</Button>
+		</li>
+	);
+}
+
+type PendingMediaItemProps = {
+	item: PendingMedia;
+	isSaving: boolean;
+	onDiscard: () => void;
+};
+
+/** Arquivo escolhido e ainda não enviado; com recusa do último envio, diz o motivo. */
+function PendingMediaItem({
+	item,
+	isSaving,
+	onDiscard,
+}: PendingMediaItemProps) {
+	const { file, error } = item;
+
+	return (
+		<li className="flex items-center gap-3 py-1.5">
+			<MediaThumbnail kind={item.kind} />
+			<div className="min-w-0 flex-1">
+				<p className="truncate text-base font-medium text-foreground">
+					{file.name}
+				</p>
+				{error ? (
+					<p className="mt-0.5 text-xs text-destructive">
+						Não enviado: {error}
+					</p>
+				) : (
+					<p className="mt-0.5 text-xs text-muted-foreground">
+						{formatFileSize(file.size)} · Enviado ao salvar
+					</p>
+				)}
+			</div>
+			<Button
+				variant="ghost-destructive"
+				size="icon"
+				aria-label={`Descartar ${file.name}`}
+				disabled={isSaving}
+				onClick={onDiscard}
+			>
+				<X aria-hidden="true" />
 			</Button>
 		</li>
 	);

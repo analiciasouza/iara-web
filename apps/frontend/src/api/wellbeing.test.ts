@@ -182,6 +182,20 @@ describe("useWellbeingModule", () => {
 			...queryKeys.wellbeingModules,
 		]);
 	});
+
+	it("sem id, no cadastro, não busca nada", () => {
+		startSession();
+		const fetchMock = mockFetch(() => jsonResponse(200, PUBLISHED_MODULE));
+		const { Wrapper } = createQueryWrapper();
+
+		const { result } = renderHook(() => useWellbeingModule(null), {
+			wrapper: Wrapper,
+		});
+
+		expect(result.current.fetchStatus).toBe("idle");
+		expect(result.current.data).toBeUndefined();
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
 });
 
 describe("useCreateWellbeingModule", () => {

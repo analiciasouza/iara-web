@@ -181,6 +181,21 @@ Decisão da usuária em 26/10/2026, branch `feature/wellbeing-categories-admin`.
 - [x] Conferência no navegador, feita pela usuária
 - [ ] Levar a capa, o envio múltiplo e a escala menor para o Figma (sem frame)
 
+### Salvar conteúdo de bem-estar de uma vez (branch `feature/wellbeing-single-save`)
+
+Pedido da usuária em 12/11/2026. Só frontend: a API atual atende, sem mudança de contrato.
+
+- [x] Capa e anexos acima do "Salvar" desde o cadastro, sem exigir o primeiro salvamento; arquivos escolhidos ficam numa lista de pendentes ("Anexos a enviar"), removível antes do envio; a capa escolhida tem prévia local
+- [x] "Salvar" encadeia criar/editar o conteúdo → enviar a capa → enviar cada anexo, com progresso ("Enviando <nome> (2 de 3)…") acima do rodapé; na edição, arquivo novo também só sobe no "Salvar" (`use-module-save.ts`)
+- [x] Falha parcial: o conteúdo fica salvo e o formulário segue aberto em modo de edição, com alerta e o motivo junto de cada arquivo recusado, que é o único reenviado no próximo "Salvar"
+- [x] Select "Tipo de material" (Link, PDF, Imagem, Vídeo) que mostra os campos do tipo: Link → título e URL (substitui a seção recolhível "Link externo"); PDF/Imagem/Vídeo → upload com `accept` e limite daquele tipo, recusando arquivo solto de outro tipo. A capa continua separada (é a imagem do card no app)
+- [x] Link segue único por conteúdo (limite do model): com link salvo, a opção vira "Trocar link". Vários links exigiria mudar model e API — escopo novo, não decidido
+- [x] Testes de `-wellbeing.test.tsx`, `-wellbeing-cover.test.tsx`, `-wellbeing-media.test.tsx` e `-wellbeing-link.test.tsx` refeitos para o fluxo novo, mais `media-file.test.ts`, `api/wellbeing.test.ts` e `FileUpload.test.tsx`; cobertura de 100% nos arquivos de bem-estar
+- [x] `FileUpload` sem `isUploading`/`uploadingLabel`: só escolhe, o progresso fica no formulário
+- [x] Skill `iara-ui` atualizada (`screens.md`, `components.md`)
+- [ ] Conferência no navegador, feita pela usuária
+- [ ] Layout diverge do Figma: atualizar o frame ("Tipo de material", lista a enviar, prévia da capa escolhida, alerta de falha parcial)
+
 ## Pendências de documentação
 
 - [ ] `docs/architecture/architecture-web.md` voltou a ser o documento inteiro (1224 linhas, acima do limite de 300) no merge `85bc98e` e convive com os 7 arquivos `architecture-web-*.md` — conteúdo duplicado. Restaurar o índice do commit `68d1592`, levando para os arquivos divididos o que o PR #13 mudou no documento único (§9.1, §10, §11)

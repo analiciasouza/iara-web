@@ -93,7 +93,7 @@ Título da página e item de menu são "Bem-estar"; dentro da tela os textos seg
 | `title` | Título | campo lavanda | Figma |
 | `summary` | Resumo | campo lavanda | além do Figma, mantido |
 | `body` | Conteúdo (Markdown) | textarea lavanda (markdown como texto puro) | além do Figma, mantido |
-| `link_title` | Título do link | campo lavanda, na seção recolhível "Link externo (opcional)" | padrão do projeto |
+| `link_title` | Título do link | campo lavanda, visível com "Tipo de material" = Link | padrão do projeto |
 | `link_url` | Link (URL) | campo lavanda ao lado do título do link, com a dica "Ex.: vídeo do YouTube. Use https://" | padrão do projeto |
 | `category` | Categoria | botões de opção em linha, com `GET /wellbeing/categories/` | Figma |
 | `is_published` | Visibilidade | select em pílula, "Publicado" / "Rascunho": cinza (`filled-secondary`) no cadastro, verde (`filled-primary`) na edição | Figma |
@@ -101,9 +101,12 @@ Título da página e item de menu são "Bem-estar"; dentro da tela os textos seg
 
 - Endpoints: `POST /wellbeing/modules/`, `PATCH` e `DELETE /wellbeing/modules/{id}/`.
 - Link: opcional; URL e título vão juntos, e os dois vazios removem o link. Com link gravado, abaixo do campo aparece "Link salvo: <título>", abrindo em nova aba (padrão do projeto). A tabela da lista não mostra o link.
-- Formulário compacto (padrão do projeto, decisão da usuária em 01/11/2026): campos no tamanho padrão do painel (`components.md`); Categoria e Visibilidade lado a lado a partir de `md`, com as categorias em duas colunas. "Link externo (opcional)" e "Avançado" usam o `Collapsible`, no padrão do "Avançado" de Modelo de IA: começam fechadas, a do link abre sozinha com link salvo, e as duas abrem quando há erro num campo de dentro.
-- Capa (padrão do projeto, sem frame): acima dos anexos, só com o conteúdo salvo. Prévia 16:9 de até 320px "Capa atual do conteúdo", botão `ghost-destructive` "Remover capa" (confirmação "Remover capa") e `FileUpload` "Adicionar capa"/"Trocar capa", JPEG/PNG/WebP até 5 MB. Endpoint `POST`/`DELETE /wellbeing/modules/{id}/cover/`.
-- Anexos: rótulo "Adicionar anexo/imagem", `FileUpload` com envio direto de um ou mais arquivos e a lista de anexos por nome de arquivo (`components.md`). O upload (`POST /wellbeing/modules/{id}/media/`, `multipart` com `kind` e `file`) exige o conteúdo já criado: depois de cadastrar, a tela fica no formulário em modo edição, com a área de anexos. Remoção: `DELETE /wellbeing/modules/{id}/media/{media_id}/`, com confirmação "Remover anexo".
+- Formulário compacto (padrão do projeto, decisão da usuária em 01/11/2026): campos no tamanho padrão do painel (`components.md`); Categoria e Visibilidade lado a lado a partir de `md`, com as categorias em duas colunas. "Avançado" usa o `Collapsible`, no padrão do "Avançado" de Modelo de IA: começa fechado e abre quando há erro em "Posição".
+- Salvar de uma vez (decisão da usuária em 12/11/2026, padrão do projeto): capa e anexos aparecem desde o cadastro, e nada sobe ao escolher. "Salvar" encadeia criar/editar o conteúdo → enviar a capa → enviar cada anexo, um por vez, com progresso "Enviando <nome> (2 de 3)…" acima do rodapé; tudo enviado, volta para a lista com "Conteúdo <título> cadastrado." ou "atualizado.". Arquivo recusado não desfaz o conteúdo: o formulário segue aberto em edição, com o alerta "Conteúdo <título> cadastrado, mas N arquivos não foram enviados…" e só os recusados na lista, cada um com o motivo, para o próximo "Salvar".
+- Ordem dos blocos: dados do conteúdo, "Tipo de material", anexos, capa, "Avançado".
+- "Tipo de material" (select `field`, placeholder "Selecione o tipo"): Link → "Título do link" e "Link (URL)", com "Link salvo"; PDF, Imagem e Vídeo → `FileUpload` "Adicionar PDF"/"imagem"/"vídeo" com o `accept` e o limite do tipo. O link é único por conteúdo (limite do model): com link salvo a opção vira "Trocar link" e o select já abre nela; erro num campo do link volta o select para Link. Vários links exigiriam mudar model e API — escopo novo, não decidido.
+- Capa (padrão do projeto, sem frame): é a imagem do card no app, separada do "Tipo de material". Com o tipo Imagem escolhido, a seção some (decisão da usuária em 13/11/2026): a capa escolhida e ainda não enviada é descartada, e a já salva continua. Prévia 16:9 de até 320px "Capa atual do conteúdo" com `ghost-destructive` "Remover capa" (confirmação "Remover capa", remove na hora); a capa escolhida mostra a prévia local "Nova capa, enviada ao salvar", o nome, o tamanho e "Descartar nova capa". `FileUpload` "Adicionar capa"/"Trocar capa", JPEG/PNG/WebP até 5 MB. Endpoint `POST`/`DELETE /wellbeing/modules/{id}/cover/`.
+- Anexos: "Anexos enviados" (por nome de arquivo, com remoção) e "Anexos a enviar" (`components.md`). Upload `POST /wellbeing/modules/{id}/media/`, `multipart` com `kind` e `file`. Remoção: `DELETE /wellbeing/modules/{id}/media/{media_id}/`, com confirmação "Remover anexo", na hora. Durante o "Salvar", escolher, descartar e remover ficam travados.
 - Rodapé do cartão: "Cancelar" (volta para a lista) + "Salvar", em `FormActions` `variant="page"`.
 - Sem categoria cadastrada, carregando ou com erro ao carregar categorias, o formulário não aparece: fica o estado e o botão "Voltar para a lista" (não desenhado).
 - Excluir: `ConfirmDestructiveDialog` "Excluir conteúdo".
@@ -174,7 +177,7 @@ Relatórios, Cadastros, Notificações, Configurações, Logs e Suporte, Minha C
 - Telas "Instituições" e "Relatórios" inteiras — sem frame no Figma.
 - Tela "Modelo de IA" inteira (cartão, tabela, diálogo, "Avançado", textos e URLs padrão) — sem frame no Figma; URLs de Gemini e Anthropic a conferir na documentação dos provedores.
 - Bem-estar, diferenças do frame: diálogo de exclusão sem o "×"; "Cancelar" do rodapé em semibold.
-- Bem-estar, não desenhados: campos "Título do link" e "Link (URL)" e o "Link salvo", confirmação "Remover anexo", estados vazio/carregando/erro, progresso do upload; paginação das tabelas; capa inteira (coluna, prévia, envio e remoção) e envio de vários anexos.
+- Bem-estar, não desenhados: "Tipo de material" e os campos do link com o "Link salvo", confirmação "Remover anexo", estados vazio/carregando/erro, progresso do upload; paginação das tabelas; capa inteira (coluna, prévia, envio e remoção); lista de anexos a enviar e o "Salvar" de uma vez com falha parcial.
 - Conferência das telas rodando no navegador contra os frames — a de Bem-estar foi feita pelo código e pelas imagens exportadas.
 - Dependem de backend: pesquisa, filtro e ordenação nas listas; senha do administrador na confirmação; criação de categoria de bem-estar.
 - Onde fica o cadastro de instituição (`POST /institutions/`) — sem tela própria (`TODO-frontend.md`, Fase 3).

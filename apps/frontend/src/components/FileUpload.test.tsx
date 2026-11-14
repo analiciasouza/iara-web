@@ -37,9 +37,6 @@ describe("FileUpload", () => {
 		expect(input).toHaveAttribute("type", "file");
 		expect(input).toHaveAccessibleDescription(HINT);
 		expect(input).not.toHaveAttribute("multiple");
-		expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
-		// A região de anúncio já existe, vazia, antes de qualquer envio.
-		expect(screen.getByRole("status")).toBeEmptyDOMElement();
 	});
 
 	it("avisa o arquivo escolhido pelo seletor do dispositivo", async () => {
@@ -95,15 +92,9 @@ describe("FileUpload", () => {
 		expect(onFilesChange).not.toHaveBeenCalled();
 	});
 
-	it("durante o envio, mostra progresso indeterminado, anuncia e trava o campo", () => {
-		const { input } = renderUpload({ isUploading: true, disabled: true });
+	it("travado, não aceita escolha", () => {
+		const { input } = renderUpload({ disabled: true });
 
-		const progress = screen.getByRole("progressbar", {
-			name: "Enviando arquivo…",
-		});
-		// Sem `value`: o fetch não informa percentual.
-		expect(progress).not.toHaveAttribute("value");
-		expect(screen.getByRole("status")).toHaveTextContent("Enviando arquivo…");
 		expect(input).toBeDisabled();
 	});
 
@@ -129,18 +120,10 @@ describe("FileUpload", () => {
 		expect(onFilesChange).toHaveBeenCalledExactlyOnceWith([PDF_FILE]);
 	});
 
-	it("usa a instrução e o rótulo de progresso de quem usa o componente", () => {
-		const { input } = renderUpload({
-			hint: "Envie a capa.",
-			uploadingLabel: "Enviando capa…",
-			isUploading: true,
-		});
+	it("usa a instrução de quem usa o componente", () => {
+		const { input } = renderUpload({ hint: "Envie a capa." });
 
 		expect(input).toHaveAccessibleDescription("Envie a capa.");
-		expect(
-			screen.getByRole("progressbar", { name: "Enviando capa…" }),
-		).toBeInTheDocument();
-		expect(screen.getByRole("status")).toHaveTextContent("Enviando capa…");
 	});
 
 	it("soma a mensagem de erro do campo à descrição", () => {

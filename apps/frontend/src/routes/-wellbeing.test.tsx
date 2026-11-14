@@ -46,8 +46,6 @@ const NEW_MODULE: WellbeingModule = {
 	created_at: "2026-10-11T12:00:00Z",
 	updated_at: "2026-10-11T12:00:00Z",
 };
-const GET_NEW = moduleRoute("GET", NEW_MODULE.id);
-const UPDATE_NEW = moduleRoute("PATCH", NEW_MODULE.id);
 
 function listOf(page = TWO_MODULES) {
 	return {
@@ -426,16 +424,18 @@ describe("rota /wellbeing — cadastrar", () => {
 		expect(visibilitySelect(form)).toHaveTextContent("Rascunho");
 		// Cinza no cadastro, como no frame.
 		expect(visibilitySelect(form)).toHaveClass("bg-secondary");
-		// Link e "Avançado" começam recolhidos no cadastro.
+		// Sem tipo de material escolhido, nem campos de link nem área de envio.
 		expect(
-			within(form).getByRole("button", { name: "Link externo (opcional)" }),
-		).toHaveAttribute("aria-expanded", "false");
+			within(form).getByRole("combobox", { name: "Tipo de material" }),
+		).toHaveTextContent("Selecione o tipo");
+		expect(within(form).queryByLabelText("Link (URL)")).not.toBeInTheDocument();
+		// A capa já aparece no cadastro, antes do primeiro "Salvar".
+		expect(within(form).getByLabelText("Adicionar capa")).toBeEnabled();
+		expect(
+			within(form).getByText("Sem capa: o card aparece sem imagem no app."),
+		).toBeInTheDocument();
 		await openAdvanced(user, form);
 		expect(within(form).getByLabelText("Posição")).toHaveValue(0);
-		// O upload exige o conteúdo já criado.
-		expect(
-			within(form).queryByLabelText("Adicionar anexo/imagem"),
-		).not.toBeInTheDocument();
 	});
 
 	it("valida o óbvio no cliente sem chamar o backend", async () => {
@@ -497,7 +497,7 @@ describe("rota /wellbeing — cadastrar", () => {
 		expect(requestsTo(fetchMock, CREATE_MODULE_ROUTE)).toHaveLength(0);
 	});
 
-	it("trava o envio enquanto salva e, depois de criado, segue no formulário como edição com a área de anexos", async () => {
+	it("trava o envio enquanto salva e, sem arquivos, volta para a lista com o conteúdo novo", async () => {
 		const pendingCreate = deferredResponse();
 		let created = false;
 		const { fetchMock } = openWellbeingPage({
@@ -508,15 +508,8 @@ describe("rota /wellbeing — cadastrar", () => {
 					pageOf(created ? [NEW_MODULE, PUBLISHED_MODULE] : [PUBLISHED_MODULE]),
 				),
 			[CREATE_MODULE_ROUTE]: () => pendingCreate.promise,
-			[GET_NEW]: () => jsonResponse(200, NEW_MODULE),
-			[UPDATE_NEW]: () => jsonResponse(200, NEW_MODULE),
 		});
 		const { user, form } = await openCreateForm();
-		expect(
-			within(form).getByText(
-				"Salve o conteúdo para adicionar a capa e os anexos.",
-			),
-		).toBeInTheDocument();
 
 		await fillRequiredFields(user, form);
 		await user.type(
@@ -540,18 +533,16 @@ describe("rota /wellbeing — cadastrar", () => {
 		expect(
 			within(form).getByRole("button", { name: "Cancelar" }),
 		).toBeDisabled();
+		expect(within(form).getByLabelText("Adicionar capa")).toBeDisabled();
 
 		created = true;
 		pendingCreate.resolve(jsonResponse(201, NEW_MODULE));
 
+		await waitFor(() => expect(form).not.toBeInTheDocument());
+		expect(await moduleRow("Respiração guiada")).toBeInTheDocument();
 		expect(
-			await within(form).findByText(
-				"Conteúdo Respiração guiada cadastrado. Agora você pode adicionar a capa e os anexos.",
-			),
+			screen.getByText("Conteúdo Respiração guiada cadastrado."),
 		).toBeInTheDocument();
-		expect(form).toHaveAccessibleName("Editar conteúdo");
-		// Verde na edição, como no frame.
-		expect(visibilitySelect(form)).toHaveClass("bg-primary");
 		expect(requestsTo(fetchMock, CREATE_MODULE_ROUTE)[0].body).toEqual({
 			title: "Respiração guiada",
 			summary: "Três minutos de pausa.",
@@ -562,49 +553,6 @@ describe("rota /wellbeing — cadastrar", () => {
 			is_published: true,
 			position: 2,
 		});
-		expect(within(form).getByLabelText("Adicionar anexo/imagem")).toBeEnabled();
-		expect(
-			await within(form).findByText("Nenhum anexo enviado ainda."),
-		).toBeInTheDocument();
-		expect(
-			within(form).queryByText(
-				"Salve o conteúdo para adicionar a capa e os anexos.",
-			),
-		).not.toBeInTheDocument();
-
-		// Salvar de novo edita o conteúdo recém-criado em vez de criar outro.
-		await user.click(saveButton(form));
-
-		await waitFor(() => expect(form).not.toBeInTheDocument());
-		expect(requestsTo(fetchMock, CREATE_MODULE_ROUTE)).toHaveLength(1);
-		expect(requestsTo(fetchMock, UPDATE_NEW)).toHaveLength(1);
-		expect(await moduleRow("Respiração guiada")).toBeInTheDocument();
-		expect(
-			screen.getByText("Conteúdo Respiração guiada atualizado."),
-		).toBeInTheDocument();
-	});
-
-	it("depois de cadastrar, cancelar volta para a lista já com o conteúdo novo", async () => {
-		let created = false;
-		const { fetchMock } = openWellbeingPage({
-			...categoriesList,
-			[MODULES_ROUTE]: () =>
-				jsonResponse(200, pageOf(created ? [NEW_MODULE] : [])),
-			[CREATE_MODULE_ROUTE]: () => {
-				created = true;
-				return jsonResponse(201, NEW_MODULE);
-			},
-			[GET_NEW]: () => jsonResponse(200, NEW_MODULE),
-		});
-		const { user, form } = await openCreateForm();
-
-		await fillRequiredFields(user, form);
-		await user.click(saveButton(form));
-		await within(form).findByText(/cadastrado/);
-		await user.click(within(form).getByRole("button", { name: "Cancelar" }));
-
-		expect(await moduleRow("Respiração guiada")).toBeInTheDocument();
-		expect(requestsTo(fetchMock, UPDATE_NEW)).toHaveLength(0);
 	});
 
 	it("leva o erro de details do backend para o campo certo", async () => {
@@ -759,7 +707,7 @@ describe("rota /wellbeing — cadastrar", () => {
 });
 
 describe("rota /wellbeing — editar", () => {
-	it("abre com os dados atuais do conteúdo e a área de anexos", async () => {
+	it("abre com os dados atuais do conteúdo, os anexos e a capa", async () => {
 		openWellbeingPage({ ...listOf(), ...publishedDetail });
 
 		const { user, form } = await openEditForm();
@@ -782,7 +730,10 @@ describe("rota /wellbeing — editar", () => {
 		expect(visibilitySelect(form)).toHaveClass("bg-primary");
 		await openAdvanced(user, form);
 		expect(within(form).getByLabelText("Posição")).toHaveValue(0);
-		expect(within(form).getByLabelText("Adicionar anexo/imagem")).toBeEnabled();
+		expect(
+			await within(form).findByRole("list", { name: "Anexos enviados" }),
+		).toBeInTheDocument();
+		expect(within(form).getByLabelText("Trocar capa")).toBeEnabled();
 	});
 
 	it("salva as alterações, volta para a lista atualizada e confirma", async () => {
