@@ -202,6 +202,22 @@ class TestTeacherViewSetPermissions:
 
         assert response.data["count"] == 0
 
+    def test_list_includes_every_membership_of_the_teacher(self) -> None:
+        admin = AdminUserFactory()
+        teacher = UserFactory(role=Role.TEACHER)
+        aurora = InstitutionFactory(name="Escola Aurora")
+        boa_vista = InstitutionFactory(name="Escola Boa Vista", is_active=False)
+        MembershipFactory(user=teacher, institution=aurora)
+        MembershipFactory(user=teacher, institution=boa_vista)
+        auth_client = authenticated_client(admin)
+
+        response = auth_client.get("/api/v1/teachers/")
+
+        memberships = response.data["results"][0]["memberships"]
+        assert sorted(
+            (m["institution"]["name"], m["institution"]["is_active"]) for m in memberships
+        ) == [("Escola Aurora", True), ("Escola Boa Vista", False)]
+
 
 class TestTeacherViewSetCrud:
     def test_admin_creates_teacher(self) -> None:

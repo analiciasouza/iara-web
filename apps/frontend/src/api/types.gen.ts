@@ -1232,6 +1232,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Notification"][];
         };
+        PaginatedTeacherList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Teacher"][];
+        };
         PaginatedTeacherUsageList: {
             /** @example 123 */
             count: number;
@@ -1246,21 +1261,6 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["TeacherUsage"][];
-        };
-        PaginatedUserList: {
-            /** @example 123 */
-            count: number;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=4
-             */
-            next?: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=2
-             */
-            previous?: string | null;
-            results: components["schemas"]["User"][];
         };
         PaginatedWellbeingCategoryList: {
             /** @example 123 */
@@ -1456,6 +1456,19 @@ export interface components {
             lesson_plans_generated: number;
             /** Format: double */
             success_rate: number;
+        };
+        /** @description Professor com os vínculos de instituição, para o painel administrativo. */
+        Teacher: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: email */
+            readonly email: string;
+            readonly name: string;
+            readonly role: components["schemas"]["RoleEnum"];
+            readonly is_active: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly memberships: components["schemas"]["MembershipSummary"][];
         };
         TeacherCreate: {
             /** Format: email */
@@ -3203,7 +3216,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedUserList"];
+                    "application/json": components["schemas"]["PaginatedTeacherList"];
                 };
             };
             /** @description Erro */
@@ -3237,7 +3250,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["User"];
+                    "application/json": components["schemas"]["Teacher"];
                 };
             };
             /** @description Erro */
@@ -3268,7 +3281,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["User"];
+                    "application/json": components["schemas"]["Teacher"];
                 };
             };
             /** @description Erro */
@@ -3305,7 +3318,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["User"];
+                    "application/json": components["schemas"]["Teacher"];
                 };
             };
             /** @description Erro */

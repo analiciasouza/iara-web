@@ -9,7 +9,7 @@ import { apiClient } from "./client";
 import { queryKeys } from "./query-keys";
 import type { components } from "./types.gen";
 
-export type Teacher = components["schemas"]["User"];
+export type Teacher = components["schemas"]["Teacher"];
 export type TeacherCreateInput = components["schemas"]["TeacherCreate"];
 export type TeacherUpdateInput = components["schemas"]["PatchedTeacherUpdate"];
 

@@ -27,6 +27,7 @@ export const ACTIVE_TEACHER: Teacher = {
 	is_active: true,
 	// Meio-dia UTC: a data exibida é a mesma em qualquer fuso.
 	created_at: "2026-03-05T12:00:00Z",
+	memberships: [],
 };
 
 export const INACTIVE_TEACHER: Teacher = {
@@ -36,6 +37,7 @@ export const INACTIVE_TEACHER: Teacher = {
 	role: "TEACHER",
 	is_active: false,
 	created_at: "2026-01-20T12:00:00Z",
+	memberships: [],
 };
 
 export const SCHOOL_A: Institution = {

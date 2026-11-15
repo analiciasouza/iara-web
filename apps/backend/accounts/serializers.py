@@ -102,6 +102,17 @@ class MembershipSummarySerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class TeacherSerializer(serializers.ModelSerializer):
+    """Professor com os vínculos de instituição, para o painel administrativo."""
+
+    memberships = MembershipSummarySerializer(many=True, read_only=True)
+
+    class Meta:
+        model = User
+        fields = ["id", "email", "name", "role", "is_active", "created_at", "memberships"]
+        read_only_fields = fields
+
+
 class MeSerializer(serializers.ModelSerializer):
     memberships = MembershipSummarySerializer(many=True, read_only=True)
     photo = serializers.SerializerMethodField()
