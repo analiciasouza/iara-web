@@ -133,6 +133,52 @@ describe("rota /teachers — vincular a instituição", () => {
 		]);
 	});
 
+	it("lista embaixo as instituições a que o professor já está vinculado", async () => {
+		openTeachersPage({
+			[TEACHERS_ROUTE]: () =>
+				jsonResponse(
+					200,
+					pageOf([
+						{
+							...ACTIVE_TEACHER,
+							memberships: [
+								{ id: "m-1", institution: SCHOOL_A, is_active: true },
+								{
+									id: "m-2",
+									institution: { ...SCHOOL_B, is_active: false },
+									is_active: true,
+								},
+							],
+						},
+					]),
+				),
+			...institutionsList([SCHOOL_A, SCHOOL_B]),
+		});
+		const { dialog } = await openLinkDialog();
+
+		const linked = await within(dialog).findByRole("region", {
+			name: "Instituições vinculadas",
+		});
+		expect(
+			within(linked)
+				.getAllByRole("listitem")
+				.map((item) => item.textContent),
+		).toEqual(["Escola Aurora", "Escola Boa Vista (desativada)"]);
+	});
+
+	it("avisa quando o professor ainda não tem vínculo", async () => {
+		openTeachersPage({
+			...teachersList,
+			...institutionsList([SCHOOL_A]),
+		});
+		const { dialog } = await openLinkDialog();
+
+		const linked = await within(dialog).findByRole("region", {
+			name: "Instituições vinculadas",
+		});
+		expect(linked).toHaveTextContent("Nenhuma instituição vinculada ainda.");
+	});
+
 	it("vincula pelo e-mail do professor, travando o envio até a resposta", async () => {
 		const pendingLink = deferredResponse();
 		const { fetchMock } = openTeachersPage({

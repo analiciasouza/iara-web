@@ -36,7 +36,7 @@ def test_schema_endpoint_is_public_and_returns_openapi() -> None:
 @pytest.mark.parametrize(
     ("path", "method", "request_type", "request_component", "status", "response_component"),
     [
-        ("/api/v1/teachers/", "post", JSON, "TeacherCreate", "201", "User"),
+        ("/api/v1/teachers/", "post", JSON, "TeacherCreate", "201", "Teacher"),
         ("/api/v1/lesson-plans/", "post", JSON, "LessonPlanCreate", "202", "LessonPlan"),
         ("/api/v1/schedule/lessons/", "post", JSON, "LessonCreate", "201", "Lesson"),
         ("/api/v1/schedule/activities/", "post", JSON, "ActivityCreate", "201", "Activity"),
@@ -56,7 +56,7 @@ def test_schema_endpoint_is_public_and_returns_openapi() -> None:
             "200",
             "Lesson",
         ),
-        ("/api/v1/teachers/{id}/", "patch", JSON, "PatchedTeacherUpdate", "200", "User"),
+        ("/api/v1/teachers/{id}/", "patch", JSON, "PatchedTeacherUpdate", "200", "Teacher"),
         ("/api/v1/institutions/", "post", JSON, "InstitutionCreate", "201", "Institution"),
         ("/api/v1/notifications/devices/", "post", JSON, "PushDeviceCreate", "201", "PushDevice"),
         (

@@ -14,8 +14,8 @@ from .serializers import (
     MembershipCreateSerializer,
     MembershipSerializer,
     TeacherCreateSerializer,
+    TeacherSerializer,
     TeacherUpdateSerializer,
-    UserSerializer,
 )
 
 
@@ -32,28 +32,28 @@ class TeacherViewSet(
     http_method_names = ["get", "post", "patch", "head", "options"]
 
     def get_queryset(self):
-        return User.objects.filter(role=Role.TEACHER)
+        return User.objects.filter(role=Role.TEACHER).prefetch_related("memberships__institution")
 
     def get_serializer_class(self):
         if self.action == "create":
             return TeacherCreateSerializer
         if self.action == "partial_update":
             return TeacherUpdateSerializer
-        return UserSerializer
+        return TeacherSerializer
 
-    @extend_schema(request=TeacherCreateSerializer, responses={201: UserSerializer})
+    @extend_schema(request=TeacherCreateSerializer, responses={201: TeacherSerializer})
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         teacher = services.create_teacher(**serializer.validated_data)
-        return Response(UserSerializer(teacher).data, status=status.HTTP_201_CREATED)
+        return Response(TeacherSerializer(teacher).data, status=status.HTTP_201_CREATED)
 
-    @extend_schema(request=TeacherUpdateSerializer, responses={200: UserSerializer})
+    @extend_schema(request=TeacherUpdateSerializer, responses={200: TeacherSerializer})
     def partial_update(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         teacher = services.update_teacher(teacher=self.get_object(), **serializer.validated_data)
-        return Response(UserSerializer(teacher).data)
+        return Response(TeacherSerializer(teacher).data)
 
 
 class InstitutionViewSet(

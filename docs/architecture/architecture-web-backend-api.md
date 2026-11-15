@@ -54,7 +54,7 @@ class BaseModel(models.Model):
 | `POST` | `/auth/password/` | autenticado | Troca a própria senha (`current_password`, `new_password`) |
 | `POST` | `/auth/password/reset/` | público | Pede ou reenvia o link de nova senha por e-mail · **sempre 204** |
 | `POST` | `/auth/password/reset/confirm/` | público | Define a senha com `uid`, `token` e `new_password` do link |
-| `GET` `POST` | `/teachers/` | admin | Listar, criar (sem senha — o professor recebe o convite por e-mail) |
+| `GET` `POST` | `/teachers/` | admin | Listar, criar (sem senha — o professor recebe o convite por e-mail). Cada professor vem com `memberships` (vínculo e instituição) |
 | `GET` `PATCH` | `/teachers/{id}/` | admin | Detalhar, editar, desativar |
 | `GET` `POST` | `/institutions/` | admin | Listar, criar |
 | `GET` `PATCH` `DELETE` | `/institutions/{id}/` | admin | Detalhar; editar `name` e `is_active` (desativar e reativar); excluir só sem professor vinculado, senão `VALIDATION` em `details.memberships` |

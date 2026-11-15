@@ -49,9 +49,9 @@ type LinkInstitutionDialogProps = {
 };
 
 /**
- * Vincula o professor a uma instituição (`POST /institutions/{id}/memberships/`).
- * O cadastro de instituição vive aqui dentro: o painel não tem tela própria
- * para ele. Montar só enquanto aberto.
+ * Vincula o professor a uma instituição (`POST /institutions/{id}/memberships/`)
+ * e lista as que ele já tem. Também cadastra instituição sem sair do diálogo.
+ * Montar só enquanto aberto.
  */
 export default function LinkInstitutionDialog({
 	teacher,
@@ -229,6 +229,7 @@ function LinkForm({
 					<Plus aria-hidden="true" />
 					Cadastrar nova instituição
 				</Button>
+				<LinkedInstitutions memberships={teacher.memberships} />
 				<FormActions
 					submitLabel="Vincular"
 					pendingLabel="Vinculando…"
@@ -237,6 +238,40 @@ function LinkForm({
 				/>
 			</form>
 		</Form>
+	);
+}
+
+type LinkedInstitutionsProps = {
+	memberships: Teacher["memberships"];
+};
+
+/** Vínculos que o professor já tem; o select não os esconde, então a lista evita repetir. */
+function LinkedInstitutions({ memberships }: LinkedInstitutionsProps) {
+	return (
+		<section aria-labelledby="linked-institutions-title" className="grid gap-2">
+			<h3
+				id="linked-institutions-title"
+				className="text-sm font-medium text-foreground"
+			>
+				Instituições vinculadas
+			</h3>
+			{memberships.length === 0 ? (
+				<p className="text-sm text-muted-foreground">
+					Nenhuma instituição vinculada ainda.
+				</p>
+			) : (
+				<ul className="grid gap-1 text-sm text-foreground">
+					{memberships.map(({ id, institution }) => (
+						<li key={id}>
+							{institution.name}
+							{!institution.is_active && (
+								<span className="text-muted-foreground"> (desativada)</span>
+							)}
+						</li>
+					))}
+				</ul>
+			)}
+		</section>
 	);
 }
 
