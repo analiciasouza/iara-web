@@ -43,15 +43,6 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-    env:
-      DJANGO_SETTINGS_MODULE: config.settings.dev
-      DJANGO_SECRET_KEY: ci-secret-key-not-used-anywhere-real-0123456789
-      DATABASE_NAME: professores_ia_ci
-      DATABASE_USER: professores_ia_ci
-      DATABASE_PASSWORD: professores_ia_ci
-      DATABASE_HOST: localhost
-      DATABASE_PORT: '5432'
-      REDIS_URL: redis://localhost:6379/0
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -65,8 +56,18 @@ jobs:
         run: |
           pip install -r apps/backend/requirements/dev.txt
           pip install -e "apps/ia[dev]"
+      # Env Django só no backend — no pacote ia o pytest-django quebra sem manage.py
       - name: Testes do backend (cobertura mín. 90%)
         working-directory: apps/backend
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+          DJANGO_SECRET_KEY: ci-secret-key-not-used-anywhere-real-0123456789
+          DATABASE_NAME: professores_ia_ci
+          DATABASE_USER: professores_ia_ci
+          DATABASE_PASSWORD: professores_ia_ci
+          DATABASE_HOST: localhost
+          DATABASE_PORT: '5432'
+          REDIS_URL: redis://localhost:6379/0
         run: pytest --cov-fail-under=90
       - name: Testes do pacote ia (cobertura mín. 90%)
         working-directory: apps/ia
