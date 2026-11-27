@@ -1,9 +1,0 @@
----
-description: Enfileira task Celery com transaction.on_commit e separa erro temporário de erro permanente para o retry funcionar. Use sempre que for criar ou revisar um enfileiramento de task Celery no backend deste projeto.
-globs: apps/backend/**
-alwaysApply: false
----
-
-Guia completo: `.claude/skills/celery-safe-enqueue/SKILL.md` — mesmo procedimento vale para
-Cursor e Claude Code, não repita aqui. Fonte: `docs/architecture/architecture-web.md` §3.3
-(regra 4) e regra 3 do `CLAUDE.md`/`AGENTS.md`.

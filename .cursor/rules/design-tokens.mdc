@@ -1,8 +1,0 @@
----
-description: Mantém cor, tipografia, espaçamento e raio como tokens semânticos em src/styles.css, vindos do Figma e consumidos só por utilitário Tailwind — sem hexadecimal, valor arbitrário ou variante dark: em componente. Use sempre que for escrever ou revisar classe de estilo, cor ou tema no apps/frontend.
-globs: apps/frontend/**
-alwaysApply: false
----
-
-Guia completo: `.claude/skills/design-tokens/SKILL.md` — mesmo procedimento vale para Cursor
-e Claude Code, não repita aqui. Fonte: `docs/frontend-design-guidelines.md`.

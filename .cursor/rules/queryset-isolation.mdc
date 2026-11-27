@@ -1,9 +1,0 @@
----
-description: Filtra get_queryset() pelo usuário autenticado para que recurso de outro professor devolva 404, nunca 403. Use sempre que for implementar ou revisar um endpoint que lê ou escreve um recurso pertencente a um usuário neste projeto.
-globs: apps/backend/**
-alwaysApply: false
----
-
-Guia completo: `.claude/skills/queryset-isolation/SKILL.md` — mesmo procedimento vale para
-Cursor e Claude Code, não repita aqui. Fonte: `docs/architecture/architecture-web.md` §6.3 e
-regra 8 do `CLAUDE.md`/`AGENTS.md`.

@@ -1,8 +1,0 @@
----
-description: Aplica o piso de acessibilidade WCAG 2.1 AA do painel — HTML semântico, rótulo em todo campo, foco visível, operação por teclado, contraste e anúncio de mudança assíncrona. Use sempre que for criar ou revisar componente, formulário, tabela ou tela no apps/frontend.
-globs: apps/frontend/**
-alwaysApply: false
----
-
-Guia completo: `.claude/skills/ui-accessibility/SKILL.md` — mesmo procedimento vale para
-Cursor e Claude Code, não repita aqui. Fonte: `docs/frontend-design-guidelines.md`.

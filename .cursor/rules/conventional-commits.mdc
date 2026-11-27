@@ -1,7 +1,0 @@
----
-description: Escreve mensagem de commit no padrão Conventional Commits, em inglês completo, para este repositório. Use sempre que for criar um commit git neste projeto.
-alwaysApply: false
----
-
-Guia completo: `.claude/skills/conventional-commits/SKILL.md` — mesmo procedimento vale para
-Cursor e Claude Code, não repita aqui. Fonte: `docs/git-workflow.md`.

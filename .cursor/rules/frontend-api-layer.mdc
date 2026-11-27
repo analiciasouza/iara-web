@@ -1,8 +1,0 @@
----
-description: Centraliza toda chamada à API do painel em src/api/ — client.ts com Bearer, tradução de erro e fila de refresh, e um hook TanStack Query por recurso; nenhuma rota chama fetch direto. Use sempre que for implementar ou revisar código do apps/frontend que lê ou escreve dado do backend.
-globs: apps/frontend/**
-alwaysApply: false
----
-
-Guia completo: `.claude/skills/frontend-api-layer/SKILL.md` — mesmo procedimento vale para
-Cursor e Claude Code, não repita aqui. Fonte: `docs/architecture/architecture-web-frontend.md`.

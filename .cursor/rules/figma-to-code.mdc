@@ -1,8 +1,0 @@
----
-description: Transforma um frame do Figma em tela ou componente do painel sem inventar layout — inventaria o frame, mapeia para tokens e primitivos existentes e confere o resultado contra o design. Use sempre que for implementar ou revisar tela ou componente visual no apps/frontend.
-globs: apps/frontend/**
-alwaysApply: false
----
-
-Guia completo: `.claude/skills/figma-to-code/SKILL.md` — mesmo procedimento vale para Cursor
-e Claude Code, não repita aqui. Fonte: `docs/frontend-design-guidelines.md`.

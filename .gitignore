@@ -3,6 +3,13 @@
 # Design — PDF do Figma fica só na cópia local (binário de ~4 MB)
 docs/design/iara-design.pdf
 
+# Progresso local de tarefas (não versionar)
+TODO-*.md
+
+# Estruturas de agentes (Cursor e Claude Code) — só na máquina local
+.cursor/
+.claude/
+
 # Python / Django
 .venv/
 __pycache__/
