@@ -1,201 +1,77 @@
-Welcome to your new TanStack Start app!
+# Painel administrativo IARA (`apps/frontend`)
 
-# Getting Started
+Painel web do administrador: **Login**, **Dashboard**, **Professores** e **Bem-estar**. React 19 + TanStack Start em modo SPA (sem Nitro, sem *server functions*), TanStack Router/Query/Table, react-hook-form + zod e Tailwind v4.
 
-To run this application:
+Toda regra de negócio e todo acesso a dado vivem no backend Django (`apps/backend`); este app só consome a API `/api/v1/`. Arquitetura em [`architecture-web-frontend.md`](../../docs/architecture/architecture-web-frontend.md), boas práticas em [`frontend-engineering-guidelines.md`](../../docs/frontend-engineering-guidelines.md) e design em [`frontend-design-guidelines.md`](../../docs/frontend-design-guidelines.md).
+
+## Pré-requisitos
+
+- [Bun](https://bun.sh) — gerenciador de pacotes e executor dos scripts.
+- Backend rodando em `http://localhost:8000` para usar o painel e para regenerar os tipos da API (ver o `CLAUDE.md` da raiz).
+- Um usuário com papel `ADMIN` no backend. O painel recusa qualquer outro papel.
+
+## Instalação
 
 ```bash
+cd apps/frontend
 bun install
-bun --bun run dev
+cp .env.example .env
 ```
 
-# Building For Production
+## Variáveis de ambiente
 
-To build this application for production:
+| Variável | Exemplo | Para quê |
+|---|---|---|
+| `VITE_API_BASE_URL` | `http://localhost:8000` | Host do backend, sem `/api/v1` (os caminhos de `src/api/types.gen.ts` já trazem o prefixo) |
+
+Toda variável `VITE_*` vai para o *bundle* e é pública: nunca coloque segredo no `.env`.
+
+## Rodar em desenvolvimento
 
 ```bash
-bun --bun run build
+bun run dev          # http://localhost:3000
 ```
 
-## Styling
+O backend (`honcho -f Procfile.dev start` em `apps/backend`) precisa estar de pé em outro terminal.
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
+## Comandos
 
-### Removing Tailwind CSS
+| Comando | O que faz |
+|---|---|
+| `bun x biome ci` | Lint e formatação (o mesmo que o CI roda) |
+| `bun x biome check --write` | Corrige lint e formatação localmente |
+| `bun x tsc --noEmit` | Checagem de tipos |
+| `bun run test` | Testes (`vitest run`) |
+| `bun x vitest run --coverage` | Testes com cobertura. Falha abaixo de 90% (limite em `vitest.config.ts`) |
+| `bun run test:watch` | Testes em modo observação |
+| `bun run build` | Build estático em `dist/client/` (o *shell* é pré-renderizado em `_shell.html`) |
+| `bun run preview` | Serve o build localmente |
+| `bun run gen:api` | Regenera `src/api/types.gen.ts` a partir do OpenAPI do backend local |
+| `bun run generate-routes` | Regenera `src/routeTree.gen.ts` (o `dev` e o `build` já fazem isso) |
 
-If you prefer not to use Tailwind CSS:
+`src/routeTree.gen.ts` e `src/api/types.gen.ts` são **gerados e commitados**: nunca edite à mão. Depois de qualquer mudança de contrato no backend, rode `bun run gen:api` com o backend no ar e commite o arquivo junto.
 
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Remove `@tailwindcss/vite` and `tailwindcss` from `package.json`
+Antes de abrir PR, rode `biome ci`, `tsc --noEmit`, `vitest run --coverage` e `bun run build`. O CI roda os quatro ([`docs/ci-cd.md`](../../docs/ci-cd.md)).
 
+## Estrutura
 
-## Deploy with Nitro
-
-This project uses Nitro as a generic server adapter, so it can run on any Node-compatible host.
-
-```bash
-npm run build
-node dist/server/index.mjs
+```
+src/
+├── api/            # client.ts (Bearer, erro tipado, fila de refresh), um hook TanStack Query por recurso, query-keys.ts
+├── auth/           # sessão, armazenamento dos tokens, refresh e contexto de autenticação
+├── components/     # layout (AdminLayout, Sidebar, Topbar), estados reaproveitados e componentes por tela
+│   └── ui/         # primitivos acessíveis (Radix, padrão shadcn) estilizados com Tailwind
+├── lib/            # formatação, erro de formulário vindo da API, utilitários
+├── routes/         # rotas por arquivo; _authenticated.tsx guarda as telas que exigem sessão de ADMIN
+├── test/           # setup do Vitest, mock HTTP e helpers de renderização
+└── styles.css      # tokens do design (cor, tipografia, espaçamento, raio)
 ```
 
-The build output is a self-contained Node server. To deploy, push the `dist/` directory to your host (Render, Fly.io, your own VPS, etc.) and run the server command above.
+## Convenções que mais pegam
 
-For host-specific presets (Vercel, Netlify, Cloudflare, AWS Lambda, etc.) and tuning, see https://v3.nitro.build/deploy.
-
-
-
-## Routing
-
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
-```
-
-Then anywhere in your JSX you can use it like so:
-
-```tsx
-<Link to="/about">About</Link>
-```
-
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-})
-```
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString()
-})
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('')
-  
-  useEffect(() => {
-    getServerTime().then(setTime)
-  }, [])
-  
-  return <div>Server time: {time}</div>
-}
-```
-
-## API Routes
-
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-import { json } from '@tanstack/react-start'
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-})
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json()
-  },
-  component: PeopleComponent,
-})
-
-function PeopleComponent() {
-  const data = Route.useLoaderData()
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  )
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-
-# Demo files
-
-Files prefixed with `demo` can be safely deleted. They are there to provide a starting point for you to play around with the features you've installed.
-
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+- Nenhuma rota chama `fetch` direto: toda chamada passa por `src/api/`.
+- Chaves do TanStack Query só em `src/api/query-keys.ts`, e toda mutação invalida a chave certa.
+- Erro de validação do backend (`error.details`) vai para o campo do formulário, não para um aviso genérico.
+- Toda tela trata carregando, vazio, erro e com dados. Toda mutação mostra progresso, sucesso e erro.
+- Cor, fonte e espaçamento só por token de `styles.css`, consumido por utilitário Tailwind (sem hexadecimal no componente).
+- Código em inglês, comentários e textos da tela em pt-BR.

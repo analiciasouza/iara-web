@@ -35,12 +35,15 @@ Identificador em inglês é o padrão do ecossistema — Django, DRF, React e as
 | Instituição | `institution` |
 | Vínculo | `membership` |
 | Plano de aula | `lesson_plan` / `LessonPlan` |
+| Versão do plano | `lesson_plan_generation` / `LessonPlanGeneration` |
+| Feedback do plano (aprovar, gerar de novo, detalhar) | `feedback` / `FeedbackAction` |
 | Aula | `lesson` / `Lesson` |
 | Atividade | `activity` / `Activity` |
 | Cronograma | `schedule` |
 | Bem-estar | `wellbeing` |
 | Módulo de bem-estar | `wellbeing_module` / `WellbeingModule` |
 | Dispositivo de push | `push_device` / `PushDevice` |
+| Provedor de IA (modelo de IA no painel) | `ai_provider` / `AIProvider`, app `ai_providers` |
 
 ---
 
@@ -90,63 +93,11 @@ Se um dia precisar virar serviço, a fronteira já está no lugar certo. Hoje, n
 
 ---
 
-# PARTE I — `apps/backend`
+## Mapa do documento
 
-## 2. Estrutura
+O documento foi dividido por tamanho (limite de 300 linhas por `.md`). A numeração das seções não mudou: para achar uma referência `architecture-web.md §N`, use a tabela abaixo.
 
-```
-apps/backend/
-├── config/                   # projeto Django: settings, urls, celery
-│   ├── settings/
-│   │   ├── base.py
-│   │   ├── dev.py
-│   │   └── prod.py
-│   ├── urls.py
-│   └── celery.py
-├── accounts/                 # User, Institution, Membership
-├── lesson_plans/             # LessonPlan, orquestração da geração
-├── schedule/                 # Lesson, Activity
-├── wellbeing/                # categorias, módulos, mídia
-├── notifications/            # PushDevice, varredura, envio
-├── reports/                  # três números, sem models
-├── integrations/
-│   └── push/                 # fronteira com o Expo Push
-├── core/                     # BaseModel, erros, paginação, permissões
-├── requirements/
-├── Procfile.dev
-├── pytest.ini
-├── .env.example
-└── manage.py
-```
-
-**Organização por domínio, não por camada técnica.** Não existe `models/`, `views/`, `serializers/` na raiz. Cada domínio carrega todos os seus arquivos. Mudanças chegam por domínio ("mudou a regra de plano de aula"), não por camada — agrupar assim faz a mudança caber em uma pasta.
-
-> A fronteira com o LLM fica em `apps/ia`, fora do backend. A fronteira com o Expo Push fica em `backend/integrations/push/`, porque é pequena e acoplada ao modelo `PushDevice`.
-
-## 3. Camadas
-
-### 3.1 O caminho de uma requisição
-
-```mermaid
-flowchart LR
-    req(["HTTP<br/>/api/v1/..."]) --> url["config/urls.py"]
-    url --> auth["JWTAuthentication"]
-    auth --> perm["permissions.py<br/><i>can access?</i>"]
-    perm --> view["views.py<br/><i>ViewSet</i>"]
-    view --> ser["serializers.py<br/><i>validate input</i>"]
-    ser --> svc["<b>services.py</b><br/>business logic"]
-    svc --> mdl["models.py<br/>ORM"]
-    mdl --> db[("PostgreSQL")]
-    svc -.->|"if long-running"| tsk["tasks.py<br/>Celery"]
-    view --> resp(["JSON Response"])
-
-    classDef s fill:#ecfdf5,stroke:#059669,color:#064e3b
-    class svc s
-```
-
-### 3.2 Responsabilidade por arquivo
-
-| Arquivo | Faz | Nunca faz |
+| Seções | Parte | Arquivo |
 |---|---|---|
 | `models.py` | Estrutura, invariantes, `Meta`, índices | Chamar serviço externo, disparar task |
 | `serializers.py` | Validar entrada, formatar saída | Regra de negócio, gravar no banco |
@@ -212,9 +163,11 @@ flowchart LR
     sch --> pln
     ntf --> acc
     ntf --> sch
+    ntf --> pln
     wbg --> acc
     rep --> acc
     rep --> pln
+    rep --> sch
 
     acc --> core
     pln --> core
@@ -232,7 +185,7 @@ flowchart LR
 
 - `core`, `integrations/push` e `apps/ia` **nunca** importam de um domínio.
 - Sem ciclos. Código compartilhado por dois domínios desce para `core`.
-- `notifications` conhece `schedule`; o contrário não. O cronograma não sabe que push existe.
+- `notifications` conhece `schedule` e `lesson_plans`; o contrário não. O cronograma não sabe que push existe, e o plano de aula só avisa que terminou pelo sinal `generation_finished`.
 - `reports` só lê. Não tem models próprios.
 
 ## 4. Domínios
@@ -297,6 +250,8 @@ erDiagram
         uuid teacher_id FK
         datetime starts_at
         bool is_done
+        int reminder_lead_minutes
+        datetime remind_at
         datetime notified_at
     }
     PUSH_DEVICE {
@@ -340,6 +295,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.TEACHER)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
+    photo = models.FileField(upload_to="accounts/photos/%Y/%m/", null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     USERNAME_FIELD = "email"
@@ -376,15 +332,35 @@ class Membership(BaseModel):
 ```python
 # accounts/services.py
 def create_membership(*, email: str, name: str, institution: Institution) -> Membership:
-    user, _ = User.objects.get_or_create(
-        email=email.lower().strip(),
-        defaults={"name": name, "role": Role.TEACHER},
-    )
+    user, _ = _get_or_invite_teacher(email=email, name=name)
     membership, _ = Membership.objects.get_or_create(user=user, institution=institution)
     return membership
+
+def _get_or_invite_teacher(*, email: str, name: str) -> tuple[User, bool]:
+    user, created = User.objects.get_or_create(
+        email=normalize_email(email),          # lower().strip()
+        defaults={"name": name, "role": Role.TEACHER, "password": make_password(None)},
+    )
+    if created:
+        _enqueue_password_email(user=user, kind=PASSWORD_EMAIL_INVITE)   # on_commit
+    return user, created
 ```
 
 `get_or_create` pelo e-mail **normalizado**. Sem `.lower().strip()`, `Joao@x.com` e `joao@x.com` viram duas contas e o `unique=True` não impede.
+
+**Professor nasce sem senha.** `make_password(None)` grava um hash inutilizável: o login falha até o professor abrir o link do convite. `create_teacher` e `create_membership` passam pelo mesmo `_get_or_invite_teacher`, então só a criação da conta dispara o e-mail — vincular um professor que já existe não reenvia nada.
+
+**Convite e recuperação são o mesmo fluxo** (`architecture-core.md` §5.3). `services.py` concentra a regra:
+
+| Função | O que faz |
+|---|---|
+| `request_password_reset(email)` | Conta ativa → enfileira o e-mail `reset`. E-mail desconhecido ou conta inativa → nada, sem erro |
+| `send_password_email(user_id, kind)` | Chamada pela task. Gera `uid` + `token` na hora do envio, renderiza `accounts/emails/password_{kind}.txt` e chama `send_mail` |
+| `confirm_password_reset(uid, token, new_password)` | Confere o token, aplica `password_policy_errors`, grava a senha e põe na blacklist todo refresh token aberto |
+
+**Erro temporário e permanente separados.** Em `send_password_email`, queda de conexão, timeout e resposta SMTP 4xx viram `PasswordEmailTemporaryError`, que a task `send_password_email_task` repete com backoff (3 tentativas). Recusa permanente (5xx, destinatário inválido, credencial errada) vai para o log e encerra: repetir não resolveria.
+
+**Templates em `.txt` com `{% autoescape off %}`.** Sem isso, o `&` do link vira `&amp;` e o app recebe um `token` quebrado.
 
 ### 4.3 `lesson_plans`
 
@@ -432,6 +408,8 @@ class LessonPlan(BaseModel):
 
 **`content` como `JSONField`, não tabelas normalizadas.** A estrutura do plano é definida pelo prompt e vai mudar durante o projeto. Normalizar agora significa migration a cada ajuste de prompt. `JSONB` com validação Pydantic na fronteira (§8) dá garantia de forma sem schema rígido.
 
+**O formato de `content` está no schema OpenAPI** (`PlanContent`, espelho de `ia.schemas.PlanContent` em `lesson_plans/serializers.py`), para os clientes gerarem o tipo. Mudar o prompt de forma que altere esse formato é mudança de contrato (`architecture-core.md` §7.4).
+
 **`raw_response` separado de `content`.** `content` é o JSON validado; `raw_response` é o que o modelo devolveu. Quando a saída vier malformada, é `raw_response` que responde por quê.
 
 ```python
@@ -465,12 +443,50 @@ def run_generation(lesson_plan_id: str) -> None:
     autoretry_for=(ia.LLMTemporaryError,),
     retry_backoff=True,
     retry_kwargs={"max_retries": 3},
+    soft_time_limit=settings.LESSON_PLAN_GENERATION_TIME_LIMIT,
+    time_limit=settings.LESSON_PLAN_GENERATION_TIME_LIMIT + 30,
 )
 def generate_lesson_plan_task(self, lesson_plan_id: str) -> None:
     services.run_generation(lesson_plan_id)
 ```
 
 `LLMTemporaryError` (429, 503, timeout) sobe e o Celery repete com backoff. `LLMPermanentError` (chave inválida, schema irreparável) é capturada e vira `FAILED`. **A distinção entre as duas é o que faz o retry funcionar** — sem ela, ou tudo repete três vezes à toa, ou nada repete.
+
+**Toda geração termina em `COMPLETED` ou `FAILED`, nunca presa em `PROCESSING`** — é o que libera o "gerar novamente" (`POST /lesson-plans/{id}/retry/`, que reenvia os campos já salvos no plano). Três caminhos garantem isso:
+
+- **Tentativas esgotadas:** o `on_failure` da task (`GenerationTask`) chama `services.fail_generation`, que grava `FAILED` com mensagem em pt-BR.
+- **Timeout:** `soft_time_limit` (`LESSON_PLAN_GENERATION_TIME_LIMIT`, padrão 120 s) corta cada tentativa. O timeout por requisição do provedor não basta, porque o SDK repete sozinho. `SoftTimeLimitExceeded` não está em `autoretry_for`: vai direto para `FAILED`.
+- **Worker morto no meio:** a varredura `fail_stale_generations_task` (beat, a cada 5 min) fecha em `FAILED` o plano em `PROCESSING` sem atualização há mais de `LESSON_PLAN_STALE_AFTER_MINUTES` (padrão 10). `PENDING` fica de fora: a mensagem ainda está na fila.
+
+#### Feedback e versões do plano
+
+Decisão 29 de `architecture-core.md` (substitui a 28); produto em [`prd-lesson-plan-feedback.md`](../prd-lesson-plan-feedback.md).
+
+```python
+class FeedbackAction(models.TextChoices):
+    APPROVE = "APPROVE", "Aprovar"
+    REJECT = "REJECT", "Gerar de novo"
+    REFINE = "REFINE", "Detalhar"
+
+class LessonPlanGeneration(BaseModel):  # related_name="generations" em LessonPlan
+    lesson_plan, version                 # UniqueConstraint "unique_lesson_plan_version"
+    source_generation                    # FK "self" opcional, SET_NULL: a versão que recebeu o feedback
+    refinement_instructions              # até 1.000, só em REFINE
+    prompt_sent                          # JSON com as mensagens enviadas à IA
+    # mesma saída e metadados de LessonPlan: status, content, error_message, raw_response,
+    # model_used, prompt_version, tokens, estimated_cost, generated_at
+    feedback, feedback_at                # FeedbackAction, vazio até o professor responder
+
+# novo campo em LessonPlan
+approved_generation = models.ForeignKey("LessonPlanGeneration", null=True, on_delete=models.SET_NULL)
+```
+
+- **Versão no mesmo plano:** cada feedback fica ligado ao conteúdo e ao prompt que o receberam, sem criar outro `LessonPlan`. Apagar o plano apaga as versões (`CASCADE`).
+- **Saída espelhada:** `status`, `content` e metadados de `LessonPlan` repetem a versão mais recente, para o contrato publicado não mudar. Nenhum `PlanStatus` novo: aguardando feedback é `COMPLETED` sem `approved_generation`. A migration `0003` criou a versão 1 de todo plano existente copiando a saída.
+- **`services.submit_feedback`:** `transaction.atomic` com `select_for_update` no plano, então um duplo clique vê a versão nova ainda `PENDING` e é recusado. Aceita só a versão mais recente, `COMPLETED`, sem feedback e com o plano sem versão aprovada. `REJECT` e `REFINE` criam a versão seguinte e enfileiram a mesma task com `transaction.on_commit`; a task, com a assinatura de sempre (`lesson_plan_id`), processa a versão mais recente.
+- **Limite:** `LESSON_PLAN_MAX_REGENERATIONS` (padrão 5) regenerações por plano além da versão 1. Aprovar não conta.
+- **Prompt:** `services.build_prompt` decide o contexto e o pacote `ia` escreve o texto (§8.4). `REJECT` usa só o formulário; `REFINE` soma o `content` da versão que recebeu o feedback e o pedido. `prompt_sent` é gravado a cada execução.
+- **Falha:** marca `FAILED` só a versão em andamento e o plano; as anteriores ficam intactas. `/retry/` repete a mesma versão, sem contar no limite.
 
 ### 4.4 `schedule`
 
@@ -485,6 +501,7 @@ class Lesson(BaseModel):
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
     location = models.CharField(max_length=200, blank=True)
+    class_group = models.CharField(max_length=100, blank=True)  # turma; `location` é a sala
     is_canceled = models.BooleanField(default=False)
 
     class Meta:
@@ -505,12 +522,17 @@ class Activity(BaseModel):
     description = models.TextField(blank=True)
     starts_at = models.DateTimeField()
     is_done = models.BooleanField(default=False)
+    reminder_enabled = models.BooleanField(default=True)  # desligado, a varredura pula
+    reminder_lead_minutes = models.PositiveIntegerField(
+        choices=ReminderLead.choices, default=ReminderLead.MINUTES_30
+    )
+    remind_at = models.DateTimeField(editable=False)  # starts_at - antecedência, recalculado no save()
     notified_at = models.DateTimeField(null=True, blank=True)
     external_event_id = models.CharField(max_length=255, null=True, blank=True)
 
     class Meta:
         indexes = [
-            models.Index(fields=["starts_at", "notified_at"]),  # varredura de notificações
+            models.Index(fields=["remind_at", "notified_at"]),  # varredura de notificações
             models.Index(fields=["teacher", "starts_at"]),      # listagem do app
         ]
 ```
@@ -519,7 +541,9 @@ class Activity(BaseModel):
 
 **`teacher` denormalizado em `Activity`,** apesar de alcançável via `lesson`. Atividade pode existir sem aula, e a varredura precisa do professor sem `JOIN` a cada linha.
 
-**Índice `(starts_at, notified_at)` é obrigatório.** A varredura roda a cada 5 minutos; sem ele é full scan permanente.
+**Índice `(remind_at, notified_at)` é obrigatório.** A varredura roda a cada 5 minutos; sem ele é full scan permanente.
+
+**Antecedência do lembrete configurável por atividade.** `reminder_lead_minutes` aceita só os valores de `ReminderLead`: 30 min (padrão), 1 h, 1 dia, 3 dias e 7 dias. Os prazos longos atendem compromissos como o exame periódico ocupacional (NR-7), que o professor cadastra como atividade comum — sem tipo próprio, para não estruturar dado de saúde. `remind_at` é materializado em `Activity.save()`, para nenhum caminho de escrita deixá-lo defasado. `update_activity` zera `notified_at` quando `remind_at` muda: remarcar uma atividade já avisada rearma o lembrete.
 
 **Sem recorrência no MVP.** O professor cria cada aula. Se entrar, é task que materializa N semanas — nunca cálculo sob demanda.
 
@@ -557,9 +581,13 @@ class WellbeingMedia(BaseModel):
     file = models.FileField(upload_to="wellbeing/%Y/%m/")
     caption = models.CharField(max_length=300, blank=True)
     position = models.PositiveIntegerField(default=0)
+    size_bytes = models.PositiveBigIntegerField(null=True, blank=True)
+    page_count = models.PositiveIntegerField(null=True, blank=True)  # só PDF
 ```
 
-**`is_published` separa rascunho de conteúdo visível.** O mobile só recebe `is_published=True`; o painel enxerga tudo. Sem esse campo, o admin edita conteúdo ao vivo na frente dos professores.
+**`is_published` separa rascunho de conteúdo visível.** O mobile só recebe `is_published=True`; o painel enxerga tudo. Do mesmo jeito, o professor só recebe categoria com `is_active=True` — e só módulo de categoria ativa: desativar a categoria tira do app ela e os módulos dela, sem excluir nada.
+
+**`size_bytes` e `page_count` são calculados no upload** (`services.add_media`). As páginas do PDF vêm do `pypdf`, Python puro, sem dependência de sistema. PDF ilegível é gravado com `page_count` `null`, sem bloquear o upload. A duração de vídeo não é guardada: o app a lê do player, para não trazer `ffprobe` para o servidor. Sem esse campo, o admin edita conteúdo ao vivo na frente dos professores.
 
 **Nunca montar URL de arquivo à mão.** Sempre `media.file.url` — é isso que permite trocar disco local por S3 sem tocar em código.
 
@@ -596,34 +624,62 @@ Sem isso, o professor anterior continua recebendo as notificações do aparelho 
 
 ```python
 # notifications/services.py
-WINDOW_START = timedelta(minutes=25)
-WINDOW_END = timedelta(minutes=30)
-
 def scan_upcoming_activities() -> int:
     now = timezone.now()
     activities = Activity.objects.filter(
-        starts_at__gte=now + WINDOW_START,
-        starts_at__lt=now + WINDOW_END,
+        remind_at__lte=now,
+        starts_at__gt=now,
         notified_at__isnull=True,
         is_done=False,
+        reminder_enabled=True,
     ).select_related("teacher")
 
     sent = 0
     for activity in activities:
         if send_reminder(activity):
-            activity.notified_at = timezone.now()
-            activity.save(update_fields=["notified_at", "updated_at"])
+            with transaction.atomic():
+                activity.notified_at = timezone.now()
+                activity.save(update_fields=["notified_at", "updated_at"])
+                Notification.objects.create(
+                    user=activity.teacher,
+                    kind=NotificationKind.ACTIVITY_REMINDER,
+                    title=REMINDER_TITLE,
+                    message=activity.title,
+                )
             sent += 1
     return sent
 ```
 
-**A janela (5 min) precisa ser maior ou igual ao intervalo do beat (5 min)** — se o beat atrasar, a janela seguinte ainda pega o que ficou para trás. Janela menor cria buracos silenciosos.
+**Sem janela fixa: `remind_at <= now` e `starts_at > now`.** Se o beat ou o worker atrasarem, a varredura seguinte envia o que ficou para trás, desde que a atividade não tenha começado. Atividade criada depois do seu `remind_at` é lembrada na varredura seguinte.
 
 **`notified_at` só é gravado após envio aceito.** Falha temporária deixa o campo nulo e a próxima varredura tenta de novo. Isso é a idempotência inteira.
 
+**O sino do app é a tabela `Notification`.** Cada item é gravado por quem gera o aviso, e o app só lê (`GET /notifications/`). Não há estado de lida.
+
+```python
+class NotificationKind(models.TextChoices):
+    ACTIVITY_REMINDER = "ACTIVITY_REMINDER", "Lembrete de atividade"
+    LESSON_PLAN_COMPLETED = "LESSON_PLAN_COMPLETED", "Plano de aula pronto"
+    LESSON_PLAN_FAILED = "LESSON_PLAN_FAILED", "Plano de aula não gerado"
+
+class Notification(BaseModel):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
+    kind = models.CharField(max_length=30, choices=NotificationKind.choices)
+    title = models.CharField(max_length=200)
+    message = models.CharField(max_length=500)
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "-created_at"])]
+```
+
+Duas origens:
+
+- **Lembrete de atividade:** gravado na varredura, na mesma transação de `notified_at`, só quando o push foi aceito. A mensagem é o título da atividade, igual ao corpo do push.
+- **Fim da geração do plano:** `lesson_plans.run_generation` envia o sinal `generation_finished` (`lesson_plans/signals.py`) ao terminar em `COMPLETED` ou `FAILED`, e `notifications/receivers.py` grava o item. O sinal mantém a dependência num sentido só: `lesson_plans` não importa `notifications`. Esse aviso só vai para o sino, não gera push.
+
 ### 4.7 `reports`
 
-Sem models. Um endpoint de leitura, três números:
+Sem models. Endpoints de leitura: os três números do Dashboard, o resumo do dia do app e os dois relatórios da tela de Relatórios (decisão da usuária em 25/10/2026), com exportação em CSV e Excel.
 
 ```python
 # reports/services.py
@@ -637,7 +693,21 @@ def summary() -> dict:
     }
 ```
 
-**Existe como domínio separado por disciplina de escopo.** Enquanto relatório for um arquivo com uma função, ninguém transforma em dashboard sem perceber.
+```python
+# reports/services.py — "Atividade do dia" do Início do app
+def daily_summary(*, teacher: User, starts_after, starts_before) -> dict:
+    return {
+        "lesson_plans": LessonPlan.objects.filter(teacher=teacher, created_at__gte=starts_after, created_at__lte=starts_before).count(),
+        "lessons": Lesson.objects.filter(teacher=teacher, is_canceled=False, starts_at__gte=starts_after, starts_at__lte=starts_before).count(),
+        "activities": Activity.objects.filter(teacher=teacher, starts_at__gte=starts_after, starts_at__lte=starts_before).count(),
+    }
+```
+
+**O intervalo do dia vem do app**, como em `/schedule/lessons/`: o "hoje" é o do fuso do celular, não o `TIME_ZONE` do servidor. Planos contam em qualquer status; atividades, concluídas ou não.
+
+**Relatórios da tela.** `lesson_plan_report` e `teacher_usage` recebem `start_date`/`end_date` (datas inclusivas no `TIME_ZONE` do servidor; o fim vira o início do dia seguinte, exclusivo) e `institution` (professor com vínculo; em duas instituições, conta nas duas). Uso por professor inclui quem não gerou plano; "último plano" é de todos os tempos. A exportação separa dado e formato: `lesson_plans_table`/`teacher_usage_table` devolvem uma `ReportTable` com valores crus, e `reports/exports.py` a escreve em CSV (`;`, vírgula decimal e BOM UTF-8, para o Excel em pt-BR abrir com acento e em colunas) ou XLSX (`openpyxl`; data e número como valor, cabeçalho fixo e filtro ligado). Nos dois, texto que começa com `=`, `+`, `-` ou `@` não vira fórmula — o tema é digitado pelo professor.
+
+**Existe como domínio separado por disciplina de escopo.** Relatório novo é escopo novo: entra só com decisão registrada no PRD.
 
 ## 5. `core/`
 
@@ -674,6 +744,10 @@ class BaseModel(models.Model):
 
 **Recurso de outro professor devolve 404, não 403.** 403 confirma que o ID existe e vaza informação por enumeração.
 
+**401 decide pelo `code`, nunca pelo `details`.** Todo 401 sai com `details` vazio, inclusive os do SimpleJWT, que trariam o motivo interno em inglês. Login com credencial errada responde "E-mail ou senha incorretos."; refresh ou access inválido, vencido ou revogado responde "Sessão inválida ou expirada. Entre novamente." (`core/exception_handler.py`).
+
+**O envelope está no schema OpenAPI.** O hook `core.schema.add_error_responses` publica o componente `Error` e o declara como resposta `default` de toda operação, e os clientes gerados tipam o erro sem `@extend_schema` em cada view.
+
 ## 6. API
 
 ### 6.1 Superfície `/api/v1/`
@@ -682,27 +756,71 @@ class BaseModel(models.Model):
 |---|---|---|---|
 | `POST` | `/auth/token/` | público | Login — devolve access + refresh |
 | `POST` | `/auth/token/refresh/` | público | Rotaciona o par |
-| `POST` | `/auth/logout/` | autenticado | Blacklist do refresh |
-| `GET` | `/auth/me/` | autenticado | Perfil + vínculos |
-| `GET` `POST` | `/teachers/` | admin | Listar, criar |
+| `POST` | `/auth/logout/` | autenticado | Blacklist do refresh · exige `Authorization: Bearer` |
+| `GET` `PATCH` | `/auth/me/` | autenticado | Perfil + vínculos. `PATCH` altera só `name` e `photo` |
+| `POST` | `/auth/password/` | autenticado | Troca a própria senha (`current_password`, `new_password`) |
+| `POST` | `/auth/password/reset/` | público | Pede ou reenvia o link de nova senha por e-mail · **sempre 204** |
+| `POST` | `/auth/password/reset/confirm/` | público | Define a senha com `uid`, `token` e `new_password` do link |
+| `GET` `POST` | `/teachers/` | admin | Listar, criar (sem senha — o professor recebe o convite por e-mail). Cada professor vem com `memberships` (vínculo e instituição) |
 | `GET` `PATCH` | `/teachers/{id}/` | admin | Detalhar, editar, desativar |
 | `GET` `POST` | `/institutions/` | admin | Listar, criar |
-| `POST` | `/institutions/{id}/memberships/` | admin | Vincular professor por e-mail |
-| `GET` `POST` | `/lesson-plans/` | professor | Listar os seus · **`POST` → 202** |
+| `GET` `PATCH` `DELETE` | `/institutions/{id}/` | admin | Detalhar; editar `name` e `is_active` (desativar e reativar); excluir só sem professor vinculado, senão `VALIDATION` em `details.memberships` |
+| `POST` | `/institutions/{id}/memberships/` | admin | Vincular professor por e-mail (e-mail novo cria a conta e envia o convite). Instituição inativa recusa com `VALIDATION` em `details.institution` |
+| `GET` `POST` | `/lesson-plans/` | professor | Listar os seus (`?search=` no título, `?subject=` exata) · **`POST` → 202** |
 | `GET` `DELETE` | `/lesson-plans/{id}/` | professor | Detalhar (polling), apagar |
 | `POST` | `/lesson-plans/{id}/retry/` | professor | Reenfileira quando `status=FAILED` |
-| `GET` `POST` | `/schedule/lessons/` | professor | `?starts_after=&starts_before=` obrigatório |
+| `POST` | `/lesson-plans/{id}/feedback/` | professor | Aprovar, gerar de novo ou detalhar a versão mais recente · **`APPROVE` → 200, `REJECT`/`REFINE` → 202** |
+| `GET` `POST` | `/schedule/lessons/` | professor | `?starts_after=&starts_before=` obrigatório, limites incluídos |
 | `GET` `PATCH` `DELETE` | `/schedule/lessons/{id}/` | professor | — |
-| `GET` `POST` | `/schedule/activities/` | professor | — |
-| `PATCH` `DELETE` | `/schedule/activities/{id}/` | professor | Concluir, editar, apagar |
-| `GET` | `/wellbeing/categories/` | autenticado | — |
-| `GET` | `/wellbeing/modules/` | autenticado | Professor vê só `is_published=True` |
-| `POST` `PATCH` `DELETE` | `/wellbeing/modules/{id}/` | admin | CRUD + upload de mídia |
-| `POST` | `/notifications/devices/` | autenticado | Registra token Expo |
+| `GET` `POST` | `/schedule/activities/` | professor | `?has_lesson=true\|false` opcional |
+| `GET` `PATCH` `DELETE` | `/schedule/activities/{id}/` | professor | Detalhar, concluir, editar, ligar/desligar lembrete, apagar |
+| `GET` | `/wellbeing/categories/` | autenticado | Professor vê só `is_active=True` |
+| `POST` | `/wellbeing/categories/` | admin | Criar (`name`, `position` opcional). Nome repetido, sem diferenciar maiúscula, recusa com `VALIDATION` em `details.name` |
+| `PATCH` `DELETE` | `/wellbeing/categories/{id}/` | admin | Editar `name` e `is_active` (desativar e reativar); excluir só sem módulo vinculado, senão `VALIDATION` em `details.modules` |
+| `GET` | `/wellbeing/modules/` | autenticado | Professor vê só `is_published=True` em categoria ativa · `?category=` opcional |
+| `POST` | `/wellbeing/modules/` | admin | Criar |
+| `GET` `PATCH` `DELETE` | `/wellbeing/modules/{id}/` | autenticado (leitura) · admin (escrita) | Detalhar, editar, apagar |
+| `POST` | `/wellbeing/modules/{id}/media/` | admin | Upload de mídia (`multipart/form-data`) |
+| `DELETE` | `/wellbeing/modules/{id}/media/{media_id}/` | admin | Remover mídia |
+| `POST` | `/notifications/devices/` | autenticado | Registra token Expo; `201` com o dispositivo, incluindo o `id` usado no `DELETE` |
 | `DELETE` | `/notifications/devices/{id}/` | autenticado | Desativa |
+| `GET` | `/notifications/` | autenticado | Sino do app: as do próprio usuário, da mais recente à mais antiga |
 | `GET` | `/reports/summary/` | admin | Os três números |
+| `GET` | `/reports/lesson-plans/` | admin | Relatório de planos de aula · `?start_date=&end_date=&institution=` opcionais |
+| `GET` | `/reports/lesson-plans/export/` | admin | O mesmo filtro, um plano por linha · `?file_type=csv` (padrão) ou `xlsx` |
+| `GET` | `/reports/teachers/` | admin | Uso por professor, paginado · mesmo filtro |
+| `GET` | `/reports/teachers/export/` | admin | A tabela inteira de uso por professor · `?file_type=csv` (padrão) ou `xlsx` |
+| `GET` | `/reports/daily-summary/` | autenticado | "Atividade do dia" do app · `?starts_after=&starts_before=` obrigatório |
 | `GET` | `/health/` | público | Postgres + Redis |
 | `GET` | `/schema/` | público em dev | OpenAPI 3 |
+
+`photo` em `GET /auth/me/` é a URL absoluta do storage (`null` sem foto). O app usa essa URL como veio.
+
+`PATCH /auth/me/` aceita `name` e `photo`. Sem `photo` no corpo, a atual permanece. `photo: null` no JSON, ou o campo vazio no `multipart/form-data`, remove. `email`, `role`, `is_active`, `is_staff` e `memberships` seguem somente leitura. A resposta é a do `GET`.
+
+`POST /auth/password/` responde `204`. Senha atual errada volta `VALIDATION` em `current_password`. A nova senha exige 8 caracteres, uma maiúscula, uma minúscula, um número e um caractere que não seja letra, número nem espaço.
+
+`POST /auth/password/reset/` recebe `email` e responde `204` exista a conta ou não — a resposta nunca revela quem é cadastrado. Conta ativa recebe o e-mail; pedir de novo é o "reenviar". O link é `PASSWORD_RESET_URL` com `uid` e `token` (padrão `iara://new-password?uid={uid}&token={token}`) e vale por 72 horas.
+
+`POST /auth/password/reset/confirm/` responde `204`. Link inválido, expirado ou já usado volta `VALIDATION` em `token`; senha fora da política, em `new_password`, com a mesma política da troca logada. O mesmo endpoint define a primeira senha do professor convidado. Ao definir a senha, todo refresh token aberto da conta vai para a blacklist.
+
+`POST /lesson-plans/` responde `202` com o plano inteiro (`id`, `status` `PENDING`); só `title`, `subject`, `grade` e `topic` são obrigatórios, com `duration_minutes` 50 e `notes` vazio por padrão. Na listagem, `search` busca parte do título e `subject` compara a disciplina inteira, os dois sem diferenciar maiúsculas. `content` é `null` até `COMPLETED` e depois segue `PlanContent`: `objectives` e `resources` (listas de texto), `steps` (`title`, `duration_minutes`, `description`) e `assessment`.
+
+**Feedback do plano (só acréscimos).** `POST /feedback/` recebe `action` (`APPROVE`, `REJECT` ou `REFINE`), `instructions` (obrigatório e não só espaços no `REFINE`, até 1.000; ignorado nos outros) e `generation` opcional, o `id` da versão vista na tela. `APPROVE` responde `200` com o plano apontando `approved_generation`, sem gerar. `REJECT` e `REFINE` respondem `202` com o plano; a versão nova sai em `current_generation` e o app volta ao polling de `GET /lesson-plans/{id}/`. Voltam `VALIDATION` em `status`: `generation` que não é a versão mais recente, versão não concluída ou já respondida, e plano já aprovado. Limite de regenerações atingido volta `VALIDATION` em `action`; plano de outro professor, `404`. A leitura do plano ganha `current_generation` (`id`, `version`, `status`, `refinement_instructions`, `feedback`, `feedback_at`, `created_at`) e `approved_generation` (`id` ou `null`).
+
+`POST /schedule/lessons/` responde `201` com a aula inteira, `id` incluído; o `PATCH` devolve o mesmo formato. `title` é opcional: vazio, a aula leva o nome de `subject`, e sem os dois volta `VALIDATION` em `title`. A turma vai em `class_group` e a sala em `location`. Na listagem, `starts_after` e `starts_before` entram nos dois limites (`>=` e `<=`), e as aulas canceladas aparecem, com `is_canceled`.
+
+`POST /schedule/activities/` responde `201` com a atividade inteira, `id` incluído; o `PATCH` devolve o mesmo formato. Só `title` e `starts_at` são obrigatórios. `reminder_enabled` (padrão `true`) liga ou desliga o lembrete push daquela atividade. Na listagem, `has_lesson=true` traz só as atividades com aula e `false`, só as avulsas.
+
+**Campo opcional de entrada não declara `default` no serializer.** O `openapi-typescript` trata campo com `default` como obrigatório no tipo gerado. O valor padrão fica no service ou no model, e `core/tests/test_schema.py` impede que isso volte.
+
+Na mídia de bem-estar, `size_bytes` vale para todo tipo e `page_count` só para PDF; os dois são `null` na mídia enviada antes de existirem. `body` do módulo é markdown, e o schema diz isso.
+
+`GET /notifications/` devolve `id`, `kind` (`ACTIVITY_REMINDER`, `LESSON_PLAN_COMPLETED` ou `LESSON_PLAN_FAILED`), `title`, `message` e `created_at`, paginado. Não há lida/não lida.
+
+`GET /reports/daily-summary/` recebe o início e o fim do dia no fuso do app (UTC na query) e devolve `lesson_plans` (criados no intervalo, em qualquer status), `lessons` (que começam no intervalo, sem as canceladas) e `activities` (que começam no intervalo). `starts_before` antes de `starts_after` volta `VALIDATION`.
+
+Os dois endpoints de recuperação ignoram o header `Authorization` (`authentication_classes = []`): um access token vencido no app não pode virar `401` numa tela de quem está deslogado. Fluxo completo em `architecture-core.md` §5.3.
 
 ### 6.2 Convenções
 
@@ -731,7 +849,9 @@ class LessonPlanGenerationThrottle(UserRateThrottle):
     scope = "lesson_plan_generation"     # 20/day
 ```
 
-Aplicado só no `POST` de `/lesson-plans/`. Protege orçamento de LLM contra bug de retry no cliente — que é justamente onde o dinheiro some sem ninguém perceber.
+Aplicado no `POST` de `/lesson-plans/` e no de `/feedback/` com `REJECT` ou `REFINE`, com a mesma cota; `APPROVE` não gasta cota. Protege orçamento de LLM contra bug de retry no cliente — que é justamente onde o dinheiro some sem ninguém perceber.
+
+**Throttle de recuperação de senha.** `PasswordResetThrottle(AnonRateThrottle)`, escopo `password_reset`, 5 por hora **por IP**, nos dois endpoints públicos de `/auth/password/reset/`. Sem ele, o endpoint vira disparador de e-mail para qualquer endereço e queima a cota do provedor.
 
 ## 7. Configuração e tasks
 
@@ -750,8 +870,20 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 20,
     "EXCEPTION_HANDLER": "core.exception_handler.handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    "DEFAULT_THROTTLE_RATES": {"lesson_plan_generation": "20/day"},
+    "DEFAULT_THROTTLE_RATES": {
+        "lesson_plan_generation": "20/day",
+        "password_reset": "5/hour",
+    },
 }
+
+# E-mail — a fronteira é o backend de e-mail do Django (architecture-core.md §11.7)
+EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "localhost")          # + PORT, USER, PASSWORD, USE_TLS
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "IARA <nao-responda@localhost>")
+PASSWORD_RESET_URL = os.environ.get(                            # página web do backend
+    "PASSWORD_RESET_URL", "http://localhost:8000/password/new/?uid={uid}&token={token}"
+)
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24 * 3                       # 72 h, convite e recuperação
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
@@ -770,6 +902,7 @@ CELERY_BEAT_SCHEDULE = {
 CELERY_TASK_ROUTES = {
     "lesson_plans.tasks.*": {"queue": "llm"},
     "notifications.tasks.*": {"queue": "default"},
+    "accounts.tasks.*": {"queue": "default"},
 }
 ```
 
@@ -784,6 +917,7 @@ DEBUG = True
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "192.168.0.10"]   # IP da LAN para o Expo
 CORS_ALLOWED_ORIGINS = ["http://localhost:3000"]             # porta do Vite neste projeto
 STORAGES = {"default": {"BACKEND": "django.core.files.storage.FileSystemStorage"}}
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"  # e-mail no terminal do worker
 ```
 
 **`prod.py`** fica incompleto até a infraestrutura ser definida. Certo desde já: `DEBUG = False`, `CORS_ALLOWED_ORIGINS` explícito (nunca `CORS_ALLOW_ALL_ORIGINS`), storage S3-compatível, Sentry ativo.
@@ -909,7 +1043,15 @@ class GeneratedPlan(BaseModel):
 
 **Uma tentativa de reparo, e só uma:** reenviar a saída inválida pedindo correção. Se falhar de novo, `LLMPermanentError`. Loop de reparo sem limite é como se queima orçamento.
 
-**Prompt versionado.** `prompt_version = "v3"` gravado em cada plano. Sem isso não há como correlacionar queda de qualidade com mudança de prompt — e vai haver mudança de prompt.
+**Prompt versionado.** `prompt_version` (hoje `"v1"`) é gravado em cada plano concluído. Sem isso não há como correlacionar queda de qualidade com mudança de prompt — e vai haver mudança de prompt.
+
+**Refinamento (implementado).** `generate_lesson_plan` continua sendo a entrada única. `previous_content` e `refinement_instructions`, opcionais no contexto, fazem `build_messages` delegar a `build_refinement_messages`: formulário, plano atual em JSON e pedido do professor, com a ordem de ajustar sem gerar do zero e manter o que não foi pedido. Sem os dois, o prompt é o da primeira geração. Quem decide o contexto é `lesson_plans/services.build_prompt` (§4.3).
+
+**Prompt `v2` (planejado).**
+
+- **Mensagens:** regras pedagógicas em texto no `system`, formato vindo de `PlanContent.model_json_schema()` e dados do professor em JSON no `user`, sempre tratados como dados, nunca como instruções.
+- **Formato de `content`:** não muda, porque isso seria mudança de contrato.
+- **Durações:** a soma de `steps[].duration_minutes` igual a `duration_minutes` passa a ser validada, e a divergência usa a tentativa de reparo.
 
 ### 8.5 O que este módulo nunca faz
 
@@ -930,28 +1072,24 @@ O projeto já está scaffoldado. Esta é a stack em uso:
 
 | Item | Escolha |
 |---|---|
-| Framework | **React 19** + **TanStack Start** sobre **Vite 8** |
+| Framework | **React 19** + **TanStack Start** sobre **Vite 8**, em modo SPA (ver §12.1) |
 | Roteamento | **TanStack Router** — file-based em `src/routes/`, com `routeTree.gen.ts` gerado |
 | Estilo | **Tailwind CSS v4** via `@tailwindcss/vite` |
+| Estado de servidor | `@tanstack/react-query` 5. Sem Redux |
+| Tabelas | `@tanstack/react-table` **9** — a API difere da v8; não copiar exemplo da v8 |
+| Formulários | `react-hook-form` 7 + `zod` 4 + `@hookform/resolvers` |
+| Tipos da API | `openapi-typescript` 7 (`bun run gen:api`) |
+| Testes | `vitest` + Testing Library + `@vitest/coverage-v8`, em `jsdom`; config em `vitest.config.ts`, limite de 90% (regra 12 do `CLAUDE.md`), excluindo os `*.gen.ts` |
 | Lint e formato | **Biome** — tabs, aspas duplas |
 | Gerenciador | **bun** |
 | Alias de import | `#/*` → `./src/*` |
 | Porta de dev | **3000** |
 
-**A adicionar:**
-
-| Pacote | Para quê |
-|---|---|
-| `@tanstack/react-query` | Estado de servidor. Sem Redux |
-| `@tanstack/react-table` | Tabelas das telas de professores e bem-estar |
-| `react-hook-form` + `zod` | Formulários e validação |
-| `openapi-typescript` | Gerar tipos do schema do backend |
-
 ### 9.1 Sobre componentes com Tailwind
 
 A stack escolhida não traz biblioteca de componentes pronta — diferente de uma lib como Ant Design, tabela, modal e formulário são montados. Isso é mais trabalho.
 
-**Consequência assumida:** a disciplina de **três telas e nada mais** passa a ser ainda mais importante. Recomendação prática: usar primitivos acessíveis prontos (padrão Radix / shadcn, que são componentes copiados para o projeto e estilizados com Tailwind) em vez de escrever `<dialog>` e dropdown do zero. Acessibilidade de modal e menu é onde mais se perde tempo sem perceber.
+**Consequência assumida:** a disciplina de **sete telas e nada mais** passa a ser ainda mais importante. Recomendação prática: usar primitivos acessíveis prontos (padrão Radix / shadcn, que são componentes copiados para o projeto e estilizados com Tailwind) em vez de escrever `<dialog>` e dropdown do zero. Acessibilidade de modal e menu é onde mais se perde tempo sem perceber.
 
 ## 10. Estrutura
 
@@ -959,11 +1097,13 @@ A stack escolhida não traz biblioteca de componentes pronta — diferente de um
 apps/frontend/
 ├── src/
 │   ├── routes/                    # TanStack Router — file-based
-│   │   ├── __root.tsx
+│   │   ├── __root.tsx             # providers e shell HTML
 │   │   ├── login.tsx
-│   │   ├── index.tsx              # dashboard
-│   │   ├── teachers.tsx
-│   │   └── wellbeing.tsx
+│   │   ├── _admin.tsx             # layout autenticado + guarda de sessão
+│   │   └── _admin/
+│   │       ├── index.tsx          # dashboard
+│   │       ├── teachers.tsx
+│   │       └── wellbeing.tsx
 │   ├── routeTree.gen.ts           # GERADO por `tsr generate` — não editar
 │   ├── router.tsx
 │   ├── api/
@@ -1002,9 +1142,11 @@ flowchart TB
 
 **Nenhuma rota chama `fetch` direto.** Toda chamada passa por um hook em `api/`. É o que mantém erro, refresh e cache em um lugar só.
 
+**`_admin.tsx` é rota de layout sem segmento de URL.** Menu lateral, barra superior e rodapé vivem nela, uma vez, e as três telas internas renderizam no `<Outlet />` — as URLs continuam `/`, `/teachers` e `/wellbeing`. A mesma rota manda para `/login` quem não tem sessão ou não é `ADMIN`. O desenho do layout está na skill `iara-ui`.
+
 ## 11. Telas
 
-Três, e só.
+Quatro, e só.
 
 | Rota | Tela | Conteúdo |
 |---|---|---|
@@ -1021,7 +1163,7 @@ Três, e só.
 
 ### 12.1 TanStack Start não é um segundo backend
 
-A stack inclui **Nitro** e suporte a *server functions*. É tentador resolver alguma coisa ali — "só esse endpoint, é mais rápido".
+TanStack Start suporta *server functions*. É tentador resolver alguma coisa ali — "só esse endpoint, é mais rápido".
 
 **Não fazer.** Toda regra de negócio e todo acesso a dado vive no Django. Se o frontend passar a ter lógica de servidor:
 
@@ -1030,6 +1172,11 @@ A stack inclui **Nitro** e suporte a *server functions*. É tentador resolver al
 - o deploy deixa de ser um artefato estático e vira mais um runtime para pedir à infraestrutura.
 
 **Regra:** o frontend é cliente. O que ele faz no servidor é, no máximo, servir arquivo estático.
+
+**Decisão: modo SPA, sem Nitro.** `vite.config.ts` usa `tanstackStart({ spa: { enabled: true } })` e o plugin `nitro` foi removido. Porquê: o token vive em `localStorage` (§12.3), que não existe no servidor, e o artefato passa a ser estático.
+
+- `dist/client/` é o que se publica; o shell fica em `_shell.html`. `dist/server/` só serve para prerenderizar o shell e não é publicado.
+- O host estático precisa redirecionar toda rota para `/_shell.html` (alternativa: `spa.prerender.outputPath: "/index"`). Escolha adiada até a infraestrutura de produção ser definida (§18).
 
 ### 12.2 Tipos gerados, não escritos
 
@@ -1181,7 +1328,7 @@ Sem Docker, o CI é o que substitui a paridade de ambiente entre as máquinas do
 |---|---|
 | `backend` | `ruff` · `migrate` em banco limpo · `pytest` |
 | `ia` | `ruff` · `pytest` — **sem Django, sem banco, sem rede** |
-| `frontend` | `biome ci` · `tsc --noEmit` · `bun run build` |
+| `frontend` | `biome ci` · `tsc --noEmit` · `vitest run --coverage` · `bun run build` |
 
 `migrate` em banco vazio a cada push é o teste que pega migration quebrada antes de virar problema na máquina do outro dev.
 
@@ -1242,6 +1389,7 @@ Migration nunca é editada depois de aplicada em outra máquina; correção é m
 - [ ] `client.ts` com Bearer, tradução de erro e fila de refresh
 - [ ] Rota `/login` autenticando contra o backend local
 - [ ] `biome ci` limpo
+- [ ] Vitest + Testing Library instalados e `vitest run --coverage` verde
 
 **Monorepo**
 - [ ] `.env.example` versionado em `apps/backend` e `apps/frontend`
@@ -1257,3 +1405,11 @@ Nenhuma bloqueia o início da implementação — todas foram isoladas atrás de
 | Quais três números do relatório | `backend/reports/services.py` e a rota `/` do frontend |
 | Infraestrutura de produção | `config/settings/prod.py` e onde servir o build do frontend |
 | Provedor de storage de mídia | Uma chave em `STORAGES` |
+| §0–§1 | Escopo, convenção de idioma e estrutura do monorepo | este arquivo |
+| §2–§3 | Backend — estrutura e camadas | [`architecture-web-backend-structure.md`](architecture-web-backend-structure.md) |
+| §4.1–§4.3 | Backend — modelo de dados, `accounts`, `lesson_plans` | [`architecture-web-backend-domains-core.md`](architecture-web-backend-domains-core.md) |
+| §4.4–§4.8 | Backend — `schedule`, `wellbeing`, `notifications`, `reports`, `ai_providers` | [`architecture-web-backend-domains-support.md`](architecture-web-backend-domains-support.md) |
+| §5–§7 | Backend — `core/`, API (superfície, convenções, permissões, throttle) e configuração | [`architecture-web-backend-api.md`](architecture-web-backend-api.md) |
+| §8 | `apps/ia` | [`architecture-web-ia.md`](architecture-web-ia.md) |
+| §9–§12 | `apps/frontend` | [`architecture-web-frontend.md`](architecture-web-frontend.md) |
+| §13–§18 | Monorepo — ambiente local, CI, migrations, testes, checklist e pendências | [`architecture-web-monorepo.md`](architecture-web-monorepo.md) |

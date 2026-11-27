@@ -1,0 +1,128 @@
+# Gate de qualidade em PR para develop, homolog e main: lint, testes e
+# cobertura mínima de 90% (regra 12 do CLAUDE.md).
+
+name: ci
+
+on:
+  pull_request:
+    branches: [develop, homolog, main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+
+    # Postgres 16 e Redis 7 espelham as versões nativas do ambiente de dev
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: professores_ia_ci
+          POSTGRES_PASSWORD: professores_ia_ci
+          POSTGRES_DB: professores_ia_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U professores_ia_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      DJANGO_SECRET_KEY: ci-secret-key-not-used-anywhere-real-0123456789
+      DATABASE_NAME: professores_ia_ci
+      DATABASE_USER: professores_ia_ci
+      DATABASE_PASSWORD: professores_ia_ci
+      DATABASE_HOST: localhost
+      DATABASE_PORT: '5432'
+      REDIS_URL: redis://localhost:6379/0
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: |
+            apps/backend/requirements/*.txt
+            apps/ia/pyproject.toml
+
+      - name: Instalar dependências
+        run: |
+          pip install -r apps/backend/requirements/dev.txt
+          pip install -e apps/ia
+
+      - name: Lint (ruff)
+        working-directory: apps/backend
+        run: ruff check .
+
+      - name: Migrations não podem estar faltando
+        working-directory: apps/backend
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Testes com gate de cobertura (mín. 90%)
+        working-directory: apps/backend
+        run: pytest --cov-fail-under=90
+
+  ia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: apps/ia/pyproject.toml
+
+      - name: Instalar pacote em modo editável
+        run: pip install -e "apps/ia[dev]"
+
+      - name: Lint (ruff)
+        working-directory: apps/ia
+        run: ruff check .
+
+      - name: Testes com gate de cobertura (mín. 90%)
+        working-directory: apps/ia
+        run: pytest --cov --cov-fail-under=90
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Instalar dependências
+        run: bun install --frozen-lockfile
+
+      - name: Lint (biome)
+        run: bunx biome ci .
+
+      - name: Typecheck (tsc)
+        run: bunx tsc --noEmit
+
+      - name: Testes com gate de cobertura (mín. 90%)
+        run: bunx vitest run --coverage
+
+      - name: Build
+        run: bun run build

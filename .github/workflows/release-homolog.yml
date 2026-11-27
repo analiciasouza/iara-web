@@ -1,0 +1,58 @@
+# Push na homolog (merge da PR de promoção develop → homolog) publica
+# pre-release beta vX.Y.Z-beta.N, com X.Y.Z vindo do arquivo VERSION.
+# Sem deploy — infraestrutura ainda é pendência aberta (docs/prd.md §9).
+
+name: release-homolog
+
+on:
+  push:
+    branches: [homolog]
+  workflow_dispatch:
+
+concurrency:
+  group: release-homolog
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.s.outputs.sha }}
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: s
+        name: Short SHA
+        run: echo "sha=${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
+      - id: v
+        name: Próxima tag beta
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          BASE=$(tr -d ' \n' < VERSION)
+          LAST=$(gh release list --limit 200 --json tagName \
+            | jq -r '.[].tagName' \
+            | grep -E "^v${BASE}-beta\.[0-9]+$" \
+            | sed -E "s/.*-beta\.([0-9]+)$/\1/" \
+            | sort -n | tail -1 || true)
+          NEXT=$(( ${LAST:-0} + 1 ))
+          echo "version=v${BASE}-beta.${NEXT}" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.version.outputs.version }}
+          name: ${{ needs.version.outputs.version }}
+          prerelease: true
+          generate_release_notes: true
+          body: |
+            **Ambiente:** Homologação (`homolog`)
+            **SHA:** `${{ needs.version.outputs.sha }}`
